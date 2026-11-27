@@ -1,0 +1,35 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The root postinstall runs `husky`; git hooks have no use on a CI runner.
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # turbo --affected needs the history between the base and HEAD.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run script:format:check
+      - run: bun run script:lint
+      # PRs build only what changed against the base branch. Pushes to main have no base ref,
+      # so --affected would compare main with itself and run nothing: build everything there.
+      - if: github.event_name == 'pull_request'
+        run: bunx turbo run typecheck check test build --affected
+      - if: github.event_name != 'pull_request'
+        run: bunx turbo run typecheck check test build

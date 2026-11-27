@@ -1,0 +1,40 @@
+# CATE AI: agent guide
+
+Monorepo for CATE AI (Clinical Anamnesis Training Environment), the virtual standardized patient built by team Aguacate: a voice-driven OSCE history-taking trainer for the hackaTUM 2026 Avelios challenge "VIP: Virtual Interview Patient". The design and every architectural decision live in this repo. Read them before you change anything structural.
+
+## Where the truth lives
+
+| Question | Read |
+|---|---|
+| Product, modes, session flow, stack, repo layout | `docs/architecture/overview.md` |
+| Case, mask, disclosure tiers, misreports, emotional state, difficulty, role rules | `docs/architecture/patient-model.md` |
+| Grader, rubric, scores, charts, admin view | `docs/architecture/feedback.md` |
+| 3D room, mannequin, RoboEyes visor, camera | `docs/architecture/scene.md` |
+| Bun, Turborepo, oxfmt, oxlint, hooks, CI | `docs/architecture/tooling.md` |
+| VPS, Caddy, Docker Compose, demo checklist | `docs/architecture/deployment.md` |
+| Users, purpose, brand commitments, binding scene constraints | `packages/aguacate-web/PRODUCT.md` |
+| Open risks and checks (for example `set_state` latency) | `TODO.md` |
+| Work streams, file ownership, contracts, milestones, git workflow | `PLAN.md` |
+
+## Parallel work
+
+Four people and their agents work in parallel. Before you edit anything, read `PLAN.md` and find your stream. Edit only the paths your stream owns. Do not edit `packages/aguacate-shared`; ask the integrator for contract changes.
+
+Each architecture page ends in a `## Decisions` table (Decision | Why | Rejected). If a change contradicts a decision, stop and say so. Do not work around it. When the design changes, change the page in the same commit.
+
+## Commands
+
+```sh
+bun install                 # also installs the husky pre-commit hook
+bun run dev                 # web on http://localhost:5173, server on http://localhost:8787
+bun run script:verify       # format check, lint, typecheck: run before every commit
+bun run script:format       # oxfmt write
+```
+
+## Hard rules
+
+- The patient never lies. A misreport is a bounded imprecision that the case file states explicitly. See `docs/architecture/patient-model.md`.
+- The OpenAI API key stays on the server. The browser gets ephemeral keys only.
+- Numeric scores (0 to 10) appear only in the admin view and the debug logs. The student sees pass, borderline or fail.
+- Case and mask files are validated with the Zod schemas in `@aguacate/shared`. A broken file fails at startup.
+- Do not hand-edit generated shadcn/ui components in `packages/aguacate-web/src/components/ui/` unless the change is deliberate.

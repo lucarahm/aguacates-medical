@@ -1,0 +1,55 @@
+# Feedback
+
+After the session, a grader scores the student. The grader is a separate call to an OpenAI reasoning model with Structured Outputs. It runs after the session, so it adds no latency to the conversation.
+
+## Inputs
+
+- The transcript with timestamps.
+- The `set_state` log (emotional state over time).
+- The case (facts, misreports, emotional cues, answer key).
+- The mask.
+- The student's form: working diagnosis, differentials, next steps.
+
+## Rubric
+
+| Domain | Source | Method |
+|---|---|---|
+| History coverage | transcript | checklist from the case facts; each fact is elicited or missed; red flags carry extra weight |
+| Communication | transcript, verbal closing | Calgary-Cambridge domains: initiate, gather information, give structure, build the relationship, explain and plan, close |
+| Empathy | transcript, state log | NURSE (Name, Understand, Respect, Support, Explore) against the scripted emotional cues; exit state compared with the start state |
+| Clinical reasoning | form | working diagnosis, differentials and next steps compared with the answer key |
+| Global rating | all | one overall score, as an OSCE examiner gives |
+
+The form is scored for factual correctness. The verbal closing is scored for communication and empathy.
+
+Each score cites the transcript lines that justify it, with quote and timestamp.
+
+## Scores
+
+- Each domain gets a score from 0 to 10.
+- The numeric scores are visible only in the admin view and in the debug logs.
+- The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
+
+## Charts
+
+- Radar chart: one axis per domain, three shaded rings for fail, borderline and pass, no numbers on the axes.
+- Emotion timeline: a line chart of the four dimensions over time, with markers at key student turns (for example "At 2:14 you said 'that's nothing serious', anxiety +2").
+
+## Consistency check
+
+The grader compares each patient statement with the case. It flags statements that contradict the record. The flags appear in the student's feedback and in the admin QA log. The team uses the log to tune the prompts.
+
+## Admin view
+
+One route behind a shared password. It lists all sessions, the raw 0 to 10 scores, the debug logs, the prompts and the state traces.
+
+## Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Calgary-Cambridge for communication | standard communication model in European OSCE teaching | free-form sentiment analysis |
+| NURSE against scripted cues | empathy is measured against defined cues, not guessed | a sentiment score only |
+| 0 to 10 internally, bands for the student | the student sees an OSCE-style result; the team keeps the detail | numbers for the student |
+| Radar chart without axis numbers | axis numbers would expose the hidden scores | numeric axes |
+| Grader after the session | no live latency | live scoring per turn |
+| Evidence quotes per score | the student and the judges can check each score | scores without evidence |

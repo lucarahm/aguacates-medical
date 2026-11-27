@@ -1,0 +1,119 @@
+# WS4: Feedback
+
+**Owner:** Luca
+**Integrator contact:** Claude (main session)
+
+## Mission
+
+After the session, the student learns exactly what went well and what went wrong: which facts they found and missed, how they communicated, how they handled the patient's emotions, and whether their diagnosis is right. Each judgement shows the transcript line that caused it. This stream also owns persistence and the deployment.
+
+## Avelios criteria this stream serves
+
+- **Feedback coach** (one of the five ways to win): after the talk, show what the student covered, missed, and how they communicated.
+- **Nice to have:** feedback for the student after the talk, structured history extraction from the talk. The fact coverage list of the grader is a structured history extraction; say so in the pitch.
+- **Not needed:** login, user management, a polished UI. History and admin stay minimal.
+
+## Goals
+
+### M1 (T+1 to T+6): works alone
+
+| Goal | Done when |
+|---|---|
+| Database | `bun:sqlite` with `PRAGMA journal_mode=WAL` stores sessions and grade reports. The path comes from `DATABASE_PATH`. |
+| Grader | A function turns a `SessionRecord`, the case, the mask and the `StudentReport` into a `GradeReport`, with OpenAI Structured Outputs. It runs on `grader/fixtures/session.json`. |
+| Feedback screen | Shows the radar chart (three rings: fail, borderline, pass; no numbers on the axes), the emotion timeline of the four dimensions, the missed facts and the evidence quotes. Fixture data is fine. |
+
+### M2 (T+6 to T+12): vertical slice
+
+| Goal | Done when |
+|---|---|
+| Finish route | `POST /api/sessions/:id/finish` stores the record and starts the grading. |
+| Feedback route | `GET /api/sessions/:id/feedback` returns `202` while grading and a `StudentFeedback` (bands only) when done. |
+| Live feedback | The feedback screen shows the real result of a real session. |
+
+### M3 (T+12 to T+24): complete
+
+| Goal | Done when |
+|---|---|
+| Consistency flags | The feedback lists patient statements that contradict the case. |
+| Grading progress | The student sees progress while the grader runs. |
+| History | `GET /api/history` and a list screen of past sessions with block, level, mode and overall band. |
+| Admin | `GET /api/admin/sessions` behind `ADMIN_PASSWORD`, with raw scores, prompts and state traces. |
+
+### M4 (T+24 to T+32): deploy
+
+| Goal | Done when |
+|---|---|
+| Domain and VPS | The domain points to the VPS. |
+| Containers | Docker Compose runs Caddy and the Bun process. Caddy serves HTTPS. |
+| Smoke test | A full session works on the domain in Chrome, Firefox and Safari. |
+
+## Interfaces
+
+- **You provide:** `gradeRoutes`, `historyRoutes`, `adminRoutes` in `packages/aguacate-server/src/`, the feedback, history and admin screens in `packages/aguacate-web/src/screens/`.
+- **You consume:** `SessionRecord`, `StudentReport`, `Case`, `Mask`, `GradeReport`, `StudentFeedback`, `bandForScore` from `@aguacate/shared`.
+- **Coordinate with WS3:** how the chosen case and mask are stored per session, so the grader can load them.
+
+## Research and brainstorming for humans
+
+Write each result as a short note in this file under "Results".
+
+### 1. Rubric anchors
+
+A score from 0 to 10 means nothing without anchors. For each domain, write what a 2, a 5 and an 8 look like.
+
+- History: which share of the facts, and which red flags?
+- Communication: the Calgary-Cambridge items (initiate, gather, structure, relationship, explain and plan, close).
+- Empathy: NURSE responses (Name, Understand, Respect, Support, Explore) to the scripted emotional cues, and the exit state compared with the start.
+- Clinical reasoning: diagnosis, differentials, next steps.
+- Ask the Avelios mentors or the medical reviewer to check the anchors and the cut-offs (0 to 4 fail, 5 to 6 borderline, 7 to 10 pass).
+- **Result:** an anchor table per domain.
+
+### 2. Grader design
+
+- Read the current OpenAI documentation on Structured Outputs. Which JSON schema features are supported? Can `GradeReportSchema` be used as it is?
+- Select the model. Measure the grading time and the cost for one session. I suggest a target of under 30 seconds.
+- Brainstorm: one grader call for all domains, or one call per domain in parallel?
+- **Result:** model, schema approach, time and cost per session.
+
+### 3. What students need from feedback
+
+- Ask medical students you know: what feedback do they get after a real OSCE, and what do they miss?
+- Brainstorm how to make feedback actionable: "You said X at 2:14. A better phrase: Y."
+- **Result:** three to five feedback principles.
+
+### 4. Feedback screen on paper
+
+- Sketch the screen: radar chart, emotion timeline with markers at key student turns, missed facts, evidence quotes, consistency flags.
+- Decide the order: what does the student see first?
+- **Result:** one paper sketch.
+
+### 5. Consistency checker
+
+- Brainstorm how to compare each patient statement with the case: one model call over the whole transcript, or one per statement?
+- **Result:** the chosen approach.
+
+### 6. Deployment
+
+- Decide the domain name and buy it. Suggestion: something with "cate".
+- Select the VPS provider and size. The app is small; the cheapest plan with 2 GB RAM is enough.
+- Check that WebRTC works from the VPS domain (the audio goes from the browser to OpenAI, not through the VPS, but the page must be HTTPS).
+- **Result:** domain, provider, cost, access for the team.
+
+## Decisions to make
+
+| Decision | My recommendation |
+|---|---|
+| One grader call or several | one call per domain in parallel: faster, and a failure affects one domain only |
+| When grading starts | at once when the record arrives, while the student fills in the report form; grade the form in a second short call |
+| History scope | a list with bands and a link to the feedback; no charts over time unless time is left |
+
+## Risks
+
+- The grader takes too long and the demo stalls on a loading screen. Start grading early (see above).
+- The grader output does not fit the schema. Validate it with `GradeReportSchema` and retry once.
+- Deployment problems on the last day. Deploy a first version already at M2.
+
+## Results
+
+_Write your research results here._

@@ -1,0 +1,19 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+
+# turborepo
+.turbo
+
+# sqlite
+*.db
+*.db-wal
+*.db-shm
+
+# ensure no log files are commited
+*.log

@@ -1,0 +1,82 @@
+# Overview
+
+Team Aguacate builds CATE AI (Clinical Anamnesis Training Environment), a virtual standardized patient for OSCE history-taking practice. A medical student sits in a fixed position in a white room. A patient walks in, sits down at a desk and answers the student by voice. After the session, the student gets feedback on factual correctness, communication and empathy.
+
+The project is a hackaTUM 2026 prototype for the Avelios challenge "VIP: Virtual Interview Patient". The time budget is 24 to 48 hours. The patient speaks English only.
+
+## Scope of the first version
+
+- Blocks: urology and emergency care.
+- Cases come from the Turnusärzte script that the team provides. The team writes the cases, and a medical professional reviews them.
+- Masks (personality overlays): Calm/forthcoming, Stoic minimizer, Embarrassed/guarded, Cyberchondriac, Irritated/impatient.
+- Modes: practice and test.
+
+## Modes
+
+The student selects a block, a difficulty and a mode. The student never selects a specific case or mask.
+
+| Feature | Practice | Test |
+|---|---|---|
+| Case and mask | random pair at the selected difficulty | random pair at Hard |
+| Timer | soft, the student can pause or extend it | hard stop after 8 minutes |
+| Live transcript | shown by default, the student can hide it | not shown |
+| Hint button | optional, suggests a missed topic | not available |
+| Feedback | full report | full report |
+| History | saved | saved |
+
+A test is a simulation. It does not examine the student formally.
+
+## Session flow
+
+1. The student selects block, difficulty and mode. A briefing card shows the station, the time limit and the task. The browser asks for microphone permission here.
+2. The student clicks "Enter". The scene fades in. The client opens the WebRTC connection to OpenAI in the background.
+3. The patient walks in from the right and sits down (4 to 5 seconds). RoboEyes show the start mood of the mask.
+4. When the patient sits, the microphone goes live and the timer starts. The student speaks first.
+5. If the student is silent for about 10 seconds, the patient says the opening line. The grader records the late start.
+6. At the end, the student gives a verbal closing to the patient. Then the student fills in a form: working diagnosis, differentials and next steps.
+7. The grader runs and the feedback screen appears.
+
+## Voice
+
+The browser connects directly to the OpenAI Realtime API over WebRTC. The server creates short-lived ephemeral keys, so the API key never reaches the browser. The patient model calls `set_state` with each reply. This call drives RoboEyes and the disclosure gates. The client sends the full transcript to the server at session end. Latency optimisation is a separate work item.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Runtime and package manager | Bun workspaces, Turborepo |
+| Frontend | Vite, React, TypeScript, Tailwind CSS, shadcn/ui |
+| 3D | React Three Fiber and drei on Three.js |
+| Charts | shadcn charts (Recharts) |
+| Backend | Bun, Hono |
+| Database | `bun:sqlite` with `PRAGMA journal_mode=WAL` |
+| Validation | Zod schemas for cases, masks and grader output |
+| Grader | OpenAI reasoning model with Structured Outputs |
+
+## Repository layout
+
+| Package | Name | Content |
+|---|---|---|
+| `packages/aguacate-web` | `@aguacate/web` | browser app: scene, session, feedback, history, admin |
+| `packages/aguacate-server` | `@aguacate/server` | Hono API: ephemeral keys, cases, sessions, grader, admin |
+| `packages/aguacate-shared` | `@aguacate/shared` | types and Zod schemas used by both sides |
+| `data/cases`, `data/masks` | | case and mask JSON files |
+
+## Open items
+
+- Latency optimisation for the voice pipeline. Check whether `set_state` adds a round trip (see `TODO.md`).
+- UI for the report form and note taking.
+- Findings on request (vitals and examination findings).
+- Import of the Turnusärzte script into the case schema.
+
+## Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Browser-to-OpenAI over WebRTC with ephemeral keys | lowest latency; WebRTC handles echo cancellation and turn detection | server relay over WebSocket (one more hop) |
+| Student speaks first | OSCEs score the opening (greeting, introduction, ID check, consent) | patient opens at once |
+| WebRTC connection opens during the walk-in | the walk-in hides the connection setup time | connect after the patient sits |
+| Student selects block and difficulty, never case or mask | the student cannot prepare for a known case | free case selection |
+| Full feedback in both modes | a test is a simulation; the student learns from every attempt | reduced feedback in test mode |
+| Bun workspaces with Turborepo | team choice; the platform repo tooling transfers except Yarn constraints and corepack | Yarn 4 with Node 26 |
+| `packages/aguacate-*` layout | follows the layout of the platform monorepo | `apps/*` plus `packages/*` |

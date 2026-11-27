@@ -1,0 +1,146 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": true,
+  "singleQuote": true,
+  "bracketSpacing": true,
+  "proseWrap": "preserve",
+  "useTabs": false,
+  "quoteProps": "consistent",
+  "singleAttributePerLine": false,
+  "trailingComma": "all",
+  "jsxSingleQuote": true,
+  "arrowParens": "always",
+  "bracketSameLine": true,
+  "objectWrap": "preserve",
+  "htmlWhitespaceSensitivity": "strict",
+  "endOfLine": "lf",
+  "printWidth": 150,
+  "tabWidth": 2,
+  "insertFinalNewline": true,
+  "sortImports": {
+    "internalPattern": ["@/", "@aguacate/"],
+    "customGroups": [
+      {
+        "groupName": "intModules",
+        "selector": "internal",
+        "modifiers": ["value"],
+        "elementNamePattern": ["@/**"]
+      },
+      {
+        "groupName": "intModulesType",
+        "selector": "internal",
+        "modifiers": ["type"],
+        "elementNamePattern": ["@/**"]
+      },
+      {
+        "groupName": "libNamedValue",
+        "selector": "external",
+        "modifiers": ["named", "value"]
+      },
+      {
+        "groupName": "libNamedValue",
+        "selector": "builtin",
+        "modifiers": ["named", "value"]
+      },
+      {
+        "groupName": "libNamedType",
+        "selector": "external",
+        "modifiers": ["named", "type"]
+      },
+      {
+        "groupName": "libNamedType",
+        "selector": "builtin",
+        "modifiers": ["named", "type"]
+      },
+      {
+        "groupName": "libWildcard",
+        "selector": "external",
+        "modifiers": ["wildcard"]
+      },
+      {
+        "groupName": "libWildcard",
+        "selector": "builtin",
+        "modifiers": ["wildcard"]
+      },
+      {
+        "groupName": "libDefaultValue",
+        "selector": "external",
+        "modifiers": ["default", "value"]
+      },
+      {
+        "groupName": "libDefaultValue",
+        "selector": "builtin",
+        "modifiers": ["default", "value"]
+      },
+      {
+        "groupName": "libDefaultType",
+        "selector": "external",
+        "modifiers": ["default", "type"]
+      },
+      {
+        "groupName": "libDefaultType",
+        "selector": "builtin",
+        "modifiers": ["default", "type"]
+      },
+      {
+        "groupName": "intNamedValue",
+        "selector": "internal",
+        "modifiers": ["named", "value"]
+      },
+      {
+        "groupName": "intNamedType",
+        "selector": "internal",
+        "modifiers": ["named", "type"]
+      },
+      {
+        "groupName": "intWildcard",
+        "selector": "internal",
+        "modifiers": ["wildcard"]
+      },
+      {
+        "groupName": "intDefaultValue",
+        "selector": "internal",
+        "modifiers": ["default", "value"]
+      },
+      {
+        "groupName": "intDefaultType",
+        "selector": "internal",
+        "modifiers": ["default", "type"]
+      }
+    ],
+    "groups": [
+      "libDefaultValue",
+      "libWildcard",
+      "libNamedValue",
+      "libDefaultType",
+      "libNamedType",
+      "intModules",
+      "intDefaultValue",
+      "intWildcard",
+      "intNamedValue",
+      "intDefaultType",
+      "intNamedType",
+      "intModulesType",
+      ["value-parent", "value-sibling", "value-index"],
+      ["type-parent", "type-sibling", "type-index"],
+      "style",
+      "side_effect",
+      "unknown"
+    ],
+    "newlinesBetween": true,
+    "order": "asc"
+  },
+  "sortTailwindcss": {
+    "stylesheet": "./packages/aguacate-web/src/styles/globals.css"
+  },
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.turbo/**",
+    "packages/aguacate-web/src/components/ui/**",
+    ".vscode/**",
+    "**/*.md",
+    "bun.lock"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "oxc.oxc-vscode",
+    "unifiedjs.vscode-mdx",
+    "xyc.vscode-mdx-preview",
+    "yoavbls.pretty-ts-errors",
+    "bbenoist.nix",
+    "dsznajder.es7-react-js-snippets",
+    "mkhl.direnv"
+  ],
+  "unwantedRecommendations": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+}

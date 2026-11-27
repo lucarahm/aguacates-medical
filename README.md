@@ -1,2 +1,2 @@
-# Aguacates_Medical
+# aguacates-medical
 hackaTUM 2026

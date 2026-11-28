@@ -172,6 +172,13 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
     }
   }, [phase, finish]);
 
+  // The patient was insulted after its warning and walks out. The session ends as a walkout.
+  useEffect(() => {
+    if (session.leaving) {
+      finish('walkout');
+    }
+  }, [session.leaving, finish]);
+
   const onSeated = useCallback(() => {
     setSeated(true);
     try {

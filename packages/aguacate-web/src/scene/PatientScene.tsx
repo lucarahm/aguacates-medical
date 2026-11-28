@@ -27,6 +27,8 @@ export interface PatientSceneProps {
   lookAround?: boolean;
   /** Called once when the walkout ends and the patient has left the room. */
   onLeft?: () => void;
+  /** The patient was insulted and storms out. Read when the walkout starts. Default false. */
+  angryExit?: boolean;
 }
 
 const disposeMeshes = (scene: Object3D) => {
@@ -53,11 +55,12 @@ export const ConsultationView = ({
   onError,
   lookAround = true,
   onLeft,
+  angryExit = false,
   model,
   replayKey = 0,
 }: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
   const container = useRef<HTMLDivElement>(null);
-  const latest = useRef({ phase, mood, speaking, onSeated, replayKey, lookAround, onLeft });
+  const latest = useRef({ phase, mood, speaking, onSeated, replayKey, lookAround, onLeft, angryExit });
   const [result, setResult] = useState<{ model: PatientModel; status: 'ready' | 'error' }>();
   const status = result?.model === model ? result.status : 'loading';
   const errorRef = useRef(onError);
@@ -73,8 +76,8 @@ export const ConsultationView = ({
   }, [status]);
 
   useEffect(() => {
-    latest.current = { phase, mood, speaking, onSeated, replayKey, lookAround, onLeft };
-  }, [phase, mood, speaking, onSeated, replayKey, lookAround, onLeft]);
+    latest.current = { phase, mood, speaking, onSeated, replayKey, lookAround, onLeft, angryExit };
+  }, [phase, mood, speaking, onSeated, replayKey, lookAround, onLeft, angryExit]);
 
   useEffect(() => {
     const element = container.current!;
@@ -144,7 +147,11 @@ export const ConsultationView = ({
         if (current.phase !== previousPhase || current.replayKey !== previousReplay) {
           if (current.phase === 'walkout') {
             reportedLeft = false;
-            exit = createExit(entrance, previousPhase === 'entering' ? elapsed : Math.max(elapsed, entranceDuration));
+            exit = createExit(
+              entrance,
+              previousPhase === 'entering' ? elapsed : Math.max(elapsed, entranceDuration),
+              current.angryExit ? 'angry' : 'calm',
+            );
             elapsed = 0;
           } else if (current.phase === 'entering') {
             exit = undefined;

@@ -12,7 +12,11 @@ const stepSeconds = 0.52;
 const steps = 10;
 const walkYaw = -Math.PI / 2;
 
-export const createExit = (entrance: ReturnType<typeof createEntrance>, fromTime = entranceDuration) => {
+/** `angry`: the patient was insulted and storms out, faster, with a head shake and the chin down. */
+export type ExitStyle = 'calm' | 'angry';
+const angrySpeed = 1.45;
+
+export const createExit = (entrance: ReturnType<typeof createEntrance>, fromTime = entranceDuration, style: ExitStyle = 'calm') => {
   const pendingEntrance = Math.max(0, entranceDuration - fromTime);
   const seated = entrance.sample(Math.max(entranceDuration, fromTime));
   const standing = entrance.sample(standingAtChair);
@@ -39,7 +43,7 @@ export const createExit = (entrance: ReturnType<typeof createEntrance>, fromTime
     addStep(side, floor(side, x, laneZ + (side === 0 ? 0.103 : -0.103)), pivotSeconds + i * stepSeconds + 0.035, stepSeconds - 0.07, 0.067);
   }
 
-  const sample = (elapsed: number) => {
+  const sampleAt = (elapsed: number) => {
     const t = MathUtils.clamp(elapsed, 0, duration) - pendingEntrance;
     if (t < 0) {
       return entrance.sample(fromTime + elapsed);
@@ -53,6 +57,8 @@ export const createExit = (entrance: ReturnType<typeof createEntrance>, fromTime
       pose.headYaw += seated.headYaw * idle;
       pose.torsoYaw += seated.torsoYaw * idle;
       pose.torsoRoll += seated.torsoRoll * idle;
+      pose.scratch = seated.scratch * idle;
+      pose.scratchRub = seated.scratchRub;
       return pose;
     }
     const departure = t - releaseSeconds;
@@ -80,5 +86,22 @@ export const createExit = (entrance: ReturnType<typeof createEntrance>, fromTime
       stride,
     };
   };
-  return { sample, duration };
+  if (style === 'calm') {
+    return { sample: sampleAt, duration };
+  }
+  const sample = (elapsed: number) => {
+    const scaled = elapsed * angrySpeed;
+    const pose = sampleAt(scaled);
+    const t = scaled - pendingEntrance;
+    // A short head shake while getting up, then the chin stays down on the way out.
+    const shake = MathUtils.smoothstep(t, 0, 0.25) * (1 - MathUtils.smoothstep(t, 1.1, 1.5));
+    const chinDown = MathUtils.smoothstep(t, releaseSeconds - 0.6, releaseSeconds);
+    return {
+      ...pose,
+      headYaw: pose.headYaw + 0.2 * shake * Math.sin(2 * Math.PI * 2.4 * t),
+      headPitch: pose.headPitch + 0.1 * chinDown,
+      lean: pose.lean + 0.05 * chinDown,
+    };
+  };
+  return { sample, duration: duration / angrySpeed };
 };

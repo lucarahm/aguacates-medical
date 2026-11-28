@@ -13,6 +13,7 @@ const EntrancePreview = () => {
   const [run, setRun] = useState(0);
   const [mood, setMood] = useState<Mood>(() => MOODS.find((m) => m === new URLSearchParams(location.search).get('mood')) ?? 'neutral');
   const [speaking, setSpeaking] = useState(false);
+  const [angry, setAngry] = useState(false);
 
   // Keys 1 to 7 select a mood.
   useEffect(() => {
@@ -35,8 +36,9 @@ const EntrancePreview = () => {
     <>
       <ConsultationView
         replayKey={run}
+        angryExit={angry}
+        mood={angry && phase === 'walkout' ? 'angry' : mood}
         phase={phase}
-        mood={mood}
         speaking={speaking ? 'patient' : null}
         onSeated={() => setPhase('live')}
         model={model}
@@ -45,7 +47,22 @@ const EntrancePreview = () => {
         <button type='button' onClick={replay}>
           Replay entrance
         </button>
-        <button type='button' disabled={phase !== 'live'} onClick={() => setPhase('walkout')}>
+        <button
+          type='button'
+          disabled={phase !== 'live'}
+          onClick={() => {
+            setAngry(true);
+            setPhase('walkout');
+          }}>
+          Storm out
+        </button>
+        <button
+          type='button'
+          disabled={phase !== 'live'}
+          onClick={() => {
+            setAngry(false);
+            setPhase('walkout');
+          }}>
           Stand up and leave
         </button>
         <select

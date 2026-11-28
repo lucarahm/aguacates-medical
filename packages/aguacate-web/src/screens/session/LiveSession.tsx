@@ -40,6 +40,8 @@ interface LiveViewProps {
   onTourDone: () => void;
   /** The consultation ended: the patient stands up and walks out before the report opens. */
   leaving: boolean;
+  /** The patient was insulted and storms out. */
+  angryExit: boolean;
   onLeft: () => void;
 }
 
@@ -186,6 +188,7 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
     touring,
     onTourDone: () => setTouring(false),
     leaving: ended !== null,
+    angryExit: ended?.reason === 'walkout',
     onLeft: left,
     onEnd: (reason: EndReason, record: SessionRecord | null) => {
       if (endedRef.current) {
@@ -215,7 +218,7 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
   );
 };
 
-const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving, onLeft }: LiveViewProps) => {
+const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving, angryExit, onLeft }: LiveViewProps) => {
   const toast = useToast();
   const practice = choice.mode === 'practice';
   const [ending, setEnding] = useState(false);
@@ -426,7 +429,9 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
   };
 
   const speakingLabel = leaving
-    ? 'The patient is leaving the room'
+    ? angryExit
+      ? 'The patient leaves the room in anger'
+      : 'The patient is leaving the room'
     : touring
       ? 'The patient enters after the tour'
       : session.waiting
@@ -470,6 +475,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
             <PatientScene
               phase={leaving ? 'walkout' : scenePhase}
               onLeft={onLeft}
+              angryExit={angryExit}
               mood={session.mood}
               speaking={session.speaking ?? (studentTalking ? 'student' : null)}
               onSeated={onSeated}

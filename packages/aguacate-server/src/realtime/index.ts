@@ -90,6 +90,19 @@ export const mintEphemeralKey = async ({
                     additionalProperties: false,
                   },
                 },
+                {
+                  type: 'function',
+                  name: 'leave_consultation',
+                  description: 'Leave the room and end the consultation. Only after one warning, when the student keeps insulting you.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      reason: { type: 'string', description: 'What the student said or did, in a few words.' },
+                    },
+                    required: ['reason'],
+                    additionalProperties: false,
+                  },
+                },
               ],
               tool_choice: 'auto',
             }

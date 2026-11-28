@@ -42,7 +42,7 @@ If the server has no `OPENAI_API_KEY`, or the voice connection fails, the client
 
 ## Voice
 
-The browser connects directly to the OpenAI Realtime API over WebRTC. The server creates short-lived ephemeral keys, so the API key never reaches the browser. The patient model calls `set_state` with each reply. This call drives RoboEyes and the disclosure gates. The client sends the full transcript to the server at session end. Latency optimisation is a separate work item.
+The browser connects directly to the OpenAI Realtime API over WebRTC. The server creates short-lived ephemeral keys, so the API key never reaches the browser. The patient model calls `set_state` with each reply. This call drives RoboEyes and the disclosure gates. If the student keeps insulting the patient after one warning, the model calls `leave_consultation` and the patient storms out (see `patient-model.md`). The client sends the full transcript to the server at session end. Latency optimisation is a separate work item.
 
 ## Stack
 

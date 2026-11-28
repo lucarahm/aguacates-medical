@@ -1,18 +1,17 @@
+import { withElement } from './details';
 import { formatTime } from './format';
 
 export const turnId = (at: number) => `turn-${at}`;
 
-/** Scrolls the transcript to the line at `at` and flashes it. Does nothing when the page has no transcript. */
+/** Scrolls the transcript to the line at `at` and flashes it, opening the details first when they are closed. */
 export const jumpToTurn = (at: number): void => {
-  const el = document.getElementById(turnId(at));
-  if (!el) {
-    return;
-  }
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  el.classList.remove('is-flash');
-  // Forces a reflow so the animation restarts when the same line is clicked twice.
-  void el.offsetWidth;
-  el.classList.add('is-flash');
+  withElement(turnId(at), (el) => {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('is-flash');
+    // Forces a reflow so the animation restarts when the same line is clicked twice.
+    void el.offsetWidth;
+    el.classList.add('is-flash');
+  });
 };
 
 /** A timestamp that jumps to its line in the transcript. */

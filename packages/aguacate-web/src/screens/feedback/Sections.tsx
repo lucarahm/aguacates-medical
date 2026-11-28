@@ -6,6 +6,7 @@ import type { Band, ReportMatch, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
 import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS } from './format';
+import { useReveal } from './reveal';
 import { Stamp } from './Stamp';
 
 import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackFact, FeedbackFinding } from './types';
@@ -25,18 +26,21 @@ export const Pane = ({
   aside?: ReactNode;
   className?: string;
   children: ReactNode;
-}) => (
-  <section id={id} className={`feedback-pane glass glass--frost ${className}`} aria-labelledby={`${id}-title`}>
-    <header className='feedback-pane__bar'>
-      <h2 className='feedback-pane__title' id={`${id}-title`}>
-        {title}
-      </h2>
-      {meta && <p className='feedback-pane__meta'>{meta}</p>}
-      {aside}
-    </header>
-    <div className='feedback-pane__body'>{children}</div>
-  </section>
-);
+}) => {
+  const reveal = useReveal<HTMLElement>();
+  return (
+    <section ref={reveal.ref} id={id} className={`feedback-pane glass glass--frost ${reveal.className} ${className}`} aria-labelledby={`${id}-title`}>
+      <header className='feedback-pane__bar'>
+        <h2 className='feedback-pane__title' id={`${id}-title`}>
+          {title}
+        </h2>
+        {meta && <p className='feedback-pane__meta'>{meta}</p>}
+        {aside}
+      </header>
+      <div className='feedback-pane__body'>{children}</div>
+    </section>
+  );
+};
 
 export const Section = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) => (
   <Pane id={id} title={title} meta={hint} className='feedback-section'>

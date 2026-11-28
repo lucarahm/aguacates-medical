@@ -89,14 +89,6 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--r-window);
-  animation: feedback-pane-in 360ms var(--ease) both;
-}
-
-@keyframes feedback-pane-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.99);
-  }
 }
 
 .feedback-pane__bar {
@@ -259,7 +251,7 @@
 }
 
 .feedback-chart-pane--timeline {
-  height: 300px;
+  height: 224px;
 }
 
 .feedback-chart {
@@ -1218,4 +1210,100 @@ button.feedback-stamp--link:hover {
 
 .feedback-tip__line b {
   color: var(--ink);
+}
+
+/* ---------- Reveal: a short fade the first time a box comes into view. Nothing moves. ---------- */
+
+.feedback-pane.is-hidden {
+  opacity: 0;
+}
+
+.feedback-pane.is-revealed {
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-pane.is-hidden {
+    opacity: 1;
+  }
+
+  .feedback-pane.is-revealed {
+    transition: none;
+  }
+}
+
+/* ---------- More details ---------- */
+
+.feedback-more {
+  display: grid;
+  gap: var(--gap);
+}
+
+.feedback-more__toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.feedback-more__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--hair);
+}
+
+.feedback-more__label {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.feedback-more__title {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.feedback-more__contents {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.feedback-more__toggle:hover .feedback-more__title {
+  color: var(--slate-700);
+}
+
+.feedback-more__toggle:focus-visible {
+  outline: 2px solid var(--slate-700);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.feedback-more__chevron {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 160ms ease-out;
+}
+
+.feedback-more__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.feedback-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-more__chevron {
+    transition: none;
+  }
 }

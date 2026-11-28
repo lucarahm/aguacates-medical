@@ -1,5 +1,6 @@
 import type { StudentFeedback } from '@aguacate/shared';
 
+import { useReveal } from './reveal';
 import { Stamp } from './Stamp';
 
 import type { FeedbackContext } from './types';
@@ -71,12 +72,17 @@ const FactList = ({ label, unit, rows, ruledOut = false }: { label: string; unit
 };
 
 export const CaseFile = ({ context, feedback }: { context: CaseFileContext; feedback: StudentFeedback }) => {
+  const reveal = useReveal<HTMLElement>();
   const { patient, expected, studentReport, facts } = context;
   const rows = facts.map((fact) => ({ fact, finding: feedback.findings.find((f) => f.factId === fact.id) }));
   const verdict = DIAGNOSIS_VERDICT[feedback.reportMatch?.diagnosis ?? 'wrong'];
 
   return (
-    <article id='case-file' className='feedback-pane feedback-casefile glass glass--frost' aria-label='Case file'>
+    <article
+      ref={reveal.ref}
+      id='case-file'
+      className={`feedback-pane feedback-casefile glass glass--frost ${reveal.className}`}
+      aria-label='Case file'>
       <header className='feedback-pane__bar'>
         <h2 className='feedback-pane__title'>Case file</h2>
         <p className='feedback-pane__meta'>

@@ -24,6 +24,8 @@ export interface PatientSceneProps {
   onError?: () => void;
   /** Mouse look-around from the student's chair, with a spring back to the default view. Default true. */
   lookAround?: boolean;
+  /** Called once when the walkout ends and the patient has left the room. */
+  onLeft?: () => void;
 }
 
 const disposeMeshes = (scene: Object3D) => {
@@ -47,11 +49,12 @@ export const ConsultationView = ({
   onSeated,
   onError,
   lookAround = true,
+  onLeft,
   model,
   replayKey = 0,
 }: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
   const container = useRef<HTMLDivElement>(null);
-  const latest = useRef({ phase, onSeated, replayKey, lookAround });
+  const latest = useRef({ phase, onSeated, replayKey, lookAround, onLeft });
   const [result, setResult] = useState<{ model: PatientModel; status: 'ready' | 'error' }>();
   const status = result?.model === model ? result.status : 'loading';
   const errorRef = useRef(onError);
@@ -67,8 +70,8 @@ export const ConsultationView = ({
   }, [status]);
 
   useEffect(() => {
-    latest.current = { phase, onSeated, replayKey, lookAround };
-  }, [phase, onSeated, replayKey, lookAround]);
+    latest.current = { phase, onSeated, replayKey, lookAround, onLeft };
+  }, [phase, onSeated, replayKey, lookAround, onLeft]);
 
   useEffect(() => {
     const element = container.current!;
@@ -120,6 +123,7 @@ export const ConsultationView = ({
       let previous = performance.now();
       let previousPhase: SessionPhase | undefined;
       let reportedSeated = false;
+      let reportedLeft = false;
       let previousReplay = -1;
       setResult({ model, status: 'ready' });
 
@@ -129,6 +133,7 @@ export const ConsultationView = ({
         previous = now;
         if (current.phase !== previousPhase || current.replayKey !== previousReplay) {
           if (current.phase === 'walkout') {
+            reportedLeft = false;
             exit = createExit(entrance, previousPhase === 'entering' ? elapsed : Math.max(elapsed, entranceDuration));
             elapsed = 0;
           } else if (current.phase === 'entering') {
@@ -155,6 +160,10 @@ export const ConsultationView = ({
         look.setEnabled(current.lookAround);
         look.update(camera, studentLookAt, dt, now);
         renderer.render(scene, camera);
+        if (leaving && elapsed >= leaving.duration && !reportedLeft) {
+          reportedLeft = true;
+          current.onLeft?.();
+        }
         if (current.phase === 'entering' && elapsed >= entranceDuration && !reportedSeated) {
           reportedSeated = true;
           current.onSeated();

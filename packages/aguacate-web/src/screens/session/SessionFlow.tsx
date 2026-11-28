@@ -178,7 +178,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
       );
     case 'report':
       return (
-        <OverScene choice={step.choice}>
+        <OverScene choice={step.choice} room>
           <ReportScreen endReason={step.endReason} onSubmit={(report) => submit(step.record, report)} />
         </OverScene>
       );

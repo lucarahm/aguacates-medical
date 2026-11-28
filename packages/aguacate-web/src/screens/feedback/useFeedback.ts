@@ -11,7 +11,7 @@ import type { FeedbackData } from './types';
 
 export const DEMO_SESSION_ID = 'demo';
 const POLL_MS = 2000;
-const DEMO_DELAY_MS = 1200;
+const DEMO_DELAY_MS = 2500;
 
 // The route answers 202 with this body while the grader runs.
 const FeedbackResponseSchema = z.union([StudentFeedbackSchema, z.object({ status: z.literal('grading') })]);

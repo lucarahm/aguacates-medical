@@ -780,3 +780,8 @@
     flex: 1;
   }
 }
+
+/* While grading, the empty consultation room shows through, blurred, as on the briefing and report. */
+.feedback-screen.is-waiting {
+  background: var(--mint-50);
+}

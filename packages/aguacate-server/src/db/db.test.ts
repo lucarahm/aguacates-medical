@@ -60,8 +60,8 @@ const seed = () => {
     id: uuid(),
     title: 'Truck driver with flank pain',
     difficulty: 1,
-    demographics: { name: 'Karl Huber', age: 52, sex: 'male', job: 'truck driver', country: 'AT' },
-    backstory: 'Drives long distance. His wife made him come.',
+    eligibility: { sexes: ['male'], minAge: 18, maxAge: null },
+    backstory: 'Drives long distance. Their partner made them come.',
     openingLine: 'Honestly, it is probably nothing.',
     primaryDiagnosisId: diagnosis.id,
     comorbidityIds: [],
@@ -69,7 +69,6 @@ const seed = () => {
     nextSteps: diagnosis.nextSteps,
     challengeQuestions: ['Is it serious?'],
     hints: ['Ask where the pain goes.'],
-    excludedMaskIds: [],
   });
   const fact = FactInsertSchema.parse({
     id: uuid(),
@@ -105,7 +104,7 @@ describe('database schema', () => {
     const row = db.query.cases.findFirst({ where: eq(tables.cases.id, patientCase.id) }).sync();
     const facts = db.select().from(tables.facts).where(eq(tables.facts.caseId, patientCase.id)).all();
     const aggregate = CaseAggregateSchema.parse({ ...row, facts, emotionalCues: [] });
-    expect(aggregate.demographics.country).toBe('AT');
+    expect(aggregate.eligibility.sexes).toEqual(['male']);
     expect(aggregate.facts[0]?.present).toBe(true);
     expect(aggregate.facts[0]?.vagueAnswer).toBeNull();
   });
@@ -126,7 +125,13 @@ describe('database schema', () => {
       status: 'started',
       startedAt: now(),
       schemaVersion: 1,
-      caseSnapshot: { ...caseRow, facts, emotionalCues: [] },
+      caseSnapshot: {
+        ...caseRow,
+        facts,
+        emotionalCues: [],
+        demographics: { name: 'Karl Huber', age: 52, sex: 'male', job: 'truck driver', country: 'AT' },
+        voice: null,
+      },
       maskSnapshot: maskRow,
       diagnosisSnapshot: [],
       instructions: 'You are Karl Huber.',

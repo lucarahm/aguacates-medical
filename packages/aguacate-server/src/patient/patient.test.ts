@@ -10,7 +10,7 @@ import { tables } from '@aguacate/shared/db';
 import { getSession, identifyStudent, openDatabase } from '../db';
 import { createStudentRoutes } from '../students';
 import { createPatientRoutes, type PatientDeps } from './index';
-import { listCasesForBlock, listMasks } from './loader';
+import { getPatientByCode, listCasesForBlock, listDemographics, listPatients, listPatientsForBlock } from './loader';
 import { buildInstructions } from './prompt';
 import { seedDatabase } from './seed';
 
@@ -27,6 +27,8 @@ const count = (db: ReturnType<typeof openDatabase>) => ({
   cases: db.select().from(tables.cases).all().length,
   facts: db.select().from(tables.facts).all().length,
   cues: db.select().from(tables.emotionalCues).all().length,
+  demographics: db.select().from(tables.demographics).all().length,
+  patients: db.select().from(tables.patients).all().length,
 });
 
 const post = (app: Hono, path: string, body: unknown) =>
@@ -38,14 +40,35 @@ describe('seed', () => {
     const first = count(db);
     expect(first.cases).toBe(3);
     expect(first.masks).toBeGreaterThanOrEqual(1);
+    expect(first.patients).toBe(4);
     expect(
-      listCasesForBlock(db, 'urology')
-        .map((c) => c.demographics.name)
+      listPatientsForBlock(db, 'urology')
+        .map((p) => p.item.demographics.name)
         .sort(),
     ).toEqual(['Lukas Brandt', 'Thomas Berger']);
-    expect(listCasesForBlock(db, 'emergency').map((c) => c.demographics.name)).toEqual(['Karl Huber']);
+    expect(
+      listPatientsForBlock(db, 'emergency')
+        .map((p) => p.item.demographics.name)
+        .sort(),
+    ).toEqual(['Eva Lindner', 'Karl Huber']);
+    const codes = listPatients(db).map((p) => p.code);
     seedDatabase(db);
     expect(count(db)).toEqual(first);
+    expect(listPatients(db).map((p) => p.code)).toEqual(codes);
+  });
+
+  test('case text names no person, so any eligible demographic fits', () => {
+    const db = seededDb();
+    const names = listDemographics(db).flatMap((d) => d.name.split(' '));
+    for (const block of ['urology', 'emergency'] as const) {
+      for (const item of listCasesForBlock(db, block)) {
+        const text = JSON.stringify([item.title, item.backstory, item.openingLine, item.facts, item.emotionalCues, item.challengeQuestions]);
+        for (const name of names) {
+          expect(text).not.toContain(name);
+        }
+        expect(text).not.toMatch(/\b(wife|husband|girlfriend|boyfriend)\b/i);
+      }
+    }
   });
 
   test('a broken file throws an error that names the file', () => {
@@ -58,20 +81,21 @@ describe('seed', () => {
 });
 
 describe('anxious urology patient', () => {
-  const lukas = (db: ReturnType<typeof openDatabase>) => listCasesForBlock(db, 'urology').find((c) => c.demographics.name === 'Lukas Brandt')!;
+  const lukas = (db: ReturnType<typeof openDatabase>) =>
+    listPatientsForBlock(db, 'urology').find((p) => p.item.demographics.name === 'Lukas Brandt')!;
 
-  test('pairs only with the panicking mask', () => {
+  test('pairs with the panicking mask', () => {
     const db = seededDb();
-    const masks = listMasks(db).filter((m) => !lukas(db).excludedMaskIds.includes(m.id));
-    expect(masks.map((m) => m.name)).toEqual(['Panicking catastrophizer']);
-    expect(masks[0]!.startState.anxiety).toBeGreaterThanOrEqual(8);
+    const { mask } = lukas(db);
+    expect(mask.name).toBe('Panicking catastrophizer');
+    expect(mask.startState.anxiety).toBeGreaterThanOrEqual(8);
   });
 
   test('the prompt carries the spoken-style rules and keeps the diagnosis out', () => {
     const db = seededDb();
-    const item = lukas(db);
-    const mask = listMasks(db).find((m) => !item.excludedMaskIds.includes(m.id))!;
+    const { item, mask } = lukas(db);
     const text = buildInstructions(item, mask);
+    expect(text).toContain('You are Lukas Brandt, a 26-year-old male patient, bike courier');
     expect(text).toContain('# How you talk');
     expect(text).toContain('Never describe actions or feelings in brackets or asterisks');
     expect(text).toContain('No medical terms');
@@ -87,9 +111,8 @@ describe('anxious urology patient', () => {
 describe('prompt', () => {
   test('groups facts by disclosure tier and keeps the diagnosis out', () => {
     const db = seededDb();
-    const [karl] = listCasesForBlock(db, 'emergency');
-    const mask = listMasks(db).find((m) => !karl!.excludedMaskIds.includes(m.id))!;
-    const text = buildInstructions(karl!, mask);
+    const karl = listPatientsForBlock(db, 'emergency').find((p) => p.item.demographics.name === 'Karl Huber')!;
+    const text = buildInstructions(karl.item, karl.mask);
     const volunteer = text.indexOf('Say these early');
     const onAsk = text.indexOf('only when the doctor asks about the topic');
     const rapport = text.indexOf('AND your trust');
@@ -169,6 +192,32 @@ describe('POST /api/sessions', () => {
     expect(session?.status).toBe('started');
     expect(session?.level).toBe('hard');
     expect(session?.diagnosisSnapshot.map((d) => d.id)).toContain(session!.caseSnapshot.primaryDiagnosisId);
+    expect(session?.patientId).not.toBeNull();
+  });
+
+  test('a code starts exactly that patient and takes the block from its case', async () => {
+    const { db, app, student } = setup();
+    const eva = listPatientsForBlock(db, 'emergency').find((p) => p.item.demographics.name === 'Eva Lindner')!;
+    expect(getPatientByCode(db, eva.patient.code)?.patient.id).toBe(eva.patient.id);
+    const res = await post(app, '/api/sessions', {
+      studentId: student.id,
+      block: 'urology',
+      level: 'easy',
+      mode: 'practice',
+      code: eva.patient.code,
+    });
+    expect(res.status).toBe(200);
+    const session = getSession(db, StartSessionResponseSchema.parse(await res.json()).sessionId)!;
+    expect(session.patientId).toBe(eva.patient.id);
+    expect(session.block).toBe('emergency');
+    expect(session.caseSnapshot.demographics.sex).toBe('female');
+    expect(session.caseSnapshot.voice).toBe('marin');
+  });
+
+  test('an unknown code returns 404', async () => {
+    const { app, student } = setup();
+    const res = await post(app, '/api/sessions', { studentId: student.id, block: 'urology', level: 'easy', mode: 'practice', code: '00000000' });
+    expect(res.status).toBe(404);
   });
 });
 

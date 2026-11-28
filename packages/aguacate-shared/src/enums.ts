@@ -15,6 +15,7 @@ export const DOMAINS = ['history', 'communication', 'empathy', 'reasoning', 'glo
 export const BANDS = ['fail', 'borderline', 'pass'] as const;
 // Only the two most natural-sounding realtime voices; the others sound synthetic (team decision, 2026-11-28).
 export const VOICES = ['marin', 'cedar'] as const;
+export const ROLES = ['student', 'creator'] as const;
 
 export type Block = (typeof BLOCKS)[number];
 export type DisclosureTier = (typeof DISCLOSURE_TIERS)[number];
@@ -32,3 +33,4 @@ export type Channel = (typeof CHANNELS)[number];
 export type Domain = (typeof DOMAINS)[number];
 export type Band = (typeof BANDS)[number];
 export type Voice = (typeof VOICES)[number];
+export type Role = (typeof ROLES)[number];

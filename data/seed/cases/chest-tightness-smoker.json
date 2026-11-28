@@ -1,17 +1,14 @@
 {
   "id": "a254fc4e-cdf0-4c0d-91a6-5e7d99a0aadd",
-  "title": "Carpenter who downplays exertional chest tightness",
+  "title": "Smoker who downplays exertional chest tightness",
   "difficulty": 2,
-  "demographics": {
-    "name": "Karl Huber",
-    "age": 64,
-    "sex": "male",
-    "job": "carpenter",
-    "country": "AT"
+  "eligibility": {
+    "sexes": ["female", "male"],
+    "minAge": 50,
+    "maxAge": null
   },
-  "voice": "cedar",
-  "backstory": "Karl runs a small carpentry workshop with his son and still works most days. His wife Maria drove him to the emergency department this morning after he had to stop and sit down while carrying the bins. He hates hospitals and is worried about a big job that starts next week.",
-  "openingLine": "Honestly, it's probably nothing. My wife made me come.",
+  "backstory": "The patient still works most days and runs a small business together with their son. Their partner drove them to the emergency department this morning after they had to stop and sit down while carrying the bins. They hate hospitals and are worried about a big job that starts next week.",
+  "openingLine": "Honestly, it's probably nothing. My partner made me come.",
   "primaryDiagnosisId": "26feb28a-f9ef-4144-9254-5f16f51221f3",
   "comorbidityIds": [],
   "differentialIds": [
@@ -34,7 +31,6 @@
     "Ask whether it ever happened at rest or at night.",
     "Ask about smoking and other risk factors."
   ],
-  "excludedMaskIds": ["6727e53f-e4de-4e26-b797-a1f5f75c620e", "ebcc8fc4-2332-4d1b-b0d3-9cfb48aafaa2"],
   "reviewedBy": null,
   "facts": [
     {

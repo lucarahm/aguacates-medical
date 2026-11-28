@@ -1,19 +1,23 @@
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 
+import { VOICES } from '../enums';
 import {
   BirthDateSchema,
   DemographicsSchema,
   DifficultySchema,
+  EligibilitySchema,
   EmotionalStateSchema,
   GradePayloadSchema,
   IsoDateTimeSchema,
+  OPEN_ELIGIBILITY,
+  PatientCodeSchema,
   StateLogEntrySchema,
   StudentReportSchema,
   TranscriptEntrySchema,
   UuidSchema,
 } from '../json';
-import { cases, clinicalFeatures, diagnoses, emotionalCues, facts, gradeReports, masks, sessions, students } from './schema';
+import { cases, clinicalFeatures, demographics, diagnoses, emotionalCues, facts, gradeReports, masks, patients, sessions, students } from './schema';
 
 const uuids = z.array(UuidSchema);
 const strings = z.array(z.string());
@@ -54,17 +58,26 @@ const maskRefine = {
 export const MaskSchema = createSelectSchema(masks, maskRefine);
 export const MaskInsertSchema = createInsertSchema(masks, maskRefine);
 
+const demographicRefine = {
+  id: UuidSchema,
+  name: z.string().trim().min(1),
+  age: z.number().int().min(0).max(120),
+  job: z.string().trim().min(1),
+  country: DemographicsSchema.shape.country,
+};
+export const DemographicSchema = createSelectSchema(demographics, demographicRefine);
+export const DemographicInsertSchema = createInsertSchema(demographics, demographicRefine);
+
 const caseRefine = {
   id: UuidSchema,
   difficulty: DifficultySchema,
-  demographics: DemographicsSchema,
+  eligibility: EligibilitySchema,
   primaryDiagnosisId: UuidSchema,
   comorbidityIds: uuids,
   differentialIds: uuids,
   nextSteps: strings,
   challengeQuestions: strings,
   hints: strings,
-  excludedMaskIds: uuids,
 };
 export const CaseSchema = createSelectSchema(cases, caseRefine);
 export const CaseInsertSchema = createInsertSchema(cases, caseRefine);
@@ -86,6 +99,32 @@ export const CaseAggregateSchema = CaseSchema.extend({
   emotionalCues: z.array(EmotionalCueSchema),
 });
 
+const patientRefine = {
+  id: UuidSchema,
+  code: PatientCodeSchema,
+  demographicId: UuidSchema,
+  caseId: UuidSchema,
+  maskId: UuidSchema,
+  createdAt: IsoDateTimeSchema,
+};
+export const PatientSchema = createSelectSchema(patients, patientRefine);
+export const PatientInsertSchema = createInsertSchema(patients, patientRefine);
+
+/**
+ * The case as the student met it, with the demographic merged in.
+ * Snapshots from before demographics had their own table carry the same fields, and old ones still hold `excludedMaskIds`, which is dropped.
+ */
+export const CaseSnapshotSchema = CaseAggregateSchema.extend({
+  eligibility: EligibilitySchema.optional().transform((v) => v ?? OPEN_ELIGIBILITY),
+  demographics: DemographicsSchema,
+  // Older snapshots name voices that were retired since; they parse as no voice.
+  voice: z
+    .enum(VOICES)
+    .nullish()
+    .catch(null)
+    .transform((v) => v ?? null),
+});
+
 export const DiagnosisAggregateSchema = DiagnosisSchema.extend({
   features: z.array(ClinicalFeatureSchema),
 });
@@ -99,7 +138,9 @@ const sessionRefine = {
   liveAt: IsoDateTimeSchema.nullable(),
   endedAt: IsoDateTimeSchema.nullable(),
   schemaVersion: z.number().int().positive(),
-  caseSnapshot: CaseAggregateSchema,
+  demographicId: UuidSchema.nullish().transform((v) => v ?? null),
+  patientId: UuidSchema.nullish().transform((v) => v ?? null),
+  caseSnapshot: CaseSnapshotSchema,
   maskSnapshot: MaskSchema,
   diagnosisSnapshot: z.array(DiagnosisAggregateSchema),
   transcript: z.array(TranscriptEntrySchema),
@@ -122,6 +163,9 @@ export type Diagnosis = z.infer<typeof DiagnosisSchema>;
 export type ClinicalFeature = z.infer<typeof ClinicalFeatureSchema>;
 export type Mask = z.infer<typeof MaskSchema>;
 export type Case = z.infer<typeof CaseSchema>;
+export type Demographic = z.infer<typeof DemographicSchema>;
+export type Patient = z.infer<typeof PatientSchema>;
+export type CaseSnapshot = z.infer<typeof CaseSnapshotSchema>;
 export type Fact = z.infer<typeof FactSchema>;
 export type EmotionalCue = z.infer<typeof EmotionalCueSchema>;
 export type Student = z.infer<typeof StudentSchema>;

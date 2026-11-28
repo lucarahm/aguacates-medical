@@ -5,23 +5,32 @@ import { z } from 'zod';
 import {
   CaseInsertSchema,
   ClinicalFeatureInsertSchema,
+  DemographicInsertSchema,
   DiagnosisInsertSchema,
   EmotionalCueInsertSchema,
   FactInsertSchema,
+  isEligible,
   MaskInsertSchema,
+  OPEN_ELIGIBILITY,
+  PatientInsertSchema,
 } from '@aguacate/shared';
 import { tables } from '@aguacate/shared/db';
 
 import { env } from '../env';
+import { freeCode } from './code';
 
 import type { Db } from '../db';
 
-const { diagnoses, clinicalFeatures, masks, cases, facts, emotionalCues } = tables;
+const { diagnoses, clinicalFeatures, masks, cases, facts, emotionalCues, demographics, patients } = tables;
+
+const SEEDED_AT = '2026-11-28T00:00:00.000Z';
 
 export const DEFAULT_SEED_DIR = env.SEED_DIR || new URL('../../../../data/seed', import.meta.url).pathname;
 
 const DiagnosisFileSchema = z.array(DiagnosisInsertSchema.extend({ features: z.array(ClinicalFeatureInsertSchema.omit({ diagnosisId: true })) }));
 const MaskFileSchema = z.array(MaskInsertSchema);
+const DemographicFileSchema = z.array(DemographicInsertSchema);
+const PatientFileSchema = z.array(PatientInsertSchema.omit({ code: true, createdAt: true }));
 const CaseFileSchema = CaseInsertSchema.extend({
   facts: z.array(FactInsertSchema.omit({ caseId: true })),
   emotionalCues: z.array(EmotionalCueInsertSchema.omit({ caseId: true })),
@@ -52,6 +61,8 @@ export interface SeedSummary {
   diagnoses: number;
   masks: number;
   cases: number;
+  demographics: number;
+  patients: number;
 }
 
 /** Validates every seed file, then upserts all rows by id in one transaction. Running it twice changes nothing. */
@@ -63,6 +74,15 @@ export const seedDatabase = (db: Db, dir = DEFAULT_SEED_DIR): SeedSummary => {
     .filter((name) => name.endsWith('.json'))
     .sort()
     .map((name) => readSeedFile(join(casesDir, name), CaseFileSchema));
+  const demographicRows = readSeedFile(join(dir, 'demographics.json'), DemographicFileSchema);
+  const patientRows = readSeedFile(join(dir, 'patients.json'), PatientFileSchema);
+  for (const patient of patientRows) {
+    const item = caseRows.find((c) => c.id === patient.caseId);
+    const person = demographicRows.find((d) => d.id === patient.demographicId);
+    if (item && person && !isEligible(item.eligibility ?? OPEN_ELIGIBILITY, person)) {
+      throw new SeedError('patients.json', `${person.name} does not meet the eligibility of case "${item.title}"`);
+    }
+  }
 
   db.transaction((tx) => {
     for (const { features, ...diagnosis } of diagnosisRows) {
@@ -86,7 +106,20 @@ export const seedDatabase = (db: Db, dir = DEFAULT_SEED_DIR): SeedSummary => {
         tx.insert(emotionalCues).values(row).onConflictDoUpdate({ target: emotionalCues.id, set: row }).run();
       }
     }
+    for (const person of demographicRows) {
+      tx.insert(demographics).values(person).onConflictDoUpdate({ target: demographics.id, set: person }).run();
+    }
+    for (const patient of patientRows) {
+      const row = { ...patient, code: freeCode(tx, patient.demographicId, patient.caseId, patient.maskId), createdAt: SEEDED_AT };
+      tx.insert(patients).values(row).onConflictDoUpdate({ target: patients.id, set: row }).run();
+    }
   });
 
-  return { diagnoses: diagnosisRows.length, masks: maskRows.length, cases: caseRows.length };
+  return {
+    diagnoses: diagnosisRows.length,
+    masks: maskRows.length,
+    cases: caseRows.length,
+    demographics: demographicRows.length,
+    patients: patientRows.length,
+  };
 };

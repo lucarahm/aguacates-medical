@@ -1,0 +1,26 @@
+[
+  {
+    "id": "7c1a9e40-2b3d-4f5e-8a7b-6c5d4e3f2a01",
+    "demographicId": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e03",
+    "caseId": "0ca84729-2eec-45b1-b8f7-66f87d160a11",
+    "maskId": "6727e53f-e4de-4e26-b797-a1f5f75c620e"
+  },
+  {
+    "id": "7c1a9e40-2b3d-4f5e-8a7b-6c5d4e3f2a02",
+    "demographicId": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e01",
+    "caseId": "a254fc4e-cdf0-4c0d-91a6-5e7d99a0aadd",
+    "maskId": "419797ff-e2c3-4797-a559-0f1547af2648"
+  },
+  {
+    "id": "7c1a9e40-2b3d-4f5e-8a7b-6c5d4e3f2a03",
+    "demographicId": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e02",
+    "caseId": "1b89dc1a-137e-4b0b-a068-c7a9478a5b45",
+    "maskId": "ebcc8fc4-2332-4d1b-b0d3-9cfb48aafaa2"
+  },
+  {
+    "id": "7c1a9e40-2b3d-4f5e-8a7b-6c5d4e3f2a04",
+    "demographicId": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e04",
+    "caseId": "a254fc4e-cdf0-4c0d-91a6-5e7d99a0aadd",
+    "maskId": "419797ff-e2c3-4797-a559-0f1547af2648"
+  }
+]

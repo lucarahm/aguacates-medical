@@ -1,0 +1,38 @@
+[
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e01",
+    "name": "Karl Huber",
+    "age": 64,
+    "sex": "male",
+    "job": "carpenter",
+    "country": "AT",
+    "voice": "cedar"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e02",
+    "name": "Lukas Brandt",
+    "age": 26,
+    "sex": "male",
+    "job": "bike courier",
+    "country": "DE",
+    "voice": "cedar"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e03",
+    "name": "Thomas Berger",
+    "age": 60,
+    "sex": "male",
+    "job": "tax accountant",
+    "country": "DE",
+    "voice": "cedar"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e04",
+    "name": "Eva Lindner",
+    "age": 61,
+    "sex": "female",
+    "job": "primary school teacher",
+    "country": "AT",
+    "voice": "marin"
+  }
+]

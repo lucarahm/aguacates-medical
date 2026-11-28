@@ -1,4 +1,5 @@
-import type { Band, Level } from './enums';
+import type { Band, Level, Sex } from './enums';
+import type { Eligibility } from './json';
 
 /** `score = 2 × case.difficulty + mask.difficulty`, see docs/architecture/patient-model.md. */
 export const levelFor = (caseDifficulty: number, maskDifficulty: number): Level => {
@@ -33,3 +34,9 @@ export const activeVagueAnswerCount = (maskDifficulty: number, available: number
   }
   return available;
 };
+
+/** True when a person of this sex and age can have the condition of the case. */
+export const isEligible = (eligibility: Eligibility, person: { sex: Sex; age: number }): boolean =>
+  eligibility.sexes.includes(person.sex) &&
+  (eligibility.minAge === null || person.age >= eligibility.minAge) &&
+  (eligibility.maxAge === null || person.age <= eligibility.maxAge);

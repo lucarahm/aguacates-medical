@@ -1,4 +1,5 @@
-import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 import {
   BANDS,
@@ -9,12 +10,14 @@ import {
   LEVELS,
   MODES,
   PREVALENCES,
+  ROLES,
   SESSION_STATUSES,
+  SEXES,
   VERBOSITIES,
   VOICES,
 } from '../enums';
 
-import type { Demographics, EmotionalState, GradePayload, StateLogEntry, StudentReport, TranscriptEntry } from '../json';
+import type { Demographics, Eligibility, EmotionalState, GradePayload, StateLogEntry, StudentReport, TranscriptEntry } from '../json';
 
 const id = () => text('id').primaryKey();
 const json = <T>(name: string) => text(name, { mode: 'json' }).$type<T>();
@@ -67,12 +70,25 @@ export const masks = sqliteTable('masks', {
   speechSpeed: real('speech_speed'),
 });
 
+/** The person: who the patient is. Any demographic can be linked to any case whose eligibility it meets. */
+export const demographics = sqliteTable('demographics', {
+  id: id(),
+  name: text('name').notNull(),
+  age: integer('age').notNull(),
+  sex: text('sex', { enum: SEXES }).notNull(),
+  job: text('job').notNull(),
+  country: text('country').notNull(),
+  voice: text('voice', { enum: VOICES }),
+});
+
 export const cases = sqliteTable('cases', {
   id: id(),
   title: text('title').notNull(),
   difficulty: integer('difficulty').notNull(),
-  demographics: json<Demographics>('demographics').notNull(),
-  voice: text('voice', { enum: VOICES }),
+  /** Sexes and ages that can have this condition. Written without identity, so many demographics fit one case. */
+  eligibility: json<Eligibility>('eligibility')
+    .notNull()
+    .default(sql`'{"sexes":["female","male"],"minAge":null,"maxAge":null}'`),
   backstory: text('backstory').notNull(),
   openingLine: text('opening_line').notNull(),
   primaryDiagnosisId: text('primary_diagnosis_id')
@@ -83,7 +99,6 @@ export const cases = sqliteTable('cases', {
   nextSteps: json<string[]>('next_steps').notNull(),
   challengeQuestions: json<string[]>('challenge_questions').notNull(),
   hints: json<string[]>('hints').notNull(),
-  excludedMaskIds: json<string[]>('excluded_mask_ids').notNull(),
   reviewedBy: text('reviewed_by'),
 });
 
@@ -117,12 +132,37 @@ export const students = sqliteTable('students', {
   nameKey: text('name_key').notNull().unique(),
   birthDate: text('birth_date').notNull(),
   createdAt: text('created_at').notNull(),
+  /** `creator` opens the patient creator. Set by hand in the database. */
+  role: text('role', { enum: ROLES }).notNull().default('student'),
 });
+
+/** One playable patient: an exact demographic, case and personality, started directly by its 8-digit code. */
+export const patients = sqliteTable(
+  'patients',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    demographicId: text('demographic_id')
+      .notNull()
+      .references(() => demographics.id, { onDelete: 'cascade' }),
+    caseId: text('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    maskId: text('mask_id')
+      .notNull()
+      .references(() => masks.id, { onDelete: 'cascade' }),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('patients_combination').on(t.demographicId, t.caseId, t.maskId)],
+);
 
 export type CaseAggregate = typeof cases.$inferSelect & {
   facts: (typeof facts.$inferSelect)[];
   emotionalCues: (typeof emotionalCues.$inferSelect)[];
 };
+
+/** The case as the student met it: the case with the demographic of the session merged in. */
+export type CaseSnapshot = CaseAggregate & { demographics: Demographics; voice: (typeof VOICES)[number] | null };
 
 export type DiagnosisAggregate = typeof diagnoses.$inferSelect & {
   features: (typeof clinicalFeatures.$inferSelect)[];
@@ -135,6 +175,8 @@ export const sessions = sqliteTable('sessions', {
     .references(() => students.id),
   caseId: text('case_id').notNull(),
   maskId: text('mask_id').notNull(),
+  demographicId: text('demographic_id'),
+  patientId: text('patient_id'),
   block: text('block', { enum: BLOCKS }).notNull(),
   level: text('level', { enum: LEVELS }).notNull(),
   mode: text('mode', { enum: MODES }).notNull(),
@@ -144,7 +186,7 @@ export const sessions = sqliteTable('sessions', {
   endedAt: text('ended_at'),
   endReason: text('end_reason', { enum: END_REASONS }),
   schemaVersion: integer('schema_version').notNull(),
-  caseSnapshot: json<CaseAggregate>('case_snapshot').notNull(),
+  caseSnapshot: json<CaseSnapshot>('case_snapshot').notNull(),
   maskSnapshot: json<typeof masks.$inferSelect>('mask_snapshot').notNull(),
   diagnosisSnapshot: json<DiagnosisAggregate[]>('diagnosis_snapshot').notNull(),
   instructions: text('instructions').notNull(),

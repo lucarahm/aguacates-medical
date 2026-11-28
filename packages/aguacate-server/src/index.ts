@@ -11,7 +11,9 @@ import { studentRoutes } from './students';
 import { voiceLabRoutes } from './voice-lab';
 
 const seeded = seedDatabase(getDb());
-console.log(`seed: ${seeded.diagnoses} diagnoses, ${seeded.masks} masks, ${seeded.cases} cases`);
+console.log(
+  `seed: ${seeded.diagnoses} diagnoses, ${seeded.masks} masks, ${seeded.cases} cases, ${seeded.demographics} demographics, ${seeded.patients} patients`,
+);
 
 const app = new Hono()
   .get('/api/health', (c) => c.json({ ok: true }))

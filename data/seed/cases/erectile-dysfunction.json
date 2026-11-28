@@ -1,17 +1,14 @@
 {
   "id": "0ca84729-2eec-45b1-b8f7-66f87d160a11",
-  "title": "Accountant with erection problems on a beta blocker and finasteride",
+  "title": "Man with erection problems on a beta blocker and finasteride",
   "difficulty": 2,
-  "demographics": {
-    "name": "Thomas Berger",
-    "age": 60,
-    "sex": "male",
-    "job": "tax accountant",
-    "country": "DE"
+  "eligibility": {
+    "sexes": ["male"],
+    "minAge": 50,
+    "maxAge": null
   },
-  "voice": "cedar",
-  "backstory": "Thomas has been married to Sabine for 32 years and has two grown-up daughters. He works full time in a small tax office. His wife pushed him to make this appointment after months of tension at home. He finds it very hard to talk about sex and would rather talk about his blood pressure or his prostate.",
-  "openingLine": "Hello, doctor. This is a bit awkward. My wife said I should finally come and see someone about... well, a personal problem.",
+  "backstory": "The patient has been with his partner for more than 30 years and has two grown-up daughters. He works full time. His partner pushed him to make this appointment after months of tension at home. He finds it very hard to talk about sex and would rather talk about his blood pressure or his prostate.",
+  "openingLine": "Hello, doctor. This is a bit awkward. My partner said I should finally come and see someone about... well, a personal problem.",
   "primaryDiagnosisId": "2f02f0e4-b5e3-4de3-90d8-311cf947f8d9",
   "comorbidityIds": ["ef55c84a-7813-4d9a-9b56-26e5c0372ab3"],
   "differentialIds": ["c7065a05-105c-4deb-a7c2-042c948832ad", "c947f3dd-35e6-45d0-9c76-521c51224556", "b955e43d-c4ad-499a-bd98-672877b2ef9f"],
@@ -30,7 +27,6 @@
     "Ask about all regular medication and when each one started.",
     "Ask about cardiovascular risk factors."
   ],
-  "excludedMaskIds": ["419797ff-e2c3-4797-a559-0f1547af2648", "ebcc8fc4-2332-4d1b-b0d3-9cfb48aafaa2"],
   "reviewedBy": null,
   "facts": [
     {
@@ -71,7 +67,7 @@
       "featureId": null,
       "category": "symptom",
       "topic": "desire",
-      "content": "I still want to be with my wife. The desire is there, the body does not cooperate.",
+      "content": "I still want to be with my partner. The desire is there, the body does not cooperate.",
       "present": true,
       "tier": "on_ask",
       "redFlag": false,
@@ -93,7 +89,7 @@
       "featureId": null,
       "category": "symptom",
       "topic": "chest pain on exertion",
-      "content": "No chest pain and no unusual breathlessness, even on the stairs to the office on the third floor.",
+      "content": "No chest pain and no unusual breathlessness, even on three flights of stairs.",
       "present": false,
       "tier": "on_ask",
       "redFlag": true,
@@ -148,7 +144,7 @@
       "featureId": null,
       "category": "lifestyle",
       "topic": "relationship and alcohol",
-      "content": "My wife and I argue more because of this, and I feel like less of a man. I drink two beers most evenings, sometimes more since this started.",
+      "content": "My partner and I argue more because of this, and I feel like less of a man. I drink two beers most evenings, sometimes more since this started.",
       "present": true,
       "tier": "on_rapport",
       "redFlag": false,
@@ -159,7 +155,7 @@
       "featureId": null,
       "category": "medication",
       "topic": "pills from the internet",
-      "content": "Two months ago I bought some blue pills on the internet and took one. It helped a little. I have not told my wife.",
+      "content": "Two months ago I bought some blue pills on the internet and took one. It helped a little. I have not told my partner.",
       "present": true,
       "tier": "never_unless_specific",
       "redFlag": false,
@@ -174,7 +170,7 @@
     },
     {
       "id": "5ad1f605-ce61-4a58-a159-ba3fbecb7cde",
-      "statement": "Please, my wife must not know that I told you about our arguments.",
+      "statement": "Please, my partner must not know that I told you about our arguments.",
       "expectedResponse": "Reassure him about medical confidentiality and thank him for his openness."
     }
   ]

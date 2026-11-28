@@ -806,3 +806,17 @@
 .feedback-screen.is-waiting {
   background: var(--mint-50);
 }
+
+.feedback-overall__score {
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+.feedback-chip__score {
+  margin-left: auto;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

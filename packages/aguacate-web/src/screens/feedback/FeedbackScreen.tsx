@@ -122,6 +122,7 @@ const Report = ({ data }: { data: FeedbackData }) => {
             <p className={`feedback-overall__band feedback-overall__band--${band}`}>
               <span className='feedback-overall__dot' aria-hidden='true' />
               {BAND_LABELS[band]}
+              <span className='feedback-overall__score'>{feedback.overallScore}/10</span>
             </p>
           </div>
           {overall && <p className='feedback-overall__summary'>{overall.summary}</p>}

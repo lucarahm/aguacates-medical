@@ -40,33 +40,39 @@ const draft: MockDraft = {
   feedback: {
     sessionId: id(900),
     overallBand: 'borderline',
+    overallScore: 6,
     domains: [
       {
         domain: 'history',
+        score: 5,
         band: 'borderline',
         summary: 'You covered the presenting complaint well but missed two risk factors and one red flag.',
         evidenceIds: [find.onset, find.exertion, find.radiation, find.medication, find.smoking, find.family, find.sweating],
       },
       {
         domain: 'communication',
+        score: 8,
         band: 'pass',
         summary: 'Clear structure and good signposting. The closing was short but complete.',
         evidenceIds: [find.greeting, find.summary],
       },
       {
         domain: 'empathy',
+        score: 6,
         band: 'borderline',
         summary: 'You named the worry once, but a dismissive line raised the anxiety and it never came back down.',
         evidenceIds: [find.dismissed, find.named],
       },
       {
         domain: 'reasoning',
+        score: 7,
         band: 'pass',
         summary: 'Right working diagnosis and sensible next steps. One key differential is missing.',
         evidenceIds: [find.diagnosis],
       },
       {
         domain: 'global',
+        score: 6,
         band: 'borderline',
         summary: 'A solid structure. Ask about risk factors earlier and respond to the patient worry before you reassure.',
         evidenceIds: [],
@@ -234,6 +240,9 @@ export const mockFeedback: FeedbackData = {
       'You opened the consultation well and found the main features of the chest tightness. Your summary helped the patient feel heard. The two things to work on first: respond to worry before you reassure, and ask about risk factors and red flags such as sweating early. Your reasoning was close, keep going.',
     context: {
       stationTitle: draft.stationTitle,
+      block: 'emergency',
+      level: 'medium',
+      mode: 'practice',
       patient: draft.patient,
       facts: draft.facts.map((f) => ({ ...f, present: true })),
       stateLog: draft.stateLog,

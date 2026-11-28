@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 
-import { FinishSessionRequestSchema, StudentFeedbackSchema, type Session } from '@aguacate/shared';
+import { bandForScore, FinishSessionRequestSchema, StudentFeedbackSchema, type Session } from '@aguacate/shared';
 
 import { finishSession, getGradeReport, identifyStudent, insertSession, openDatabase, saveGradeReport } from '../db';
 import { toStudentFeedback } from './bands';
@@ -91,7 +91,7 @@ const setup = (
 };
 
 describe('finish and feedback', () => {
-  test('finish starts grading, and feedback returns bands without any number', async () => {
+  test('finish starts grading, and feedback returns each score with the band it falls in', async () => {
     const t = setup();
     expect((await t.finish()).status).toBe(202);
     await gradingInFlight(t.id);
@@ -101,7 +101,12 @@ describe('finish and feedback', () => {
     const body = StudentFeedbackSchema.parse(await res.json());
     expect(StudentFeedbackSchema.safeParse(body).success).toBe(true);
     expect(body.overallBand).toBe('borderline');
-    expect(JSON.stringify(body)).not.toContain('"score"');
+    for (const d of body.domains) {
+      expect(Number.isInteger(d.score)).toBe(true);
+      expect(d.band).toBe(bandForScore(d.score));
+    }
+    expect(body.overallScore).toBe(body.domains.find((d) => d.domain === 'global')?.score ?? -1);
+    expect(body.context.mode).toBe('practice');
     expect(t.calls.count).toBe(1);
     expect(t.logs[0]).toContain('graded');
   });
@@ -247,7 +252,7 @@ describe('toStudentFeedback', () => {
 });
 
 describe('student feedback carries the written feedback and the session context', () => {
-  test('hints, teacher feedback and context reach the student, still without numbers', async () => {
+  test('hints, teacher feedback and context reach the student', async () => {
     const t = setup(async (s) => {
       const out = fakeOutput(s);
       return {
@@ -272,7 +277,6 @@ describe('student feedback carries the written feedback and the session context'
     expect(body.context.expected.workingDiagnosis).toBe('Unstable angina');
     expect(body.context.report?.workingDiagnosis).toBe('Stable angina');
     expect(body.context.stateLog.length).toBeGreaterThan(0);
-    expect(text).not.toContain('"score"');
   });
 
   test('a grade stored before the new payload fields existed still loads', () => {

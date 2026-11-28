@@ -105,6 +105,7 @@ export const ReasoningCompare = ({ studentReport, expected }: { studentReport: S
 export const DomainChip = ({ domain }: { domain: FeedbackDomain }) => (
   <div className='feedback-chip'>
     <span>{DOMAIN_LABELS[domain.domain]}</span>
+    <span className='feedback-chip__score'>{domain.score}</span>
     <BandPill band={domain.band} />
   </div>
 );

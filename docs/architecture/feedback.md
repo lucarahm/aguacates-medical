@@ -36,12 +36,12 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 ## Scores
 
 - Each domain gets a score from 0 to 10.
-- The numeric scores are visible in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
+- The student sees each domain score from 0 to 10 next to its band, and the overall score. The parts behind a score (for example the weighted fact coverage) stay in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
 - The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
 
 ## Charts
 
-- Radar chart: one axis per domain, three shaded rings for fail, borderline and pass, no numbers on the axes.
+- Radar chart: one axis per domain on the 0 to 10 scale, with rings at the band limits (between 4 and 5, and between 6 and 7). Each axis label carries its score.
 - Emotion timeline: a line chart of the four dimensions over time, with markers at key student turns (for example "At 2:14 you said 'that's nothing serious', anxiety +2").
 
 ## Consistency check
@@ -66,8 +66,8 @@ One route behind a shared password. It lists all sessions, the raw 0 to 10 score
 |---|---|---|
 | Calgary-Cambridge for communication | standard communication model in European OSCE teaching | free-form sentiment analysis |
 | NURSE against scripted cues | empathy is measured against defined cues, not guessed | a sentiment score only |
-| 0 to 10 internally, bands for the student | the student sees an OSCE-style result; the team keeps the detail | numbers for the student |
-| Radar chart without axis numbers | axis numbers would expose the hidden scores | numeric axes |
+| 0 to 10 for the student, next to the band | finer than three bands, so progress between sessions shows; consistent with the scoreboard (changed 2026-11-28) | bands only |
+| Radar chart on the 0 to 10 scale with band rings | shows how far a domain is from the next band | a radar of bands only, without numbers |
 | Scoreboard shows period averages as numbers | the team wants a visible ranking across domains; averages over many sessions say less about one attempt than a single score | bands on the scoreboard |
 | Grader after the session | no live latency | live scoring per turn |
 | Transcript labels start when the consultation ends, the report match after the report | the student waits for the short report call only; an abandoned session costs one labels call | one labels call after the report; live labelling during the consultation |

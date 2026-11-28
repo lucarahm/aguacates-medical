@@ -53,6 +53,22 @@ const paths = {
       <path d='M3.5 4v4h4M12 7.5V12l3 2' />
     </>
   ),
+  grid: (
+    <>
+      <rect x='4' y='4' width='6.5' height='6.5' rx='1.5' />
+      <rect x='13.5' y='4' width='6.5' height='6.5' rx='1.5' />
+      <rect x='4' y='13.5' width='6.5' height='6.5' rx='1.5' />
+      <rect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.5' />
+    </>
+  ),
+  clipboard: (
+    <>
+      <rect x='5' y='4.5' width='14' height='16.5' rx='2' />
+      <path d='M9 4.5V3.5h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4' />
+    </>
+  ),
+  chat: <path d='M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2Z' />,
+  heart: <path d='M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z' />,
 } as const;
 
 export type IconName = keyof typeof paths;

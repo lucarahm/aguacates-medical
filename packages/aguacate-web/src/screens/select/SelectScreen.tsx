@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 
 import { navigate } from '@/app/router';
+import { ChoiceTiles } from '@/components/ChoiceTiles';
 import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuBar, MenuGroup, MenuItem, MenuSeparator } from '@/components/Menu';
@@ -48,6 +49,14 @@ const MODE_NOTE: Record<Mode, string> = {
   practice: 'A soft timer that you can pause and extend. Live transcript and hints are available.',
   test: 'Exam conditions, as in the real station. Test sessions count for the scoreboard.',
 };
+
+const FOCUS_TILES: { value: FeedbackFocus; label: string; icon: IconName }[] = [
+  { value: 'all', label: 'All domains', icon: 'grid' },
+  { value: 'history', label: 'History', icon: 'clipboard' },
+  { value: 'communication', label: 'Communication', icon: 'chat' },
+  { value: 'empathy', label: 'Empathy', icon: 'heart' },
+  { value: 'reasoning', label: 'Reasoning', icon: 'bulb' },
+];
 
 const TUTORIAL_SEEN_KEY = 'cate-tutorial-seen';
 
@@ -384,21 +393,14 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               </summary>
               <div className='start-options__body'>
                 <Field id='f-focus' label='Feedback focus' hint='The feedback explains this domain in more depth. The grading does not change.'>
-                  <span className='select-wrap'>
-                    <select
-                      className='input'
-                      aria-labelledby='f-focus-label'
-                      aria-describedby='f-focus-hint'
-                      value={focus}
-                      onChange={(e) => setFocus(e.target.value as FeedbackFocus)}>
-                      {(Object.keys(FEEDBACK_FOCUS_LABEL) as FeedbackFocus[]).map((f) => (
-                        <option key={f} value={f}>
-                          {FEEDBACK_FOCUS_LABEL[f]}
-                        </option>
-                      ))}
-                    </select>
-                    <Icon name='chevDown' size='sm' />
-                  </span>
+                  <ChoiceTiles
+                    name='focus'
+                    label='Feedback focus'
+                    describedBy='f-focus-hint'
+                    value={focus}
+                    onChange={setFocus}
+                    options={FOCUS_TILES}
+                  />
                 </Field>
                 <div className='start-toggles'>
                   <Toggle label='Tutorial' hint='A short tour of the controls before the timer starts.' checked={tutorial} onChange={setTutorial} />

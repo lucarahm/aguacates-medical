@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { navigate } from '@/app/router';
 import { Icon } from '@/components/Icon';
@@ -12,7 +12,7 @@ import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
 import { BAND_LABELS } from './format';
 import { ConsistencyNotes, DomainChip, DomainEvidence, KeyMoments, ReasoningCompare, Section, TeacherFeedback } from './Sections';
-import { DEMO_SESSION_ID, useFeedback, type FailReason } from './useFeedback';
+import { DEMO_SESSION_ID, useFeedback, type FailReason, type FeedbackState } from './useFeedback';
 
 import type { FeedbackData } from './types';
 
@@ -204,8 +204,19 @@ const sectionsOf = (data: FeedbackData) =>
 
 const noop = () => {};
 
-export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
-  const { state, retry } = useFeedback(sessionId);
+const DEMO_NOTE = 'Sample feedback: demo mode, not graded. It does not show what you said in this session.';
+
+export interface FeedbackPageProps {
+  state: FeedbackState;
+  onRetry: () => void;
+  /** A notice above the report, for example for demo or lab data. */
+  note?: string;
+  /** Extra menu bar content, for example the setup button of the feedback lab. */
+  toolbar?: ReactNode;
+}
+
+/** The feedback page for any state. `FeedbackScreen` loads the state from the server; the feedback lab builds it from a scenario. */
+export const FeedbackPage = ({ state, onRetry, note, toolbar }: FeedbackPageProps) => {
   const data = state.status === 'ready' ? state.data : null;
 
   return (
@@ -230,6 +241,7 @@ export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
           </Menu>
         )}
         <div className='menubar__end'>
+          {toolbar}
           <button className='menu__trigger' type='button' role='menuitem' onClick={toDashboard}>
             <Icon name='arrowLeft' size='xs' />
             Dashboard
@@ -245,16 +257,21 @@ export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
               <h1 className='feedback-head__title'>{data.stationTitle ?? 'Your session'}</h1>
             </header>
           )}
-          {data && sessionId === DEMO_SESSION_ID && (
+          {data && note && (
             <p className='feedback-demo-note' role='note'>
-              Sample feedback: demo mode, not graded. It does not show what you said in this session.
+              {note}
             </p>
           )}
           {state.status === 'grading' && <Grading />}
-          {state.status === 'failed' && <Failed reason={state.reason} onRetry={retry} />}
+          {state.status === 'failed' && <Failed reason={state.reason} onRetry={onRetry} />}
           {data && <Report data={data} />}
         </main>
       </div>
     </div>
   );
+};
+
+export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
+  const { state, retry } = useFeedback(sessionId);
+  return <FeedbackPage state={state} onRetry={retry} note={sessionId === DEMO_SESSION_ID ? DEMO_NOTE : undefined} />;
 };

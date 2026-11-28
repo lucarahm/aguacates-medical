@@ -270,3 +270,39 @@ describe('skill profile', () => {
     expect(skillProfile(fixtureLabels(), run(), rubric).find((p) => p.axis === 'opening')?.score).toBeNull();
   });
 });
+
+describe('a dismissed cue is found from the transcript, not from the model timestamp', () => {
+  const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
+  const empathyOf = (mutate: (labels: ReturnType<typeof fixtureLabels>) => void) =>
+    run((_, labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(2, 14) ? { ...t, tone: 'empathic' as const } : t));
+      labels.cues = labels.cues.map((c) => ({ ...c, response: 'good' as const }));
+      mutate(labels);
+    }).domains.find((d) => d.domain === 'empathy');
+
+  test('the model points the cue at the patient line, the student brushes it off on the next turn', () => {
+    const empathy = empathyOf((labels) => {
+      labels.tones.push({ at: s(4, 30), tone: 'dismissive', quote: 'It sounds like this has been worrying you.' });
+      labels.tones = labels.tones.filter((t) => !(t.at === s(4, 30) && t.tone === 'empathic'));
+      labels.cues[1] = { ...labels.cues[1]!, at: s(4, 22), response: 'partial' };
+    });
+    expect(empathy?.parts.dismissedCues).toBe(1);
+    expect(empathy?.score).toBeLessThanOrEqual(6);
+  });
+
+  test('without a model timestamp the patient line places the cue', () => {
+    const empathy = empathyOf((labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(4, 30) ? { ...t, tone: 'dismissive' as const } : t));
+      labels.cues[1] = { ...labels.cues[1]!, at: null, quote: null };
+    });
+    expect(empathy?.parts.dismissedCues).toBe(1);
+  });
+
+  test('a dismissive line three student turns later is not the reply to the cue', () => {
+    const empathy = empathyOf((labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(5, 55) ? { ...t, tone: 'dismissive' as const } : t));
+      labels.cues[1] = { ...labels.cues[1]!, at: s(4, 22) };
+    });
+    expect(empathy?.parts.dismissedCues).toBe(0);
+  });
+});

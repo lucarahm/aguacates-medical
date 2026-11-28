@@ -121,7 +121,7 @@ Each domain gets a value from 0 to 1, the score is `round(value x 10)`. A part t
 
 Empathy in detail (rubric version 2, so that brushing off fear cannot pass):
 
-- cues: mean of `none` 0, `partial` 0.5, `good` 1. A cue whose response line is tagged dismissive, rushed or premature reassurance counts as `none`, whatever the model rated it.
+- cues: mean of `none` 0, `partial` 0.5, `good` 1. A cue counts as `none` (dismissed) when one of the next two student turns after it is tagged dismissive, rushed or premature reassurance, whatever the model rated it. The cue is placed by the model's time or by where the patient said it, whichever comes first.
 - trend: `0.5 + (change in trust + change in understanding - change in anxiety - change in frustration) / 20`, limited to 0 to 1.
 - tone: empathic turns divided by empathic plus negative turns. Neutral turns do not count, so they cannot dilute a dismissive line.
 - cap: if any cue was dismissed, empathy is at most 6 (borderline). Setting `dismissedCueCap` to null switches it off.

@@ -169,6 +169,9 @@ for (const h of out.extras.hints) {
   console.log(`  [${h.domain}] ${h.at === null ? '' : `${mmss(h.at)} `}${h.quote ? `"${h.quote}" -> ` : ''}${h.advice}`);
 }
 console.log(`teacher feedback:\n  ${out.extras.teacherFeedback}`);
+console.log(`what went well:\n  ${(stored?.payload.strengths ?? []).join('\n  ')}`);
+console.log(`what to work on:\n  ${(stored?.payload.improvements ?? []).join('\n  ')}`);
+console.log(`skill profile: ${(stored?.payload.profile ?? []).map((p) => `${p.axis} ${p.score}`).join(', ')}`);
 
 step(8, 'Stored grade (admin view, numbers allowed)');
 console.log(

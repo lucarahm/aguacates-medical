@@ -1,6 +1,6 @@
 # creator
 
-**Owner:** WS3 (Manuel, Rodri).
+**Owner:** WS0 (Manuel, Claude). Case content rules come from WS3 and `docs/architecture/patient-model.md`.
 
 API for the patient creator, the tool for teachers to build new cases and masks (Avelios "Case creator"). The UI lives in `packages/aguacate-web/src/screens/creator/`.
 

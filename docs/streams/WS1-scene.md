@@ -1,17 +1,16 @@
-# WS1: Scene and app shell
+# WS1: Scene
 
 **Owners:** Manuel, Rodri
 **Integrator contact:** Claude (main session)
 
 ## Mission
 
-The student sees a white room and a patient who walks in, sits down and shows emotion through the eyes on an LED visor. Around this scene, the app flow works without friction: the student selects a block, a difficulty and a mode, reads the briefing, holds the session and fills in the report form.
+The student sees a white room and a patient who walks in, sits down and shows emotion through the eyes on an LED visor. The screens around the scene belong to WS0 (Manuel, Claude).
 
 ## Avelios criteria this stream serves
 
 - **Embodiment** (one of the five ways to win): an avatar with facial expressions.
 - **A conversation that flows:** the scene must never block or delay the voice.
-- **Not needed:** a polished UI. Spend effort on the scene and on the session screen, not on the selection screens.
 
 ## Goals
 
@@ -25,15 +24,13 @@ The student sees a white room and a patient who walks in, sits down and shows em
 | RoboEyes port | All moods from `Mood` in `@aguacate/shared` draw on the visor. Blinking runs on its own. |
 | Camera | Fixed point of view. The mouse or the arrow keys pan about ±8° yaw and ±3° pitch, with smoothing. |
 | Dev panel | Keys 1 to 7 set the mood. A button starts the walk-in. |
-| Shell screens | Selection (block, level, mode), briefing card with microphone permission, session screen, report form. Mock data is fine. |
 
 ### M2 (T+6 to T+12): vertical slice
 
 | Goal | Done when |
 |---|---|
-| Session screen | Composes `PatientScene` (WS1) and `useSession` (WS2). `onSeated` calls `goLive`. |
-| Start flow | The briefing calls `POST /api/sessions` and passes the response to `connect` during the walk-in. |
-| End flow | "End consultation" calls `end`, shows the report form, and hands the record and the form to WS4. |
+| Integration | WS0 mounts `PatientScene` in the session screen. The walk-in starts on `phase === 'entering'`, and `onSeated` fires once when the patient sits. |
+| Props only | The scene reacts to `phase`, `mood` and `speaking` from props and reads no other state. |
 
 ### M3 (T+12 to T+24): complete
 
@@ -43,13 +40,12 @@ The student sees a white room and a patient who walks in, sits down and shows em
 | Speaking pulse | The visor reacts while the patient speaks (`speaking === 'patient'`). |
 | Look | Contact shadows, final lighting, optional outline pass. |
 | Performance | At least 60 fps on the weakest team laptop. |
-| Session UI | Live transcript panel (practice, hideable), timer display, hint button (practice), text input as a fallback. |
 
 ## Interfaces
 
 - **You provide:** `PatientScene` from `src/scene/index.ts`. See the shape in `PLAN.md`.
-- **You consume:** `useSession` from WS2 (`src/session/index.ts`), `StartSessionResponse` and `StudentReport` from `@aguacate/shared`.
-- **You hand over:** the `SessionRecord` and the `StudentReport` to the feedback screen of WS4.
+- **You consume:** `Mood` and `SessionPhase` from `@aguacate/shared`.
+- **Consumer:** the WS0 session screen.
 
 ## Research and brainstorming for humans
 
@@ -95,14 +91,7 @@ Do these before or alongside the agent work. Write each result as a short note i
 - Decide what you take and what you leave out. Do not copy their characters or assets.
 - **Result:** a list of three to five look rules for the scene.
 
-### 7. Shell flow on paper
-
-- Sketch the screens: selection, briefing, session, report form.
-- Brainstorm the session screen: where does the transcript go without breaking immersion? Where is the timer? Where is "End consultation"? How does the student see that the microphone works?
-- Decide what happens if the student denies microphone permission.
-- **Result:** one paper sketch per screen.
-
-### 8. Performance baseline
+### 7. Performance baseline
 
 - Find the weakest laptop in the team. Open a Three.js demo with a skinned mesh and shadows on it.
 - **Result:** fps numbers and the laptop model.
@@ -120,7 +109,6 @@ Do these before or alongside the agent work. Write each result as a short note i
 
 - Animation blending between walk and sit looks broken. Test the transitions early.
 - The scene drops frames during the voice session and causes audio glitches. Measure fps with the voice active.
-- Scope creep in the shell screens. Avelios does not grade a polished UI.
 
 ## Results
 

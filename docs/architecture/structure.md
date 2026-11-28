@@ -23,7 +23,7 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
     │   ├── env.ts            environment variables (integrator)
     │   ├── realtime/         WS2: mintEphemeralKey
     │   ├── patient/          WS3: POST /api/sessions, loader, picker, prompt builder
-    │   ├── creator/          WS3: patient creator API
+    │   ├── creator/          WS0: patient creator API
     │   ├── eval/             WS3: patient evaluation harness
     │   ├── grader/           WS4: finish, feedback, grading
     │   ├── db/               WS4: SQLite (WAL), schema, queries
@@ -39,28 +39,28 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
             ├── scene/        WS1: PatientScene (room, patient, eyes, camera, dev)
             ├── session/      WS2: useSession (WebRTC, tools, latency, timer)
             ├── screens/
-            │   ├── session/  WS1: SessionFlow
-            │   ├── select/   WS1
-            │   ├── briefing/ WS1
-            │   ├── report/   WS1
-            │   ├── creator/  WS3
+            │   ├── session/  WS0: SessionFlow
+            │   ├── select/   WS0
+            │   ├── briefing/ WS0
+            │   ├── report/   WS0
+            │   ├── creator/  WS0
             │   ├── feedback/ WS4
             │   ├── history/  WS4
             │   └── admin/    WS4
-            ├── components/   WS1; ui/ holds shadcn/ui (any stream may add)
-            ├── lib/          WS1: small helpers
-            └── styles/       WS1: globals.css
+            ├── components/   WS0; ui/ holds shadcn/ui (any stream may add)
+            ├── lib/          WS0: small helpers
+            └── styles/       WS0: globals.css
 ```
 
 ## Seams
 
 | Seam | Producer | Consumer | Location |
 |---|---|---|---|
-| `PatientScene` | WS1 | WS1 session screen | `packages/aguacate-web/src/scene/index.ts` |
-| `useSession` | WS2 | WS1 session screen | `packages/aguacate-web/src/session/index.ts` |
+| `PatientScene` | WS1 | WS0 session screen | `packages/aguacate-web/src/scene/index.ts` |
+| `useSession` | WS2 | WS0 session screen | `packages/aguacate-web/src/session/index.ts` |
 | `mintEphemeralKey` | WS2 | WS3 `POST /api/sessions` | `packages/aguacate-server/src/realtime/index.ts` |
-| `POST /api/sessions` | WS3 | WS1 briefing screen | `packages/aguacate-server/src/patient/index.ts` |
-| finish and feedback routes | WS4 | WS1 report screen, WS4 feedback screen | `packages/aguacate-server/src/grader/index.ts` |
+| `POST /api/sessions` | WS3 | WS0 briefing screen | `packages/aguacate-server/src/patient/index.ts` |
+| finish and feedback routes | WS4 | WS0 report screen, WS4 feedback screen | `packages/aguacate-server/src/grader/index.ts` |
 | database functions | WS4 | WS3 (store the chosen case and mask), WS4 | `packages/aguacate-server/src/db/` |
 | `getJson`, `postJson` | integrator | all screens | `packages/aguacate-web/src/app/api.ts` |
 | `navigate` | integrator | all screens | `packages/aguacate-web/src/app/router.ts` |
@@ -71,3 +71,4 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
 - Import from another stream only through its `index.ts`.
 - Web code imports with the alias `@/` (points to `src/`). Shared types come from `@aguacate/shared`.
 - Server code reads configuration only from `src/env.ts`.
+- Every stub carries the comment `// TODO: remove stub`. When you replace a stub, delete the comment. `grep -rn "TODO: remove stub" packages` lists the stubs that remain.

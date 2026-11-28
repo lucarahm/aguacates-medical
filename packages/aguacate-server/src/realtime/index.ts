@@ -8,6 +8,7 @@ export interface EphemeralKey {
   model: string;
 }
 
+// TODO: remove stub
 export const mintEphemeralKey = async (_input: MintEphemeralKeyInput): Promise<EphemeralKey> => {
   throw new Error('WS2: mintEphemeralKey is not implemented');
 };

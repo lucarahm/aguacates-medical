@@ -1,6 +1,6 @@
 # scene
 
-**Owner:** WS1 (Manuel, Rodri). Brief: `docs/streams/WS1-scene-and-shell.md`. Design: `docs/architecture/scene.md`.
+**Owner:** WS1 (Manuel, Rodri). Brief: `docs/streams/WS1-scene.md`. Design: `docs/architecture/scene.md`.
 
 **Contract:** `index.ts` exports `PatientScene` with `PatientSceneProps`. Do not change the props without the integrator.
 

@@ -35,9 +35,10 @@ Source: `resources/Avelios_Presentation.pdf`. Every stream checks its work again
 
 | Stream | Owner | Goal |
 |---|---|---|
-| WS1 Scene and app shell | Manuel, Rodri | The patient walks in, sits down and shows emotion on the visor. The app flow around the session works: selection, briefing, session screen, report form. |
+| WS0 UI and patient creator | Manuel, Claude | All screens around the scene: select, briefing, live session UI, report form, and the patient creator for teachers. |
+| WS1 Scene | Manuel, Rodri | The patient walks in, sits down and shows emotion on the visor. |
 | WS2 Voice | Alan | The student talks to the patient in real time with the lowest possible latency. |
-| WS3 Patient and creator | Manuel, Rodri | Cases and masks become a patient that tells the truth, stays in role and reveals facts in tiers. Teachers can build new patients in the patient creator. |
+| WS3 Patient | Manuel, Rodri | Cases and masks become a patient that tells the truth, stays in role and reveals facts in tiers. |
 | WS4 Feedback | Luca | Grading, feedback screen, history, admin, persistence and deployment. |
 | Integrator | Claude (main session) | Contracts, merges, integration checkpoints, docs. |
 
@@ -47,9 +48,10 @@ Edit only the paths your stream owns. If you need a change outside your paths, a
 
 | Owner | Paths |
 |---|---|
-| WS1 | `packages/aguacate-web/src/scene/**`, `packages/aguacate-web/public/models/**`, `packages/aguacate-web/src/screens/{session,select,briefing,report}/**`, `packages/aguacate-web/src/components/**`, `packages/aguacate-web/src/lib/**`, `packages/aguacate-web/src/styles/**` |
+| WS0 | `packages/aguacate-web/src/screens/{session,select,briefing,report,creator}/**`, `packages/aguacate-web/src/components/**`, `packages/aguacate-web/src/lib/**`, `packages/aguacate-web/src/styles/**`, `packages/aguacate-server/src/creator/**` |
+| WS1 | `packages/aguacate-web/src/scene/**`, `packages/aguacate-web/public/models/**` |
 | WS2 | `packages/aguacate-web/src/session/**`, `packages/aguacate-server/src/realtime/**` |
-| WS3 | `packages/aguacate-server/src/{patient,creator,eval}/**`, `packages/aguacate-web/src/screens/creator/**`, `data/**` |
+| WS3 | `packages/aguacate-server/src/{patient,eval}/**`, `data/**` |
 | WS4 | `packages/aguacate-web/src/screens/{feedback,history,admin}/**`, `packages/aguacate-server/src/{grader,db,history,admin}/**` |
 | Integrator | `packages/aguacate-shared/**`, `packages/aguacate-server/src/{index,env}.ts`, `packages/aguacate-web/src/{App,main}.tsx`, `packages/aguacate-web/src/app/**`, root config files, `docs/architecture/**`, `AGENTS.md`, `PLAN.md`, `TODO.md` |
 
@@ -57,7 +59,7 @@ The full tree with every seam is in `docs/architecture/structure.md`. Each owned
 
 Each stream adds dependencies only to its own package, with `bun add` inside that package folder.
 
-shadcn/ui components in `packages/aguacate-web/src/components/ui/` are shared. Any stream may add a new component with `bunx shadcn add`. Only WS1 edits an existing one.
+shadcn/ui components in `packages/aguacate-web/src/components/ui/` are shared. Any stream may add a new component with `bunx shadcn add`. Only WS0 edits an existing one.
 
 ## Contracts
 
@@ -105,7 +107,7 @@ export interface SessionController {
 export const useSession: () => SessionController;
 ```
 
-**WS1 composes** both in `src/screens/session/` and calls `POST /api/sessions`. WS4 builds the feedback, history and admin screens and calls the remaining routes.
+**WS0 composes** both in `src/screens/session/` and calls `POST /api/sessions`. WS4 builds the feedback, history and admin screens and calls the remaining routes.
 
 ### Interfaces inside the server
 
@@ -140,7 +142,8 @@ T+0 is the moment the plan is merged. Each milestone ends with an integration ch
 
 | Stream | Done when |
 |---|---|
-| WS1 | The Mixamo mannequin walks in from the right, sits down and idles. The RoboEyes port shows all moods on the visor. Mouse pan works. The selection, briefing, session and report screens exist with mock data. |
+| WS0 | UI prototypes chosen. The select, briefing, session and report screens exist with mock data. The creator lists and edits cases. |
+| WS1 | The Mixamo mannequin walks in from the right, sits down and idles. The RoboEyes port shows all moods on the visor. Mouse pan works. |
 | WS2 | The browser talks to a fixed patient over WebRTC with an ephemeral key. The transcript and the `set_state` calls are logged. **The latency check in `TODO.md` is done, with numbers.** |
 | WS3 | Zod validation of all files in `data/` at server start. One urology case and two masks exist. The prompt builder turns a case and a mask into instructions, including voice style instructions for emotion in the voice. The picker selects a valid pair per block and level. |
 | WS4 | SQLite (WAL) stores sessions. The grader turns the fixture session into a `GradeReport` with Structured Outputs. The feedback screen shows the radar chart and the emotion timeline from fixtures. |
@@ -153,7 +156,8 @@ One full session runs end to end on `main`: briefing, walk-in, voice with a real
 
 | Stream | Scope |
 |---|---|
-| WS1 | Walkout animation, speaking pulse on the visor, lighting and contact shadows, performance check. Live transcript panel, timer display, hint button and text input in the session screen. |
+| WS0 | Live transcript panel, timer display, hint button and text input in the session screen. Patient creator with validation and the free-text draft. |
+| WS1 | Walkout animation, speaking pulse on the visor, lighting and contact shadows, performance check. |
 | WS2 | Latency improvements, interruptions (the patient stops talking when the student talks), silence timeout with the opening line, timer modes (soft for practice, hard for test), text input as a fallback for a loud room. |
 | WS3 | All cases from the Turnusärzte script, all five masks, role rules, abuse walkout, the hint content. **Patient evaluation harness:** a script runs scripted student conversations in text mode against each case and mask pair, and checks disclosure tiers, consistency, lay language and role rules. It prints a pass rate per check. This answers the Avelios "Evaluation" criterion. |
 | WS4 | History, admin view, consistency flags in the feedback, grading progress state. |
@@ -186,7 +190,8 @@ Give your agent this prompt at the start of each session, with your stream fille
 
 | Stream | Docs pages |
 |---|---|
-| WS1 | `docs/streams/WS1-scene-and-shell.md`, `docs/architecture/scene.md` |
+| WS0 | `packages/aguacate-web/PRODUCT.md`, `docs/streams/WS3-patient.md` (creator research) |
+| WS1 | `docs/streams/WS1-scene.md`, `docs/architecture/scene.md` |
 | WS2 | `docs/streams/WS2-voice.md`, `docs/architecture/overview.md` (Voice), `TODO.md` |
 | WS3 | `docs/streams/WS3-patient.md`, `docs/architecture/patient-model.md` |
 | WS4 | `docs/streams/WS4-feedback.md`, `docs/architecture/feedback.md`, `docs/architecture/deployment.md` |

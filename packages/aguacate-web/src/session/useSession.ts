@@ -13,10 +13,12 @@ export interface SessionController {
   end: (reason: 'student' | 'timeout' | 'walkout') => SessionRecord;
 }
 
+// TODO: remove stub
 const notImplemented = (name: string) => () => {
   throw new Error(`WS2: ${name} is not implemented`);
 };
 
+// TODO: remove stub
 export const useSession = (): SessionController => ({
   phase: 'briefing',
   state: { anxiety: 5, trust: 5, frustration: 0, understanding: 0 },

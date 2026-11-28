@@ -16,16 +16,20 @@ export interface VisorLayout {
   columns: number;
   /** LED rows across the full UV height of the visor. */
   rows: number;
-  /** Width of one eye in LEDs. */
+  /** Width and height of one neutral eye in LEDs. */
   eyeWidth: number;
+  eyeHeight: number;
   /** Gap between the two eyes in LEDs. */
   eyeGap: number;
 }
 
-/** Square LEDs on both visors: the masculine band is about 3:1, the feminine band wraps further around the head. */
+/**
+ * Square LEDs on both visors after `VISOR_SCALE` (1.1 wide, 1.5 tall): the masculine band is about 2.2:1,
+ * the feminine band wraps further around the head.
+ */
 export const VISOR_LAYOUTS = {
-  masculine: { columns: 48, rows: 16, eyeWidth: 11, eyeGap: 6 },
-  feminine: { columns: 96, rows: 16, eyeWidth: 11, eyeGap: 6 },
+  masculine: { columns: 48, rows: 22, eyeWidth: 13, eyeHeight: 16, eyeGap: 6 },
+  feminine: { columns: 96, rows: 22, eyeWidth: 13, eyeHeight: 16, eyeGap: 6 },
 } satisfies Record<string, VisorLayout>;
 
 const LED_PX = 16;
@@ -116,7 +120,7 @@ export const createRoboEyes = (layout: VisorLayout): RoboEyes => {
   let lastDraw = -Infinity;
 
   const eyeRect = (side: -1 | 1, now: number) => {
-    const baseHeight = rows - 4;
+    const baseHeight = layout.eyeHeight;
     const height = Math.max(1, baseHeight * shape.height * (1 - blink * 0.92));
     let width = layout.eyeWidth * shape.width;
     // Curious: the eye on the side of the glance grows, as RoboEyes does.

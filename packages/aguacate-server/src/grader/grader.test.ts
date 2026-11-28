@@ -63,7 +63,7 @@ describe('signals', () => {
 
 describe('scores', () => {
   test('the fixture labels give the expected integer scores', () => {
-    expect(scores(run())).toEqual({ history: 5, communication: 7, empathy: 7, reasoning: 5, global: 6 });
+    expect(scores(run())).toEqual({ history: 5, communication: 7, empathy: 6, reasoning: 5, global: 6 });
   });
 
   test('history weights red flags three times', () => {
@@ -132,7 +132,7 @@ describe('rubric', () => {
   });
 
   test('every grade records which rubric version produced it', () => {
-    expect(run().rubric).toEqual({ id: 'default', version: 1 });
+    expect(run().rubric).toEqual({ id: 'default', version: 2 });
   });
 
   test('lowering the red flag weight changes the history score', () => {
@@ -173,5 +173,47 @@ describe('rubric', () => {
         delete (r.communication.itemWeights as Partial<Rubric['communication']['itemWeights']>).close;
       }),
     ).toThrow();
+  });
+});
+
+describe('empathy reflects behaviour', () => {
+  const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
+  /** A student who is warm once, then brushes off the patient's fear, as in the mock exam. */
+  const brushOff = (_: unknown, labels: ReturnType<typeof fixtureLabels>) => {
+    labels.tones = labels.tones.map((t) =>
+      t.at === s(2, 14) ? { ...t, tone: 'empathic' as const } : t.at === s(4, 30) ? { ...t, tone: 'dismissive' as const } : t,
+    );
+    labels.cues = [
+      { ...labels.cues[0]!, response: 'good' },
+      { ...labels.cues[1]!, response: 'partial' },
+    ];
+  };
+
+  test('brushing off the fear cannot pass empathy, even when the model rated the cue partial', () => {
+    const result = run(brushOff);
+    const empathy = result.domains.find((d) => d.domain === 'empathy');
+    expect(empathy?.score).toBeLessThanOrEqual(6);
+    expect(empathy?.parts.dismissedCues).toBe(1);
+  });
+
+  test('neutral questions do not dilute a dismissive line', () => {
+    const empathy = run(brushOff).domains.find((d) => d.domain === 'empathy');
+    expect(empathy?.parts.tone).toBeCloseTo(2 / 3);
+  });
+
+  test('the cap is a rubric setting and can be switched off', () => {
+    const noCap = parseRubric({ ...defaultRubric(), empathy: { ...defaultRubric().empathy, dismissedCueCap: null } });
+    const empathy = run(brushOff, noCap).domains.find((d) => d.domain === 'empathy');
+    expect(empathy?.parts.capped).toBe(0);
+  });
+
+  test('a student who answers both cues well is not capped', () => {
+    const result = run((_, labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(2, 14) ? { ...t, tone: 'empathic' as const } : t));
+      labels.cues = labels.cues.map((c) => ({ ...c, response: 'good' as const }));
+    });
+    const empathy = result.domains.find((d) => d.domain === 'empathy');
+    expect(empathy?.parts.capped).toBe(0);
+    expect(empathy?.score).toBeGreaterThanOrEqual(7);
   });
 });

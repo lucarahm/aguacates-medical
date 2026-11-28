@@ -35,6 +35,8 @@ export const RubricSchema = z.object({
     negativeTones: z.array(z.enum(TONES)),
     /** A combined swing of this many points in the patient state moves the trend score from 0.5 to 0 or 1. */
     trendSwing: z.number().positive(),
+    /** Highest empathy score when the student dismissed an emotional cue. 6 keeps it at borderline at best; null switches the cap off. */
+    dismissedCueCap: z.number().int().min(0).max(10).nullable(),
   }),
   reasoning: z.object({
     weights: z

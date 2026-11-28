@@ -206,7 +206,7 @@ describe('gradeSession', () => {
     expect(out.warnings).toEqual([]);
     expect(out.scores.domains.find((d) => d.domain === 'global')?.score).toBe(6);
     expect(out.extras.teacherFeedback).toContain('opened well');
-    expect(out.extras.rubric).toEqual({ id: 'default', version: 1 });
+    expect(out.extras.rubric).toEqual({ id: 'default', version: 2 });
     expect(out.usage.inputTokens).toBe(2000);
     expect(WritingSchema.safeParse(writing).success).toBe(true);
   });

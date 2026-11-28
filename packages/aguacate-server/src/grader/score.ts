@@ -66,23 +66,39 @@ const communication = (labels: GradeLabels, rubric: Rubric): Raw => {
 };
 
 const empathy = (session: Session, labels: GradeLabels, signals: Signals, rubric: Rubric): Raw => {
-  const { cueScore, negativeTones, trendSwing, weights } = rubric.empathy;
+  const { cueScore, negativeTones, trendSwing, weights, dismissedCueCap } = rubric.empathy;
+  const negativeAt = new Set(labels.tones.filter((t) => negativeTones.includes(t.tone)).map((t) => t.at));
 
-  const cues = session.caseSnapshot.emotionalCues;
-  const cueValue = mean(cues.map((cue) => cueScore[labels.cues.find((l) => l.cueId === cue.id)?.response ?? 'none']));
+  // A cue answered with a dismissive, rushed or falsely reassuring line is dismissed, whatever response the model gave it.
+  const responses = session.caseSnapshot.emotionalCues.map((cue) => {
+    const label = labels.cues.find((l) => l.cueId === cue.id);
+    if (!label) {
+      return { response: 'none' as const, dismissed: false };
+    }
+    const dismissed = label.at !== null && negativeAt.has(label.at);
+    return { response: dismissed ? ('none' as const) : label.response, dismissed };
+  });
+  const dismissedCues = responses.filter((r) => r.dismissed).length;
+  const cueValue = mean(responses.map((r) => cueScore[r.response]));
 
   const d = signals.emotionDelta;
   const trendValue = d ? clamp01(0.5 + (d.trust + d.understanding - d.anxiety - d.frustration) / (2 * trendSwing)) : null;
 
-  const toneValue = labels.tones.length === 0 ? null : 1 - labels.tones.filter((t) => negativeTones.includes(t.tone)).length / labels.tones.length;
+  // Only turns that carry emotion count. Neutral questions must not dilute a dismissive line.
+  const empathic = labels.tones.filter((t) => t.tone === 'empathic').length;
+  const negative = labels.tones.filter((t) => negativeTones.includes(t.tone)).length;
+  const toneValue = empathic + negative === 0 ? null : empathic / (empathic + negative);
+
+  const blended = blend([
+    { value: cueValue, weight: weights.cues },
+    { value: trendValue, weight: weights.trend },
+    { value: toneValue, weight: weights.tone },
+  ]);
+  const capped = blended !== null && dismissedCues > 0 && dismissedCueCap !== null ? Math.min(blended, dismissedCueCap / 10) : blended;
 
   return {
-    value: blend([
-      { value: cueValue, weight: weights.cues },
-      { value: trendValue, weight: weights.trend },
-      { value: toneValue, weight: weights.tone },
-    ]),
-    parts: { cues: cueValue ?? 0, trend: trendValue ?? 0, tone: toneValue ?? 0 },
+    value: capped,
+    parts: { cues: cueValue ?? 0, trend: trendValue ?? 0, tone: toneValue ?? 0, dismissedCues, capped: capped === blended ? 0 : 1 },
   };
 };
 

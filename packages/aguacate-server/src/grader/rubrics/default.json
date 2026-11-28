@@ -1,6 +1,6 @@
 {
   "id": "default",
-  "version": 1,
+  "version": 2,
   "name": "CATE default: Calgary-Cambridge and NURSE",
   "reviewedBy": null,
   "history": {
@@ -21,7 +21,8 @@
     "weights": { "cues": 0.5, "trend": 0.25, "tone": 0.25 },
     "cueScore": { "none": 0, "partial": 0.5, "good": 1 },
     "negativeTones": ["dismissive", "premature_reassurance", "rushed"],
-    "trendSwing": 10
+    "trendSwing": 10,
+    "dismissedCueCap": 6
   },
   "reasoning": {
     "weights": { "diagnosis": 0.5, "differentials": 0.25, "nextSteps": 0.25 },

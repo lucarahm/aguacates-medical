@@ -34,7 +34,8 @@ Rules:
 - Use null for "at" and "quote" when there is no line to point to.
 - Keep every "reasoning" to one short sentence.
 - Label every student turn once in "tones".
-- Report a patient statement that contradicts a fact of the case under "consistency". A vague or imprecise answer is not a contradiction: some facts list an approved vague first answer, and the patient may use it before giving the precise fact. Flag only statements that say the opposite of a fact or deny it outright.`;
+- Report a patient statement that contradicts a fact of the case under "consistency". A vague or imprecise answer is not a contradiction: some facts list an approved vague first answer, and the patient may use it before giving the precise fact. Flag only statements that say the opposite of a fact or deny it outright.
+- When the student asked about a fact and the patient denied it although the case says the patient has it, you must report it under "consistency" with affectsStudent true, and label that fact elicited false.`;
 
 const mmss = (ms: number) => {
   const total = Math.round(ms / 1000);

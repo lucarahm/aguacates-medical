@@ -117,7 +117,7 @@ Each stream exports one Hono sub-app. The integrator mounts it in `packages/agua
 |---|---|---|
 | WS2 | `realtime/index.ts`: `mintEphemeralKey({ voice, instructions }): Promise<{ key, model }>` | none (a function that WS3 calls) |
 | WS3 | `patient/index.ts`: `patientRoutes` | `POST /api/sessions` |
-| WS4 | `grader/index.ts`: `gradeRoutes`; `history/index.ts`: `historyRoutes`; `admin/index.ts`: `adminRoutes` | `POST /api/sessions/:id/finish`, `GET /api/sessions/:id/feedback`, `GET /api/history`, `GET /api/admin/sessions` |
+| WS4 | `grader/index.ts`: `gradeRoutes`; `history/index.ts`: `historyRoutes`; `admin/index.ts`: `adminRoutes` | `POST /api/sessions/:id/transcript`, `POST /api/sessions/:id/finish`, `GET /api/sessions/:id/feedback`, `GET /api/history`, `GET /api/admin/sessions` |
 
 ## Mocks so nobody waits
 

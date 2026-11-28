@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Menu, MenuBar, MenuItem, MenuSeparator, SubMenu } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, shortcut, stationLine, type StationChoice } from '@/lib/labels';
+import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { useMicrophone } from '@/lib/useMicrophone';
 import { PatientScene } from '@/scene';
 
@@ -27,6 +28,8 @@ export interface LiveSessionProps {
   /** Null starts demo mode. */
   start: StartSessionResponse | null;
   onEnd: (reason: EndReason, record: SessionRecord | null) => void;
+  /** The consultation ended and the patient starts to leave. Fires before `onEnd`, which waits for the walkout. */
+  onConsultationEnd?: (record: SessionRecord) => void;
 }
 
 interface LiveViewProps {
@@ -147,7 +150,7 @@ const RealLive = ({ start, onFailed, ...props }: HostProps & { start: StartSessi
   return <LiveView {...props} session={session} />;
 };
 
-export const LiveSession = ({ choice, timeLimitSec, start, onEnd }: LiveSessionProps) => {
+export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultationEnd }: LiveSessionProps) => {
   const toast = useToast();
   const [touring, setTouring] = useState(Boolean(choice.tutorial));
   const [demo, setDemo] = useState(start === null);
@@ -184,7 +187,17 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd }: LiveSessionP
     onTourDone: () => setTouring(false),
     leaving: ended !== null,
     onLeft: left,
-    onEnd: (reason: EndReason, record: SessionRecord | null) => setEnded((e) => e ?? { reason, record }),
+    onEnd: (reason: EndReason, record: SessionRecord | null) => {
+      if (endedRef.current) {
+        return;
+      }
+      const done = { reason, record };
+      endedRef.current = done;
+      setEnded(done);
+      if (record) {
+        onConsultationEnd?.(record);
+      }
+    },
   };
 
   if (demo || !start) {
@@ -242,7 +255,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
   const [order, setOrder] = useState<WinName[]>(practice ? [] : ['station']);
   const focused = order.findLast((name) => windows[name] === 'open') ?? null;
 
-  const [subtitles, setSubtitles] = useState(practice);
+  const [subtitles, setSubtitles] = useState(() => practice && (choice.subtitles ?? readSubtitlesPreference()));
   const [zoomManual, setZoomManual] = useState(false);
   const [autoZoom, setAutoZoom] = useState(true);
   const [pan, setPan] = useState(true);
@@ -520,7 +533,12 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
           )}
           <MenuSeparator />
           {practice && (
-            <MenuItem checked={subtitles} onSelect={() => setSubtitles((v) => !v)}>
+            <MenuItem
+              checked={subtitles}
+              onSelect={() => {
+                setSubtitles(!subtitles);
+                writeSubtitlesPreference(!subtitles);
+              }}>
               Subtitles
             </MenuItem>
           )}

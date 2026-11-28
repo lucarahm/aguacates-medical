@@ -46,6 +46,11 @@ const DEMO_NOTE = 'Demo mode: the voice service is not configured. The patient f
 
 const FinishResponseSchema = z.object({ status: z.string() });
 
+/** Starts the transcript part of the grading while the patient walks out. A failure costs only time: finish grades in full. */
+const sendTranscript = (record: SessionRecord) => {
+  postJson(`/sessions/${record.sessionId}/transcript`, record, FinishResponseSchema).catch(() => {});
+};
+
 const timeLimitOf = (choice: StationChoice) => (choice.mode === 'test' ? TEST_TIME_LIMIT_SEC : (choice.timeLimitSec ?? TEST_TIME_LIMIT_SEC));
 
 const requestStart = (studentId: string, { block, level, mode }: StationChoice) => {
@@ -173,6 +178,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
           choice={step.choice}
           timeLimitSec={timeLimitOf(step.choice)}
           start={step.start}
+          onConsultationEnd={sendTranscript}
           onEnd={(endReason, record) => setStep({ name: 'report', choice: step.choice, endReason, record })}
         />
       );

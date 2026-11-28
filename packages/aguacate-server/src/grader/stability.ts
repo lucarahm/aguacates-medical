@@ -1,6 +1,6 @@
 /**
  * Grades the mock exam several times and shows how much the labels, scores and bands move between runs.
- * Only stage 1 (labels) and the code scoring run: the writing stage does not change scores.
+ * Only stage 1 (transcript labels and report match) and the code scoring run: the writing stage does not change scores.
  *
  *   bun src/grader/stability.ts                              dry run: cost estimate only
  *   bun src/grader/stability.ts --live                       5 runs, about 1 US cent each
@@ -12,15 +12,16 @@ import { bandForScore } from '@aguacate/shared';
 
 import { env } from '../env';
 import { GRADER_DEFAULTS, priceFor } from './config';
-import { cleanLabels } from './grade';
-import { GradeLabelsSchema, type GradeLabels } from './labels';
+import { cleanLabels, labelTranscript, matchReport } from './grade';
 import { loadMockExam } from './mockExam';
-import { callStructured, SpendGuard, type LlmUsage } from './openai';
-import { buildLabelsPrompt } from './prompts/labels';
+import { SpendGuard, type LlmUsage } from './openai';
+import { buildLabelsPrompt, buildReportPrompt } from './prompts/labels';
 import { verifyQuotes } from './quotes';
 import { defaultRubric } from './rubric';
 import { scoreSession, type ScoreResult } from './score';
 import { computeSignals } from './signals';
+
+import type { GradeLabels } from './labels';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -33,10 +34,11 @@ const effort = flag('--effort') ?? GRADER_DEFAULTS.reasoningEffort;
 
 const exam = loadMockExam();
 const rubric = defaultRubric();
-const prompt = buildLabelsPrompt({ session: exam, rubric });
+const prompts = [buildLabelsPrompt({ session: exam, rubric }), buildReportPrompt({ session: exam })];
+const promptChars = prompts.reduce((sum, p) => sum + p.system.length + p.user.length, 0);
 const price = priceFor(env.GRADER_MODEL);
-const perRunWorstCase =
-  (Math.ceil((prompt.system.length + prompt.user.length) / 3) * price.input + GRADER_DEFAULTS.maxOutputTokens.labels * price.output) / 1e6;
+const outputCap = GRADER_DEFAULTS.maxOutputTokens.labels + GRADER_DEFAULTS.maxOutputTokens.report;
+const perRunWorstCase = (Math.ceil(promptChars / 3) * price.input + outputCap * price.output) / 1e6;
 
 console.log(`model ${env.GRADER_MODEL}, effort ${effort}, ${runs} runs, worst case ${(perRunWorstCase * runs).toFixed(3)} USD in total`);
 if (!live) {
@@ -60,20 +62,20 @@ interface Run {
 
 const one = async (): Promise<Run> => {
   const started = performance.now();
-  const result = await callStructured({
-    config: { apiKey: env.OPENAI_API_KEY, model: env.GRADER_MODEL },
-    guard,
-    ...prompt,
-    schema: GradeLabelsSchema,
-    name: 'grade_labels',
-    maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.labels,
-    effort,
-  });
-  const { labels } = verifyQuotes(cleanLabels(result.data, exam, rubric), exam);
+  const llm = { apiKey: env.OPENAI_API_KEY, model: env.GRADER_MODEL };
+  const [transcript, report] = await Promise.all([
+    labelTranscript({ session: exam, llm, guard, rubric, effort }),
+    matchReport({ session: exam, llm, guard }),
+  ]);
+  const { labels } = verifyQuotes(cleanLabels({ ...transcript.labels, report: report.report }, exam, rubric), exam);
   return {
     labels,
     scores: scoreSession({ session: exam, labels, signals, rubric }),
-    usage: result.usage,
+    usage: {
+      inputTokens: transcript.usage.inputTokens + report.usage.inputTokens,
+      outputTokens: transcript.usage.outputTokens + report.usage.outputTokens,
+      costUsd: transcript.usage.costUsd + report.usage.costUsd,
+    },
     seconds: (performance.now() - started) / 1000,
   };
 };

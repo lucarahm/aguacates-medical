@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 
 import { navigate } from '@/app/router';
 import { Icon, type IconName } from '@/components/Icon';
@@ -45,9 +45,69 @@ const MODES: Mode[] = ['practice', 'test'];
 const PERIOD_LABEL: Record<Period, string> = { week: 'This week', month: 'This month', all: 'All time' };
 const fmt = (score: number) => score.toFixed(1);
 const MODE_NOTE: Record<Mode, string> = {
-  practice: 'Soft timer that you can pause and extend. Live transcript and hints are available.',
-  test: 'Hard difficulty only. The session stops at 8 minutes. No transcript and no hints.',
+  practice: 'A soft timer that you can pause and extend. Live transcript and hints are available.',
+  test: 'Exam conditions, as in the real station. Test sessions count for the scoreboard.',
 };
+
+const TUTORIAL_SEEN_KEY = 'cate-tutorial-seen';
+
+/** The tutorial starts switched on until the student has started a first session on this device. */
+const readTutorialSeen = () => {
+  try {
+    return localStorage.getItem(TUTORIAL_SEEN_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+};
+
+const markTutorialSeen = () => {
+  try {
+    localStorage.setItem(TUTORIAL_SEEN_KEY, 'yes');
+  } catch {
+    // Storage can be blocked; the tutorial then starts switched on again next time.
+  }
+};
+
+/** One setting row: the label on the left, the control and an optional hint on the right. */
+const Field = ({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) => (
+  <div className='start-field'>
+    <span className='start-field__label' id={`${id}-label`}>
+      {label}
+    </span>
+    <div className='start-field__control'>
+      {children}
+      {hint && (
+        <p className='hint-text' id={`${id}-hint`}>
+          {hint}
+        </p>
+      )}
+    </div>
+  </div>
+);
+
+/** A yes/no option: a switch with its label and a short explanation. */
+const Toggle = ({
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) => (
+  <label className={`switch start-toggle ${disabled ? 'is-disabled' : ''}`} aria-label={label}>
+    <span className='start-toggle__text'>
+      <span className='start-toggle__title'>{label}</span>
+      <span className='hint-text'>{hint}</span>
+    </span>
+    <input type='checkbox' role='switch' aria-checked={checked} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    <span className='switch__track' />
+  </label>
+);
 
 const StudentAvatar = ({ name, className }: { name: string; className?: string }) => (
   <img className={`student-avatar ${className ?? ''}`} src={avatarUrl(name)} alt='' width={24} height={24} loading='lazy' decoding='async' />
@@ -84,7 +144,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const [block, setBlock] = useState<Block>('urology');
   const [mode, setMode] = useState<Mode>('practice');
   const [practiceLevel, setPracticeLevel] = useState<Level>('medium');
-  const [tutorial, setTutorial] = useState(false);
+  const [tutorial, setTutorial] = useState(() => !readTutorialSeen());
   const [subtitles, setSubtitles] = useState(readSubtitlesPreference);
   const [practiceLimit, setPracticeLimit] = useState(String(TEST_TIME_LIMIT_SEC));
   const [focus, setFocus] = useState<FeedbackFocus>('all');
@@ -102,6 +162,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
 
   const start = (event?: FormEvent) => {
     event?.preventDefault();
+    markTutorialSeen();
     onStart({ block, level, mode, tutorial, subtitles: mode === 'practice' && subtitles, timeLimitSec, feedbackFocus: focus });
   };
 
@@ -261,119 +322,109 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             </h2>
           </div>
           <form className='start' onSubmit={start}>
-            <fieldset className='field-group'>
-              <legend className='label'>Block</legend>
-              <div className='blocks'>
-                {BLOCKS.map((b) => (
-                  <label key={b.value} className='block-card'>
-                    <input type='radio' name='block' value={b.value} checked={block === b.value} onChange={() => setBlock(b.value)} />
-                    <span className='block-card__icon'>
-                      <Icon name={b.icon} />
-                    </span>
-                    <span className='block-card__name'>{BLOCK_LABEL[b.value]}</span>
-                    <span className='block-card__desc'>{BLOCK_DESCRIPTION[b.value]}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className='field-group'>
-              <legend className='label'>Mode</legend>
-              <Segmented name='mode' label='Mode' value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))} />
-              <p className='hint-text'>{MODE_NOTE[mode]}</p>
-            </fieldset>
-
-            <fieldset className='field-group'>
-              <legend className='label'>Difficulty</legend>
+            <Field id='f-mode' label='Mode' hint={MODE_NOTE[mode]}>
               <Segmented
-                name='level'
-                label='Difficulty'
-                value={level}
-                onChange={setPracticeLevel}
-                options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l], disabled: mode === 'test' && l !== 'hard' }))}
+                name='mode'
+                label='Mode'
+                describedBy='f-mode-hint'
+                value={mode}
+                onChange={setMode}
+                options={MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
               />
-            </fieldset>
+            </Field>
 
-            <div className='start__pair'>
-              <fieldset className='field-group'>
-                <legend className='label'>Time limit</legend>
-                <Segmented
-                  name='time'
-                  label='Time limit'
-                  value={String(timeLimitSec)}
-                  onChange={setPracticeLimit}
-                  options={TIME_LIMITS.map((t) => ({
-                    value: t.value,
-                    label: t.label,
-                    disabled: mode === 'test' && Number(t.value) !== TEST_TIME_LIMIT_SEC,
-                  }))}
-                />
-              </fieldset>
-              <label className='field'>
-                <span className='label'>Feedback focus</span>
-                <span className='select-wrap'>
-                  <select className='input' value={focus} onChange={(e) => setFocus(e.target.value as FeedbackFocus)}>
-                    {(Object.keys(FEEDBACK_FOCUS_LABEL) as FeedbackFocus[]).map((f) => (
-                      <option key={f} value={f}>
-                        {FEEDBACK_FOCUS_LABEL[f]}
-                      </option>
-                    ))}
-                  </select>
-                  <Icon name='chevDown' size='sm' />
-                </span>
-              </label>
-            </div>
-            <p className='hint-text start__pair-note'>
-              {mode === 'test'
-                ? 'Test mode always lasts 8 minutes, as in the exam.'
-                : 'The feedback explains the chosen domain in more depth. The grading does not change.'}
-            </p>
+            <Field id='f-block' label='Block'>
+              <Segmented
+                name='block'
+                label='Block'
+                value={block}
+                onChange={setBlock}
+                options={BLOCKS.map((b) => ({ value: b.value, label: BLOCK_LABEL[b.value], icon: b.icon, description: BLOCK_DESCRIPTION[b.value] }))}
+              />
+            </Field>
 
-            <label className='switch tutorial-toggle' aria-label='Tutorial'>
-              <span className='tutorial-toggle__text'>
-                <span className='tutorial-toggle__title'>Tutorial</span>
-                <span className='hint-text'>A short tour of the controls before the timer starts and the patient enters.</span>
-              </span>
-              <input type='checkbox' role='switch' aria-checked={tutorial} checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} />
-              <span className='switch__track' />
-            </label>
-
-            {mode === 'practice' && (
-              <label className='switch tutorial-toggle' aria-label='Subtitles'>
-                <span className='tutorial-toggle__text'>
-                  <span className='tutorial-toggle__title'>Subtitles</span>
-                  <span className='hint-text'>Shows the patient's words at the bottom of the screen while they speak.</span>
-                </span>
-                <input
-                  type='checkbox'
-                  role='switch'
-                  aria-checked={subtitles}
-                  checked={subtitles}
-                  onChange={(e) => {
-                    setSubtitles(e.target.checked);
-                    writeSubtitlesPreference(e.target.checked);
-                  }}
-                />
-                <span className='switch__track' />
-              </label>
+            {mode === 'practice' ? (
+              <>
+                <Field id='f-level' label='Difficulty'>
+                  <Segmented
+                    name='level'
+                    label='Difficulty'
+                    value={practiceLevel}
+                    onChange={setPracticeLevel}
+                    options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))}
+                  />
+                </Field>
+                <Field id='f-time' label='Time limit'>
+                  <Segmented
+                    name='time'
+                    label='Time limit'
+                    value={practiceLimit}
+                    onChange={setPracticeLimit}
+                    options={TIME_LIMITS.map((t) => ({ value: t.value, label: t.label }))}
+                  />
+                </Field>
+              </>
+            ) : (
+              <Field id='f-exam' label='Conditions'>
+                <p className='start-exam'>
+                  <Icon name='lock' size='xs' />
+                  Hard · 8 minutes · no transcript, hints or subtitles
+                </p>
+              </Field>
             )}
 
-            <dl className='summary'>
-              <div>
-                <dt>Patient</dt>
-                <dd>Random case and mask</dd>
-              </div>
-              <div>
-                <dt>Scoreboard</dt>
-                <dd>{mode === 'test' ? 'Counts' : 'Does not count'}</dd>
-              </div>
-              {tutorial && (
-                <div>
-                  <dt>Tutorial</dt>
-                  <dd>Before the timer starts</dd>
+            <details className='start-options'>
+              <summary className='start-options__summary'>
+                <span className='start-field__label'>Options</span>
+                <span className='start-options__values'>
+                  {FEEDBACK_FOCUS_LABEL[focus]} · Tutorial {tutorial ? 'on' : 'off'}
+                  {mode === 'practice' ? ` · Subtitles ${subtitles ? 'on' : 'off'}` : ''}
+                </span>
+                <Icon name='chevDown' size='sm' />
+              </summary>
+              <div className='start-options__body'>
+                <Field id='f-focus' label='Feedback focus' hint='The feedback explains this domain in more depth. The grading does not change.'>
+                  <span className='select-wrap'>
+                    <select
+                      className='input'
+                      aria-labelledby='f-focus-label'
+                      aria-describedby='f-focus-hint'
+                      value={focus}
+                      onChange={(e) => setFocus(e.target.value as FeedbackFocus)}>
+                      {(Object.keys(FEEDBACK_FOCUS_LABEL) as FeedbackFocus[]).map((f) => (
+                        <option key={f} value={f}>
+                          {FEEDBACK_FOCUS_LABEL[f]}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name='chevDown' size='sm' />
+                  </span>
+                </Field>
+                <div className='start-toggles'>
+                  <Toggle label='Tutorial' hint='A short tour of the controls before the timer starts.' checked={tutorial} onChange={setTutorial} />
+                  <Toggle
+                    label='Subtitles'
+                    hint={mode === 'test' ? 'Not available in test mode.' : "The patient's words while they speak."}
+                    checked={mode === 'practice' && subtitles}
+                    disabled={mode === 'test'}
+                    onChange={(on) => {
+                      setSubtitles(on);
+                      writeSubtitlesPreference(on);
+                    }}
+                  />
                 </div>
-              )}
-            </dl>
+              </div>
+            </details>
+
+            <div className='start__station'>
+              <p className='start__station-line'>
+                {BLOCK_LABEL[block]} · {LEVEL_LABEL[level]} · {MODE_LABEL[mode]} · {timeLimitSec / 60} min
+              </p>
+              <p className='hint-text'>
+                A random patient from this block. {mode === 'test' ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check
+                the microphone before the patient enters.
+              </p>
+            </div>
 
             <div className='start__go'>
               <button className='btn btn--primary btn--wide btn--lg' type='submit'>

@@ -19,13 +19,18 @@ import {
   BandSchema,
   BirthDateSchema,
   DifficultySchema,
+  DemographicsSchema,
   DomainScoreSchema,
   EligibilitySchema,
   EmotionalStateSchema,
   FindingSchema,
+  HintSchema,
   IsoDateTimeSchema,
   PatientCodeSchema,
   PatientConsistencyFlagSchema,
+  ProfileScoreSchema,
+  StateLogEntrySchema,
+  StudentReportSchema,
   UuidSchema,
 } from './json';
 import { SessionRecordSchema } from './session';
@@ -87,12 +92,40 @@ export const FinishSessionRequestSchema = SessionRecordSchema;
 export type FinishSessionRequest = z.infer<typeof FinishSessionRequestSchema>;
 
 /** What the student sees: bands, never numeric scores; only flags that affected them. */
+/** The session context the feedback screen shows next to the grade: the case file, the emotion timeline and the reasoning comparison. */
+export const FeedbackContextSchema = z.object({
+  stationTitle: z.string(),
+  block: z.enum(BLOCKS),
+  level: z.enum(LEVELS),
+  mode: z.enum(MODES),
+  patient: DemographicsSchema.pick({ name: true, age: true, sex: true, job: true }),
+  facts: z.array(z.object({ id: UuidSchema, topic: z.string(), redFlag: z.boolean(), present: z.boolean() })),
+  stateLog: z.array(StateLogEntrySchema),
+  report: StudentReportSchema.nullable(),
+  expected: z.object({
+    workingDiagnosis: z.string(),
+    differentials: z.array(z.string()),
+    nextSteps: z.array(z.string()),
+  }),
+});
+export type FeedbackContext = z.infer<typeof FeedbackContextSchema>;
+
 export const StudentFeedbackSchema = z.object({
   sessionId: UuidSchema,
   overallBand: BandSchema,
-  domains: z.array(DomainScoreSchema.omit({ score: true }).extend({ band: BandSchema })),
+  /** Each domain with its 0 to 10 score and the band that score falls in. */
+  domains: z.array(DomainScoreSchema.extend({ band: BandSchema })),
+  /** The 0 to 10 score of the global domain; its band is `overallBand`. */
+  overallScore: z.number().int().min(0).max(10),
   findings: z.array(FindingSchema),
   patientConsistency: z.array(PatientConsistencyFlagSchema),
+  hints: z.array(HintSchema),
+  teacherFeedback: z.string(),
+  strengths: z.array(z.string()),
+  improvements: z.array(z.string()),
+  context: FeedbackContextSchema,
+  /** The skill profile behind the four domain scores, shown on the radar. */
+  profile: z.array(ProfileScoreSchema),
 });
 export type StudentFeedback = z.infer<typeof StudentFeedbackSchema>;
 

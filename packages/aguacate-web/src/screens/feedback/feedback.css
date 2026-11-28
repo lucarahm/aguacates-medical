@@ -71,12 +71,6 @@
   color: var(--ink-3);
 }
 
-.feedback-head {
-  display: grid;
-  gap: 2px;
-  animation: fade 400ms var(--ease);
-}
-
 .feedback-demo-note {
   margin: 0;
   padding: 8px 12px;
@@ -85,14 +79,6 @@
   color: var(--ink);
   font-size: 13px;
   line-height: 1.4;
-}
-
-.feedback-head__title {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 750;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
 }
 
 /* ---------- Panes ---------- */
@@ -266,108 +252,7 @@
 
 /* ---------- Summary ---------- */
 
-.feedback-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  scroll-margin-top: 16px;
-}
-
-.feedback-overall {
-  display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 18rem);
-  align-items: center;
-  gap: 12px 28px;
-  padding: 18px 20px;
-}
-
-.feedback-overall__result {
-  display: grid;
-  gap: 2px;
-}
-
-.feedback-overall__band {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.feedback-overall__dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 /* Text colours match the .tag variants: the band tokens alone are below 4.5:1 on glass. */
-.feedback-overall__band--pass {
-  color: #1f5a4e;
-}
-
-.feedback-overall__band--borderline {
-  color: #7a4a12;
-}
-
-.feedback-overall__band--fail {
-  color: #8a2219;
-}
-
-.feedback-overall__band--pass .feedback-overall__dot {
-  background: var(--pass);
-}
-
-.feedback-overall__band--borderline .feedback-overall__dot {
-  background: var(--borderline);
-}
-
-.feedback-overall__band--fail .feedback-overall__dot {
-  background: var(--fail);
-}
-
-.feedback-overall__summary {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.feedback-overall__chips {
-  display: grid;
-  gap: 6px;
-}
-
-.feedback-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--ink-2);
-}
-
-.feedback-board {
-  display: grid;
-  gap: var(--gap);
-}
-
-.feedback-board.has-case {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.feedback-charts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap);
-  align-content: start;
-}
-
-.feedback-board:not(.has-case) .feedback-charts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-}
-
 /* ResponsiveContainer needs a definite height. */
 .feedback-chart-pane--radar {
   height: 380px;
@@ -694,36 +579,15 @@
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 1000px) {
-  .feedback-overall {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
-  }
-
-  .feedback-overall__summary {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .feedback-board.has-case {
-    grid-template-columns: minmax(0, 1fr);
+  .feedback-top__stats {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }
 
 @media (max-width: 720px) {
   .feedback {
     padding: 14px 16px calc(32px + var(--safe-b));
-  }
-
-  .feedback-head__title {
-    font-size: 21px;
-  }
-
-  .feedback-overall {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
-  }
-
-  .feedback-overall__summary {
-    grid-row: auto;
   }
 
   .feedback-evidence-grid {
@@ -781,7 +645,335 @@
   }
 }
 
+.feedback-teacher {
+  display: grid;
+  gap: 14px;
+}
+
+.feedback-teacher__text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.feedback-teacher__domain {
+  display: block;
+  margin: 0 0 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 /* While grading, the empty consultation room shows through, blurred, as on the briefing and report. */
 .feedback-screen.is-waiting {
   background: var(--mint-50);
+}
+
+/* ---------- Head, like the head of the dashboard ---------- */
+
+.feedback-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  animation: fade 400ms var(--ease);
+}
+
+.feedback-top__logo {
+  flex: none;
+  width: 52px;
+  height: 62px;
+  filter: drop-shadow(0 10px 14px rgba(57, 84, 103, 0.25));
+}
+
+.feedback-top__text {
+  min-width: 0;
+}
+
+.feedback-top__team {
+  margin: 0;
+  color: var(--slate-700);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.feedback-top__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.feedback-top__stats {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 0 auto;
+}
+
+.feedback-top__stats span {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+    0 6px 16px -10px rgba(29, 52, 64, 0.25);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.feedback-top__stats b {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Grid of panes ---------- */
+
+.feedback-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px 20px;
+  align-items: start;
+}
+
+.feedback-grid__wide {
+  grid-column: 1 / -1;
+}
+
+.feedback-pane__bar .feedback-pane__meta {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.feedback-pane__body {
+  min-height: 0;
+  padding: 14px 16px 16px;
+}
+
+.feedback-section {
+  padding: 0;
+  scroll-margin-top: 16px;
+}
+
+.feedback-chart-pane--radar .feedback-pane__body,
+.feedback-chart-pane--timeline .feedback-pane__body {
+  display: flex;
+  flex: 1;
+  padding: 8px 12px 12px;
+}
+
+.feedback-chart-pane--radar {
+  height: auto;
+  min-height: 380px;
+  align-self: stretch;
+}
+
+/* ---------- Result pane ---------- */
+
+.feedback-result {
+  scroll-margin-top: 16px;
+}
+
+.feedback-result__overall {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.feedback-result__score {
+  display: flex;
+  align-items: baseline;
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.feedback-result__score b {
+  font-size: 44px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.feedback-result__score span {
+  margin-left: 2px;
+  color: var(--ink-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.feedback-result__score--pass b {
+  color: var(--pass);
+}
+
+.feedback-result__score--borderline b {
+  color: var(--borderline);
+}
+
+.feedback-result__score--fail b {
+  color: var(--fail);
+}
+
+.feedback-result__band {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.feedback-result__summary {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Rows like the scoreboard of the dashboard. */
+.feedback-scores {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedback-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 140px) 24px 84px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair-soft);
+}
+
+.feedback-score:last-child {
+  border-bottom: 0;
+}
+
+.feedback-score__name {
+  display: grid;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.feedback-score__hint {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.feedback-score__value {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.feedback-score__value b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.feedback-score__bar {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(57, 84, 103, 0.12);
+  overflow: hidden;
+}
+
+.feedback-score__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--slate-300), var(--slate-700));
+}
+
+.feedback-score .feedback-pill {
+  justify-self: start;
+}
+
+/* After the base rules on purpose, so the single column wins on narrow screens. */
+@media (max-width: 860px) {
+  .feedback-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feedback-top {
+    flex-wrap: wrap;
+  }
+
+  .feedback-top__stats {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Pros and cons in the teacher feedback ---------- */
+
+.feedback-proscons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.feedback-proscons__col {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.feedback-proscons__col--pro {
+  border-top: 3px solid var(--pass);
+}
+
+.feedback-proscons__col--con {
+  border-top: 3px solid var(--borderline);
+}
+
+.feedback-proscons__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.feedback-proscons__col--pro .feedback-proscons__title {
+  color: var(--pass);
+}
+
+.feedback-proscons__col--con .feedback-proscons__title {
+  color: var(--borderline);
+}
+
+.feedback-proscons ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .feedback-proscons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.feedback-proscons__col--pro li::marker {
+  color: var(--pass);
+}
+
+.feedback-proscons__col--con li::marker {
+  color: var(--borderline);
 }

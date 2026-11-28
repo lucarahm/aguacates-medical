@@ -1,0 +1,40 @@
+name: cate
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    image: oven/bun:1-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: ['bun', 'server.ts']
+    environment:
+      PORT: '8787'
+      DATA_DIR: /data
+    volumes:
+      - ./placeholder:/app:ro
+      - app_data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8787/api/health']
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  caddy_data:
+  caddy_config:
+  app_data:

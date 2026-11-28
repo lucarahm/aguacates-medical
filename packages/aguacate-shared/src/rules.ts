@@ -47,3 +47,10 @@ export const isEligible = (eligibility: Eligibility, person: { sex: Sex; age: nu
  */
 export const countsForScoreboard = (session: { mode: Mode; viaCode: boolean }, student?: { role: Role }): boolean =>
   session.mode === 'test' && !session.viaCode && student?.role !== 'guest';
+
+/**
+ * Weights of the four domains in the overall score. The grader's default rubric (`grader/rubrics/default.json`) must use the
+ * same values; a server test checks that. The scoreboard uses them too, so the student sees one formula everywhere.
+ * Defaults until the medical reviewer confirms them.
+ */
+export const OVERALL_WEIGHTS = { history: 0.3, communication: 0.25, empathy: 0.25, reasoning: 0.2 } as const;

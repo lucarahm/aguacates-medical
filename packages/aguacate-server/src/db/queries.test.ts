@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { GradePayload } from '@aguacate/shared';
+import type { GradePayloadInput } from '@aguacate/shared';
 
 import { openDatabase } from './index';
 import {
@@ -84,7 +84,7 @@ const finishRecord = (sessionId: string) => ({
   report: { workingDiagnosis: 'Renal colic', differentials: [], nextSteps: ['Urinalysis'] },
 });
 
-const payload = (globalScore: number): GradePayload => ({
+const payload = (globalScore: number): GradePayloadInput => ({
   domains: (['history', 'communication', 'empathy', 'reasoning', 'global'] as const).map((domain) => ({
     domain,
     score: domain === 'global' ? globalScore : 6,

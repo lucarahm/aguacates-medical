@@ -7,7 +7,8 @@ export type Route =
   | { name: 'admin' }
   | { name: 'creator' }
   | { name: 'patient'; code: string }
-  | { name: 'voice-lab' };
+  | { name: 'voice-lab' }
+  | { name: 'feedback-lab' };
 
 const parse = (hash: string): Route => {
   const [, first, second] = hash.replace(/^#/, '').split('/');
@@ -17,7 +18,7 @@ const parse = (hash: string): Route => {
   if (first === 'p' && second && /^\d{8}$/.test(second)) {
     return { name: 'patient', code: second };
   }
-  if (first === 'history' || first === 'admin' || first === 'creator' || first === 'voice-lab') {
+  if (first === 'history' || first === 'admin' || first === 'creator' || first === 'voice-lab' || first === 'feedback-lab') {
     return { name: first };
   }
   return { name: 'session' };

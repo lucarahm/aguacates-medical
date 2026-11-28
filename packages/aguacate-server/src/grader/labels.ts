@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-import { UuidSchema } from '@aguacate/shared';
+import { TONES, TurnToneSchema, UuidSchema, type Tone, type TurnTone } from '@aguacate/shared';
+
+export { TONES, TurnToneSchema, type Tone, type TurnTone };
 
 const at = z.number().int().nonnegative();
 
-export const TONES = ['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon'] as const;
 export const CALGARY_ITEMS = ['initiate', 'gather', 'structure', 'relationship', 'explain', 'close'] as const;
 
 /** Did the student uncover this fact of the case? */
@@ -25,17 +26,14 @@ export const CueLabelSchema = z.object({
   reasoning: z.string(),
 });
 
-/** The tone of one student turn. Sentiment on the student, not on the patient. */
-export const TurnToneSchema = z.object({
-  at,
-  tone: z.enum(TONES),
-  quote: z.string(),
-});
+/** The rating scale of a Calgary-Cambridge item, from 0 to `RATING_MAX`. */
+export const RATING_LABELS = ['absent', 'poor', 'partly', 'good', 'excellent'] as const;
+export const RATING_MAX = RATING_LABELS.length - 1;
 
-/** One Calgary-Cambridge item, rated 0 (absent), 1 (partly) or 2 (well). */
+/** One Calgary-Cambridge item, rated 0 (absent) to 4 (excellent). */
 export const ChecklistRatingSchema = z.object({
   item: z.enum(CALGARY_ITEMS),
-  rating: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  rating: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   at: at.nullable(),
   quote: z.string().nullable(),
   reasoning: z.string(),
@@ -70,11 +68,9 @@ export const GradeLabelsSchema = z.object({
 /** Stage 1a: everything that needs only the transcript, so it can run before the report arrives. */
 export const TranscriptLabelsSchema = GradeLabelsSchema.omit({ report: true });
 
-export type Tone = (typeof TONES)[number];
 export type CalgaryItem = (typeof CALGARY_ITEMS)[number];
 export type FactLabel = z.infer<typeof FactLabelSchema>;
 export type CueLabel = z.infer<typeof CueLabelSchema>;
-export type TurnTone = z.infer<typeof TurnToneSchema>;
 export type ChecklistRating = z.infer<typeof ChecklistRatingSchema>;
 export type ReportMatch = z.infer<typeof ReportMatchSchema>;
 export type GradeLabels = z.infer<typeof GradeLabelsSchema>;

@@ -132,7 +132,7 @@ describe('rubric', () => {
   });
 
   test('every grade records which rubric version produced it', () => {
-    expect(run().rubric).toEqual({ id: 'default', version: 2 });
+    expect(run().rubric).toEqual({ id: 'default', version: 3 });
   });
 
   test('lowering the red flag weight changes the history score', () => {
@@ -240,5 +240,69 @@ describe('report matching does not depend on the model run', () => {
     expect(sameItem('Troponin.', 'troponin')).toBe(true);
     expect(sameItem('Stable angina', 'Unstable angina')).toBe(false);
     expect(sameItem('MI', 'Myocardial infarction')).toBe(false);
+  });
+});
+
+describe('one overall formula', () => {
+  test('the default rubric uses the shared overall weights that the scoreboard also uses', async () => {
+    const { OVERALL_WEIGHTS } = await import('@aguacate/shared');
+    expect(defaultRubric().global.weights).toEqual({ ...OVERALL_WEIGHTS });
+  });
+});
+
+describe('skill profile', () => {
+  test('eight axes from the Calgary-Cambridge ratings (0 to 4) and the domain scores', async () => {
+    const { skillProfile } = await import('./profile');
+    const profile = Object.fromEntries(skillProfile(fixtureLabels(), run(), defaultRubric()).map((p) => [p.axis, p.score]));
+    expect(profile).toEqual({ opening: 10, gathering: 5, structure: 5, rapport: 5, explaining: 8, emotions: 6, facts: 5, diagnosis: 5 });
+  });
+
+  test('an item the student never did is 0, also when the model left it out', async () => {
+    const { skillProfile } = await import('./profile');
+    const labels = fixtureLabels();
+    labels.communication = labels.communication.filter((c) => c.item !== 'initiate');
+    expect(skillProfile(labels, run(), defaultRubric()).find((p) => p.axis === 'opening')?.score).toBe(0);
+  });
+
+  test('only an item the rubric switched off has no value', async () => {
+    const { skillProfile } = await import('./profile');
+    const rubric = parseRubric({ ...defaultRubric(), communication: { itemWeights: { ...defaultRubric().communication.itemWeights, initiate: 0 } } });
+    expect(skillProfile(fixtureLabels(), run(), rubric).find((p) => p.axis === 'opening')?.score).toBeNull();
+  });
+});
+
+describe('a dismissed cue is found from the transcript, not from the model timestamp', () => {
+  const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
+  const empathyOf = (mutate: (labels: ReturnType<typeof fixtureLabels>) => void) =>
+    run((_, labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(2, 14) ? { ...t, tone: 'empathic' as const } : t));
+      labels.cues = labels.cues.map((c) => ({ ...c, response: 'good' as const }));
+      mutate(labels);
+    }).domains.find((d) => d.domain === 'empathy');
+
+  test('the model points the cue at the patient line, the student brushes it off on the next turn', () => {
+    const empathy = empathyOf((labels) => {
+      labels.tones.push({ at: s(4, 30), tone: 'dismissive', quote: 'It sounds like this has been worrying you.' });
+      labels.tones = labels.tones.filter((t) => !(t.at === s(4, 30) && t.tone === 'empathic'));
+      labels.cues[1] = { ...labels.cues[1]!, at: s(4, 22), response: 'partial' };
+    });
+    expect(empathy?.parts.dismissedCues).toBe(1);
+    expect(empathy?.score).toBeLessThanOrEqual(6);
+  });
+
+  test('without a model timestamp the patient line places the cue', () => {
+    const empathy = empathyOf((labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(4, 30) ? { ...t, tone: 'dismissive' as const } : t));
+      labels.cues[1] = { ...labels.cues[1]!, at: null, quote: null };
+    });
+    expect(empathy?.parts.dismissedCues).toBe(1);
+  });
+
+  test('a dismissive line three student turns later is not the reply to the cue', () => {
+    const empathy = empathyOf((labels) => {
+      labels.tones = labels.tones.map((t) => (t.at === s(5, 55) ? { ...t, tone: 'dismissive' as const } : t));
+      labels.cues[1] = { ...labels.cues[1]!, at: s(4, 22) };
+    });
+    expect(empathy?.parts.dismissedCues).toBe(0);
   });
 });

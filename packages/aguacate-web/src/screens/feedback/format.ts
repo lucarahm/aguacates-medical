@@ -1,4 +1,4 @@
-import type { Band, Domain } from '@aguacate/shared';
+import type { Band, Domain, ProfileAxis } from '@aguacate/shared';
 
 export const DOMAIN_LABELS: Record<Domain, string> = {
   history: 'History taking',
@@ -34,4 +34,16 @@ export const formatTime = (ms: number): string => {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+};
+
+/** Short names for the radar axes. The order follows a consultation: opening to diagnosis. */
+export const PROFILE_LABELS: Record<ProfileAxis, string> = {
+  opening: 'Opening',
+  gathering: 'Gathering',
+  structure: 'Structure',
+  rapport: 'Rapport',
+  explaining: 'Explaining',
+  emotions: 'Emotions',
+  facts: 'Facts found',
+  diagnosis: 'Diagnosis',
 };

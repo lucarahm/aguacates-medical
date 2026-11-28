@@ -297,6 +297,11 @@ classDiagram
       domains: DomainScore[]
       findings: Finding[]
       patientConsistency: PatientConsistencyFlag[]
+      hints: Hint[]
+      teacherFeedback: string
+      tones: TurnTone[]
+      rubric: RubricRef?
+      profile: ProfileScore[]
     }
     class DomainScore {
       domain: Domain
@@ -377,7 +382,7 @@ classDiagram
 | `at: int` | milliseconds since the session went live |
 | `EmotionalState` fields | 0 to 10 |
 | `*Sensitivity` fields on `Mask` | 0 to 3 |
-| `DomainScore.score` | 0 to 10; never sent to the student |
+| `DomainScore.score` | 0 to 10; the student sees it next to the band |
 | `Student.birthDate` | `dd-mm-yyyy`, pattern `^\d{2}-\d{2}-\d{4}$`, plus a server check for a real calendar date, for example `07-03-2001` |
 | `at: int` and `liveAt` | `at` counts milliseconds from `Session.liveAt`, the moment the patient sat down and the microphone went live; `startedAt` is the earlier moment the session was created |
 | `schemaVersion` | integer on `Session`; old snapshots are read with the schema version they were written with |
@@ -393,7 +398,7 @@ These objects are computed and never stored:
 
 | View | Computed from | Rule |
 |---|---|---|
-| `StudentFeedback` | `GradeReport` | each `score` becomes a `band` with `bandForScore`; numbers are removed |
+| `StudentFeedback` | `GradeReport` + `Session` | each `score` becomes a `band` with `bandForScore`; numbers are removed; only patient slips with `affectsStudent`; adds `hints`, `teacherFeedback` and `context` (station, patient, facts, state log, report, expected result from the snapshot) |
 | `HistoryItem` | `Session` + `GradeReport` | one line per session with the overall band |
 | `SetStateArgs` | `EmotionalState` + `Mood` | the arguments of the `set_state` tool |
 | difficulty level | `Case.difficulty`, `Mask.difficulty` | `2 × case + mask`: 3 to 4 easy, 5 to 6 medium, 7 to 9 hard |
@@ -637,7 +642,7 @@ erDiagram
     text model
     text created_at
     text overall_band "copy of the global band, for the history list"
-    json payload "domains, findings, patientConsistency only"
+    json payload "domains, findings, patientConsistency, hints, teacherFeedback, tones, rubric"
   }
 ```
 
@@ -650,7 +655,7 @@ erDiagram
 | Content in SQLite tables, seeded from JSON | the patient creator writes directly; one storage for everything; seed files keep WS3 unblocked | content as JSON files in git |
 | Drizzle tables are the source; Zod comes from drizzle-zod, OpenAPI from Zod | one schema source from database to web SDK | hand-written Zod; hand-written `openapi.yaml` |
 | Child tables only for rows referenced by id; id lists as JSON | integrity where findings and facts point; fewer joins elsewhere | join tables for every relation |
-| `StudentFeedback` and `HistoryItem` derived, not stored | one source of truth; numbers never leave the server for the student | storing the student view |
+| `StudentFeedback` and `HistoryItem` derived, not stored | one source of truth; the student view is computed from the grade and the session snapshot | storing the student view |
 | No session events in the model | hints, warnings, pauses and connection drops are debug log lines, like latency | a `SessionEvent` type stored per session |
 | Identity by display name and birth date, no password | Avelios lists login as not needed; students still get their history back on any device | accounts with passwords; anonymous local id only |
 | Diagnosis catalogue with clinical features; cases select and adapt them | fast patient creator, one review per diagnosis, comparable grading across cases | free facts per case only |

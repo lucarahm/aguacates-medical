@@ -140,6 +140,10 @@ Built on the Drizzle schema of `feat/data`. All functions live in `packages/agua
 
 ### Feedback screen
 
+Redesign, 2026-11-28: the page follows the dashboard. Head with logo, session line, station title and stat chips; panes with a title bar; a first screen of "Your result" (overall score and the four skills as scoreboard rows with bars and bands), the radar on the 0 to 10 scale, the case file and the teacher feedback; then the timeline, evidence, key moments, patient slips and reasoning. The case file stays visible without a report (walkout).
+
+Feedback lab (`#/feedback-lab`, development builds only): the real feedback page driven by a scenario editor (presets, page states, scores, facts asked, red flags, patient slip, written feedback, which context exists), plus "Real session", which creates a graded session through the server (`POST /api/feedback-lab/sessions`, scripted grader for free or the live model) and opens it through the real route.
+
 Files in `packages/aguacate-web/src/screens/feedback/`. It runs on mock data from `mock.ts`, a chest-pain patient who minimizes. `loadFeedback()` in `FeedbackScreen.tsx` is the single place to swap for `GET /api/sessions/:id/feedback`.
 
 The first screen holds everything the student needs, split into a factual and an emotional side. The rest is below the fold.
@@ -155,7 +159,7 @@ The first screen holds everything the student needs, split into a factual and an
 
 Hybrid design, agreed 2026-11-28: the language model reads and labels, code scores. Details and file states are in `packages/aguacate-server/src/grader/README.md`.
 
-- Stage 1a, transcript labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, patient consistency flags. Starts when the consultation ends.
+- Stage 1a, transcript labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 4 (absent, poor, partly, good, excellent), patient consistency flags. Starts when the consultation ends.
 - Stage 1b, report match: the report matched against the expected result. A second short call after the report.
 - Code: `signals.ts` (talk share, late start, emotion change), then `score.ts` with weights in `rubric.ts`. Same labels always give the same integer scores.
 - Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
@@ -164,7 +168,7 @@ Hybrid design, agreed 2026-11-28: the language model reads and labels, code scor
 - Live check on the fixture session, 2026-11-28, `gpt-5.4-mini` with low reasoning effort: 17 s for both calls, 3350 tokens in and 2376 out, about 1.3 US cents. All 7 facts matched the reference labels and the scores were within one point of the reference. The two emotional cue labels differed from the reference and need a look.
 - Cost guards: an output token cap per call, one retry only for answers that do not fit the schema, a spend limit per process (1 USD) that refuses a call whose worst case would pass it, and tests that never touch the network. The key is read only through `src/env.ts`.
 - End-to-end script `src/grader/e2e.ts` with a mock exam (`mockExam.ts`): a stronger student, a vague answer on smoking, a patient who wrongly denies the arm pain, a missed medication question, one cue answered well and the fear brushed off. Two live runs, 2026-11-28: about 16 s and 1.3 to 1.4 cents each. The vague answer was never flagged; the bands reached the student without numbers.
-- Rubric version 2: empathy must reflect behaviour. Tone counts only turns that carry emotion (empathic against dismissive, rushed or falsely reassuring), a cue answered with such a line counts as dismissed whatever the model rated it, and a dismissed cue caps empathy at 6 (borderline at best, `dismissedCueCap`). In the second live run the mock exam went from empathy pass (8) to fail (4).
+- Rubric version 2: empathy must reflect behaviour. Tone counts only turns that carry emotion (empathic against dismissive, rushed or falsely reassuring), a cue counts as dismissed when one of the next two student turns after it is such a line, whatever the model rated it (the cue is placed by the model's time or by where the patient said it), and a dismissed cue caps empathy at 6 (borderline at best, `dismissedCueCap`). In the second live run the mock exam went from empathy pass (8) to fail (4).
 - Known issue, labels vary between runs on the same transcript: the patient contradiction was flagged in the first run and missed in the second (history 9, then 6), and one cue moved from good to partial. The labels prompt now states the denial rule explicitly. Before a leaderboard, measure stability by grading the same session several times (about 1.4 cents per run) and consider a higher reasoning effort for stage 1.
 - Stability check (`src/grader/stability.ts`, stage 1 and scoring only), mock exam, 5 runs, 2026-11-28, 5.1 cents: all 7 facts and the patient contradiction labelled the same in every run (history 9 x5); the brushed-off fear tagged dismissive x5 (empathy borderline x4, fail x1, never pass); Calgary-Cambridge items flip between 1 and 2 (communication 7 to 8, pass x5); next steps matched varied from 1 to 4 although the student wrote them word for word, which flipped reasoning once. Fix: literal matches between report and expected result are now found in code (`sameItem`), the model only adds paraphrases. Overall 0 to 10 score: 7 x4, 8 x1.
 
@@ -174,7 +178,7 @@ What the grader follows, and what makes a grade checkable:
 
 | Part | Follows | How it shows |
 |---|---|---|
-| Communication | Calgary-Cambridge guide, six items rated 0 to 2 | each rating carries a quote and a reason |
+| Communication | Calgary-Cambridge guide, six items rated 0 to 4 (rubric version 3) | each rating carries a quote and a reason |
 | Empathy | NURSE responses to scripted cues, plus the patient state change and the tone of student turns | the parts behind the score are kept for the admin view |
 | History | station checklist with extra weight on red flags | every fact is ticked or open, with the quote and time |
 | Reasoning | working diagnosis, differentials and next steps against the case | the expected result comes from the reviewed case snapshot |
@@ -190,9 +194,9 @@ Trust measures, in order of effort:
 4. Calibration, not built yet: let two people rate the same sessions, compare the labels and scores with the grader, and report the agreement. OSCE practice also derives pass marks from the global rating (borderline group method); we use fixed cut-offs for now.
 5. The student feedback could carry a short "How this was graded" note naming the rubric version.
 
-### Contract change request for the integrator
+### Contract change (done 2026-11-28)
 
-The label types live locally in `grader/labels.ts` until this is merged. `grade_reports.payload` is a JSON column, so no migration is needed. Proposed additions to `GradePayloadSchema` in `packages/aguacate-shared/src/json.ts`:
+Implemented on `ws4/feedback` after merging `integration`, with the go-ahead of the team. `GradePayloadSchema` (`json.ts`) gained `hints`, `teacherFeedback`, `tones` and `rubric`, each with a default so grades stored earlier still parse; `getGradeReport` parses stored rows. `StudentFeedbackSchema` (`api.ts`) gained `hints`, `teacherFeedback` and `context` (`FeedbackContextSchema`: station, patient, facts, state log, report, expected result). `TONES` moved to `enums.ts`. The original request follows for reference.
 
 ```ts
 export const HintSchema = z.object({

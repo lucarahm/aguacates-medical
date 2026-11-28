@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CATE patient models</title>
+    <style>
+      body {
+        margin: 0;
+        font: 15px system-ui;
+        background: #eff1f2;
+        color: #243039;
+      }
+      canvas {
+        display: block;
+      }
+      footer {
+        position: fixed;
+        bottom: 1rem;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 0.5rem 0.9rem;
+        border: 1px solid #8a969c;
+        border-radius: 0.4rem;
+        background: white;
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <footer>
+      <button id="play" disabled>Play animation</button>
+      <span>Drag to rotate · Scroll to zoom</span>
+      <a href="https://sketchfab.com/3d-models/animated-low-poly-human-base-9919dad21c7e463c870c3ddc9769e7fe">Models by indigoat.makes</a>
+    </footer>
+    <script type="module">
+      import * as T from 'three';
+
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+      const scene = new T.Scene();
+      scene.background = new T.Color(0xeff1f2);
+      const renderer = new T.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      document.body.prepend(renderer.domElement);
+      const studio = new RoomEnvironment();
+      const pmrem = new T.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(studio, 0.04).texture;
+      scene.environmentIntensity = 0.65;
+      pmrem.dispose();
+      studio.dispose();
+      const key = new T.DirectionalLight(0xffffff, 1.6);
+      key.position.set(-3, 5, 4);
+      scene.add(key);
+      const camera = new T.PerspectiveCamera(34, 1, 0.02, 60);
+      camera.position.set(0, 1.02, 3.4);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 0.79, 0);
+      controls.update();
+      function resize() {
+        renderer.setSize(innerWidth, innerHeight);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      const loader = new GLTFLoader();
+      const mixers = await Promise.all(
+        ['patient', 'patient-fem'].map(async (name, i) => {
+          const model = await loader.loadAsync('/models/' + name + '.glb');
+          model.scene.position.x = i === 0 ? -0.58 : 0.58;
+          scene.add(model.scene);
+          const mixer = new T.AnimationMixer(model.scene);
+          mixer.clipAction(model.animations[0]).play();
+          return mixer;
+        }),
+      );
+      const button = document.querySelector('#play');
+      let playing = false;
+      button.disabled = false;
+      button.onclick = () => {
+        playing = !playing;
+        button.textContent = playing ? 'Pause animation' : 'Play animation';
+      };
+      let previous = performance.now();
+      renderer.setAnimationLoop((now) => {
+        if (playing) mixers.forEach((mixer) => mixer.update(Math.min((now - previous) / 1000, 0.1)));
+        previous = now;
+        renderer.render(scene, camera);
+      });
+    </script>
+  </body>
+</html>

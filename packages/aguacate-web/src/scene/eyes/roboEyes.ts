@@ -23,19 +23,18 @@ export interface VisorLayout {
   eyeGap: number;
 }
 
-/**
- * Square LEDs on both visors after `VISOR_SCALE` (1.1 wide, 1.5 tall): the masculine band is about 2.2:1,
- * the feminine band wraps further around the head.
- */
+/** Square LEDs on the flat headset panel (`patient/headset.ts`), about 2.9:1 on both patients. */
 export const VISOR_LAYOUTS = {
-  masculine: { columns: 48, rows: 22, eyeWidth: 13, eyeHeight: 16, eyeGap: 6 },
-  feminine: { columns: 96, rows: 22, eyeWidth: 13, eyeHeight: 16, eyeGap: 6 },
+  masculine: { columns: 47, rows: 16, eyeWidth: 11, eyeHeight: 10, eyeGap: 8 },
+  feminine: { columns: 47, rows: 16, eyeWidth: 11, eyeHeight: 10, eyeGap: 8 },
 } satisfies Record<string, VisorLayout>;
 
 const LED_PX = 16;
 const LED_ON = [64, 232, 255] as const;
 const LED_OFF = 'rgba(40, 90, 110, 0.10)';
 const FRAME_MS = 1000 / 30;
+/** LEDs that always stay dark between the eyes and the panel border. */
+const EDGE = 2;
 
 /** The eye shape of one mood. Lids are fractions of the eye height that the lid covers. */
 interface Shape {
@@ -134,7 +133,10 @@ export const createRoboEyes = (layout: VisorLayout): RoboEyes => {
     const bob = speaking ? Math.sin(now / 140) * 0.25 : 0;
     const cx = columns / 2 + side * (layout.eyeGap / 2 + width / 2) + lookX + shake;
     const cy = rows / 2 + lookY + shape.lookY + bob;
-    return { x: cx - width / 2, y: cy - finalHeight / 2, w: width, h: finalHeight };
+    // Keep a dark margin around the eyes, whatever the glance, shake or bob.
+    const x = Math.min(Math.max(cx - width / 2, EDGE), columns - EDGE - width);
+    const y = Math.min(Math.max(cy - finalHeight / 2, EDGE), rows - EDGE - finalHeight);
+    return { x, y, w: width, h: finalHeight };
   };
 
   const drawGrid = (now: number) => {
@@ -225,7 +227,7 @@ export const createRoboEyes = (layout: VisorLayout): RoboEyes => {
     }
 
     if (now >= lookAt) {
-      const range = mood === 'curious' ? 7 : 4;
+      const range = mood === 'curious' ? 5 : 3;
       lookTargetX = Math.random() < 0.4 ? 0 : between(-range, range);
       lookTargetY = Math.random() < 0.6 ? 0 : between(-1, 1);
       lookAt = now + between(1200, 3800);

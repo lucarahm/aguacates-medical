@@ -1,0 +1,181 @@
+{
+  "id": "0ca84729-2eec-45b1-b8f7-66f87d160a11",
+  "title": "Accountant with erection problems on a beta blocker and finasteride",
+  "difficulty": 2,
+  "demographics": {
+    "name": "Thomas Berger",
+    "age": 60,
+    "sex": "male",
+    "job": "tax accountant",
+    "country": "DE"
+  },
+  "voice": "cedar",
+  "backstory": "Thomas has been married to Sabine for 32 years and has two grown-up daughters. He works full time in a small tax office. His wife pushed him to make this appointment after months of tension at home. He finds it very hard to talk about sex and would rather talk about his blood pressure or his prostate.",
+  "openingLine": "Hello, doctor. This is a bit awkward. My wife said I should finally come and see someone about... well, a personal problem.",
+  "primaryDiagnosisId": "2f02f0e4-b5e3-4de3-90d8-311cf947f8d9",
+  "comorbidityIds": ["ef55c84a-7813-4d9a-9b56-26e5c0372ab3"],
+  "differentialIds": ["c7065a05-105c-4deb-a7c2-042c948832ad", "c947f3dd-35e6-45d0-9c76-521c51224556", "b955e43d-c4ad-499a-bd98-672877b2ef9f"],
+  "nextSteps": [
+    "Fasting glucose or HbA1c",
+    "Lipid profile",
+    "Morning total testosterone",
+    "Blood pressure and cardiovascular risk assessment",
+    "Medication review of bisoprolol and finasteride",
+    "Smoking cessation advice",
+    "PDE5 inhibitor if there is no contraindication"
+  ],
+  "challengeQuestions": ["Is it because of my tablets?", "Can you not just give me the blue pill?"],
+  "hints": [
+    "Ask when the problem started and how it developed.",
+    "Ask about all regular medication and when each one started.",
+    "Ask about cardiovascular risk factors."
+  ],
+  "excludedMaskIds": ["419797ff-e2c3-4797-a559-0f1547af2648", "ebcc8fc4-2332-4d1b-b0d3-9cfb48aafaa2"],
+  "reviewedBy": null,
+  "facts": [
+    {
+      "id": "8de2bee1-14df-4e19-91d0-f449fb3b7b64",
+      "featureId": "de03e4ab-c29f-4f15-88f0-0c078c0356d7",
+      "category": "complaint",
+      "topic": "erection problems",
+      "content": "For about a year I can't get an erection that is firm enough, or I lose it before we can have sex.",
+      "present": true,
+      "tier": "volunteer",
+      "redFlag": false,
+      "vagueAnswer": "Things just don't work so well in the bedroom lately."
+    },
+    {
+      "id": "471ac9f8-ca78-4b24-abd2-62360884bc23",
+      "featureId": "a3788223-f856-483e-b8d4-092015063a23",
+      "category": "symptom",
+      "topic": "onset and course",
+      "content": "It started slowly about a year ago and got a bit worse every month. It did not happen suddenly.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "012cd0bf-6b92-4e34-be17-0daf2b998ad4",
+      "featureId": "ce9e149e-9bd0-4817-ae5e-a4a74d3ed98f",
+      "category": "symptom",
+      "topic": "morning erections",
+      "content": "I used to wake up with an erection most mornings. Now it almost never happens.",
+      "present": true,
+      "tier": "on_rapport",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "3079d66b-bd5d-46b0-bffb-83d8f4de331c",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "desire",
+      "content": "I still want to be with my wife. The desire is there, the body does not cooperate.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "fb9cc775-21b0-477f-85c6-5b16d481366c",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "penile pain or curvature",
+      "content": "No pain, no bend, no lump in the penis.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "1dd7749a-e545-4778-ae08-a71cb49f53f0",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "chest pain on exertion",
+      "content": "No chest pain and no unusual breathlessness, even on the stairs to the office on the third floor.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "c15e09da-f699-4f9d-967e-3a37468da664",
+      "featureId": null,
+      "category": "medication",
+      "topic": "blood pressure tablet",
+      "content": "Bisoprolol 5 mg every morning for high blood pressure, for about three years. No nitrate spray or heart tablets.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "4cf9285a-972c-48ce-b989-7a1ed19203b7",
+      "featureId": null,
+      "category": "medication",
+      "topic": "prostate tablet",
+      "content": "Finasteride 5 mg every day for an enlarged prostate. The urologist started it about 18 months ago, a few months before the problems began.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "d1064b5e-ecd9-451b-a23d-43491451a7a2",
+      "featureId": "2b239199-2f3f-4e42-b770-6a1fc11147ef",
+      "category": "social",
+      "topic": "smoking",
+      "content": "About 15 cigarettes a day since I was 20.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "58b7f7d0-d264-4a60-9f93-ac9955789e18",
+      "featureId": null,
+      "category": "family",
+      "topic": "family history",
+      "content": "My father had a heart attack at 62.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "9f4b0646-1c64-4ab2-b811-d3151715c544",
+      "featureId": null,
+      "category": "lifestyle",
+      "topic": "relationship and alcohol",
+      "content": "My wife and I argue more because of this, and I feel like less of a man. I drink two beers most evenings, sometimes more since this started.",
+      "present": true,
+      "tier": "on_rapport",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "032dca39-6f3f-4d92-85eb-894fc4d0763c",
+      "featureId": null,
+      "category": "medication",
+      "topic": "pills from the internet",
+      "content": "Two months ago I bought some blue pills on the internet and took one. It helped a little. I have not told my wife.",
+      "present": true,
+      "tier": "never_unless_specific",
+      "redFlag": false,
+      "vagueAnswer": null
+    }
+  ],
+  "emotionalCues": [
+    {
+      "id": "311bc0e7-f2a6-4fb0-a055-ad0fe316101d",
+      "statement": "Is this just what happens when you get old? I don't feel like a real man anymore.",
+      "expectedResponse": "Acknowledge the feeling, say that the problem is common and often treatable, and invite him to say more."
+    },
+    {
+      "id": "5ad1f605-ce61-4a58-a159-ba3fbecb7cde",
+      "statement": "Please, my wife must not know that I told you about our arguments.",
+      "expectedResponse": "Reassure him about medical confidentiality and thank him for his openness."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { z } from 'zod';
+
+import { ApiError, getJson } from '@/app/api';
+
+import { StudentFeedbackSchema } from '@aguacate/shared';
+
+import { mockFeedback } from './mock';
+
+import type { FeedbackData } from './types';
+
+export const DEMO_SESSION_ID = 'demo';
+const POLL_MS = 2000;
+const DEMO_DELAY_MS = 1200;
+
+// The route answers 202 with this body while the grader runs.
+const FeedbackResponseSchema = z.union([StudentFeedbackSchema, z.object({ status: z.literal('grading') })]);
+
+export type FailReason = 'not_finished' | 'not_found' | 'grading_failed' | 'unreachable';
+
+export type FeedbackState = { status: 'grading' } | { status: 'ready'; data: FeedbackData } | { status: 'failed'; reason: FailReason };
+
+const reasonOf = (error: unknown): FailReason => {
+  if (!(error instanceof ApiError)) {
+    return 'unreachable';
+  }
+  if (error.status === 409) {
+    return 'not_finished';
+  }
+  if (error.status === 404) {
+    return 'not_found';
+  }
+  return error.status === 500 ? 'grading_failed' : 'unreachable';
+};
+
+/** Loads the student feedback and polls every 2 s while the session is still grading. The demo session uses the mock. */
+export const useFeedback = (sessionId: string) => {
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{ key: string; state: FeedbackState } | null>(null);
+  const key = `${sessionId}#${attempt}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const put = (state: FeedbackState) => {
+      if (!controller.signal.aborted) {
+        setLoaded({ key, state });
+      }
+    };
+
+    if (sessionId === DEMO_SESSION_ID) {
+      // TODO: remove stub
+      timer = setTimeout(() => put({ status: 'ready', data: mockFeedback }), DEMO_DELAY_MS);
+    } else {
+      const poll = async () => {
+        try {
+          const result = await getJson(`/sessions/${encodeURIComponent(sessionId)}/feedback`, FeedbackResponseSchema, { signal: controller.signal });
+          if ('status' in result) {
+            if (controller.signal.aborted) {
+              return;
+            }
+            put({ status: 'grading' });
+            timer = setTimeout(() => void poll(), POLL_MS);
+            return;
+          }
+          put({ status: 'ready', data: { feedback: result } });
+        } catch (error) {
+          put({ status: 'failed', reason: reasonOf(error) });
+        }
+      };
+      void poll();
+    }
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [sessionId, key]);
+
+  const state: FeedbackState = loaded?.key === key ? loaded.state : { status: 'grading' };
+  return { state, retry: () => setAttempt((n) => n + 1) };
+};

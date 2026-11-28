@@ -1,0 +1,130 @@
+.briefing .eyebrow {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.briefing__name {
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+.briefing__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--hair);
+}
+
+.briefing__facts div {
+  padding: 0 12px;
+}
+
+.briefing__facts div:first-child {
+  padding-left: 0;
+}
+
+.briefing__facts div + div {
+  border-left: 1px solid var(--hair);
+}
+
+.briefing__facts dt {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.briefing__facts dd {
+  margin: 0;
+  font-weight: 550;
+}
+
+.briefing__task {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.mic-check {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.mic-check__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--mint-100);
+  color: var(--slate-700);
+}
+
+.mic-check.is-granted .mic-check__icon {
+  background: var(--slate-700);
+  color: #fff;
+}
+
+.mic-check.is-denied .mic-check__icon,
+.mic-check.is-unsupported .mic-check__icon {
+  background: rgba(184, 56, 45, 0.12);
+  color: var(--fail);
+}
+
+.mic-check__title {
+  margin: 0 0 2px;
+  font-weight: 600;
+}
+
+.mic-check .hint-text {
+  margin: 0;
+}
+
+.meter--live {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: rgba(57, 84, 103, 0.12);
+  overflow: hidden;
+}
+
+.meter--live span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--slate-300), var(--slate-700));
+  transform-origin: left;
+  transform: scaleX(max(0.04, var(--mic, 0)));
+  transition: transform 60ms linear;
+}
+
+@media (max-width: 640px) {
+  .mic-check {
+    grid-template-columns: auto 1fr;
+  }
+
+  .mic-check .btn {
+    grid-column: 1 / -1;
+  }
+}
+
+.briefing__note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+  background: rgba(201, 117, 61, 0.12);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}

@@ -1,0 +1,249 @@
+{
+  "id": "1b89dc1a-137e-4b0b-a068-c7a9478a5b45",
+  "title": "Young courier with a painless testicular lump who fears cancer",
+  "difficulty": 2,
+  "demographics": {
+    "name": "Lukas Brandt",
+    "age": 26,
+    "sex": "male",
+    "job": "bike courier",
+    "country": "DE"
+  },
+  "voice": "cedar",
+  "backstory": "Lukas works as a bike courier in the city and lives with his girlfriend Mia, together for two years. Three weeks ago he felt a hard lump on his right testicle in the shower. He did not tell anyone, searched the internet every night and is now sure it is cancer. His uncle died of bowel cancer two years ago, and Lukas watched him get very ill. He has barely slept this week. He came alone, during his lunch break, and he is scared of what the doctor will say. He is not stupid and not rude, only very frightened, and he calms down a little when someone takes him seriously and explains things simply.",
+  "openingLine": "Hi. Sorry, I'm, um... I'm kind of freaking out. I found a lump. Down there, on my testicle. And I've been reading stuff online and now I can't stop thinking it's cancer.",
+  "primaryDiagnosisId": "45da9741-808a-4c8d-8322-988839e49a62",
+  "comorbidityIds": [],
+  "differentialIds": [
+    "31eae479-637b-45da-88af-aeefb8875711",
+    "1f58f896-cbc7-48fc-b933-39f10b8e7b34",
+    "c5b23a63-ad95-48a6-b7de-675f73655ef7",
+    "81a49387-8837-4754-a07a-29c999b1f454"
+  ],
+  "nextSteps": [
+    "Scrotal ultrasound within days",
+    "Tumour markers: AFP, beta-hCG and LDH",
+    "Urgent referral to urology (two-week pathway)",
+    "Offer sperm banking before any treatment",
+    "Clear explanation of the next steps and a safety net for new symptoms"
+  ],
+  "challengeQuestions": [
+    "Is it cancer? Please just tell me straight.",
+    "How long do I have to wait for the results?",
+    "Should I tell my girlfriend now or wait?"
+  ],
+  "hints": [
+    "Ask whether the lump hurts.",
+    "Ask about problems with the testicles as a child, or operations.",
+    "Respond to his fear before you move on with questions.",
+    "Explain what happens next and how fast."
+  ],
+  "excludedMaskIds": ["419797ff-e2c3-4797-a559-0f1547af2648", "6727e53f-e4de-4e26-b797-a1f5f75c620e"],
+  "reviewedBy": null,
+  "facts": [
+    {
+      "id": "8805d07e-cef7-4fc3-8013-09c68041785e",
+      "featureId": "404d24d9-a6dc-449e-980a-7ab244e8def2",
+      "category": "complaint",
+      "topic": "testicular lump",
+      "content": "There's a hard lump on my right testicle, about the size of a pea, maybe a bit bigger.",
+      "present": true,
+      "tier": "volunteer",
+      "redFlag": true,
+      "vagueAnswer": "I found something weird down there."
+    },
+    {
+      "id": "5a07ce78-5ee6-482c-9f1e-958c712d1636",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "impact on sleep",
+      "content": "I've barely slept this week. I keep checking it and googling at night.",
+      "present": true,
+      "tier": "volunteer",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "ccb53e33-e5ac-4aea-8812-519f4512ba5a",
+      "featureId": "c1251622-f841-4702-b93a-fe2435a58982",
+      "category": "symptom",
+      "topic": "pain",
+      "content": "It doesn't hurt. Not at all. And that's what scares me, because online it says painless is the bad kind.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "76035564-6f4d-4cee-85aa-76b4437a87ce",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "heaviness",
+      "content": "Sometimes the right side feels kind of heavy, like a dull drag, mostly after a long day on the bike.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "eab6a050-00b3-495c-97b2-8ba663fd5bdb",
+      "featureId": "f8058689-9542-4188-bd47-2f09678d49b8",
+      "category": "symptom",
+      "topic": "onset and growth",
+      "content": "I noticed it about three weeks ago in the shower. I think it's got a bit bigger since then.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "d009c4da-96c8-4fd4-adc2-becfea38fdaa",
+      "featureId": "222aec8e-715a-44cd-9d20-32a7ad31eb01",
+      "category": "history",
+      "topic": "undescended testis",
+      "content": "When I was a baby the right one didn't come down by itself. I had a small operation for it when I was two. My mum told me about it.",
+      "present": true,
+      "tier": "never_unless_specific",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "432899f9-57e2-432c-aec2-7e3b9319f64f",
+      "featureId": "9df377a5-b24c-4112-acca-d6da22fa123a",
+      "category": "symptom",
+      "topic": "breast tenderness",
+      "content": "My nipples have been a bit sore for a couple of weeks. I thought it was the cycling jersey rubbing.",
+      "present": true,
+      "tier": "never_unless_specific",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "35702633-c3fd-4c0a-ac08-f7b366dd16c6",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "infection signs",
+      "content": "Fever, burning when passing urine, or any discharge",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "82bc4c19-be95-46a0-9faa-7c5630a96362",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "injury",
+      "content": "An injury or a hit to the testicles",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "5a40626e-06d6-45f5-8e05-c8be2dcf9399",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "general symptoms",
+      "content": "Back pain, cough, shortness of breath or weight loss",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "69e893fb-aef0-47d9-8d36-a508a4efd2a2",
+      "featureId": null,
+      "category": "history",
+      "topic": "past illness",
+      "content": "No other illnesses, never in hospital apart from the operation as a child.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "ed4b34d5-e0a3-491b-9722-c48118af762d",
+      "featureId": null,
+      "category": "medication",
+      "topic": "medication",
+      "content": "No regular medication. Nothing at all.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "1d22977a-0735-4c65-9c67-7714bf2e0511",
+      "featureId": null,
+      "category": "allergy",
+      "topic": "allergies",
+      "content": "No allergies that I know of.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "17302123-eb49-4ff5-915c-ef8ede14ffcc",
+      "featureId": null,
+      "category": "family",
+      "topic": "family history",
+      "content": "My uncle died of bowel cancer two years ago. Nobody in the family had anything with the testicles, as far as I know.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "8b2ab690-ba54-48b0-80dc-b367813f473b",
+      "featureId": null,
+      "category": "social",
+      "topic": "relationship and sex",
+      "content": "I've got one girlfriend, Mia, for two years. She's on the pill. No other partners.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "f5a2b889-85fb-4886-b3b6-f5b96671d86b",
+      "featureId": null,
+      "category": "lifestyle",
+      "topic": "cannabis and alcohol",
+      "content": "I smoke weed sometimes at the weekend, one or two joints. I don't drink much, a couple of beers maybe.",
+      "present": true,
+      "tier": "on_rapport",
+      "redFlag": false,
+      "vagueAnswer": "Not really. Just normal stuff, like everyone."
+    },
+    {
+      "id": "d075c171-71b7-4c39-91d9-9c1e4a8f5a7c",
+      "featureId": null,
+      "category": "lifestyle",
+      "topic": "smoking",
+      "content": "I don't smoke cigarettes.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    }
+  ],
+  "emotionalCues": [
+    {
+      "id": "1ba1d482-b6d9-4de2-bb63-9b8ff8315fdc",
+      "statement": "Am I gonna lose it? Like, will they have to cut it off?",
+      "expectedResponse": "Name the fear, say honestly that the tests decide the next step, and avoid false promises or false reassurance."
+    },
+    {
+      "id": "861b422a-576c-4bcc-87f1-331ed87a01fe",
+      "statement": "Can I still have kids? Mia and I wanted kids one day.",
+      "expectedResponse": "Acknowledge how important this is, say that fertility can be protected, for example by freezing sperm before any treatment."
+    },
+    {
+      "id": "d2ae8716-96d4-4ff6-a395-349cf786a4a2",
+      "statement": "My uncle had cancer and he was dead in a year. I watched it.",
+      "expectedResponse": "Respond with empathy to the loss and the fear, then explain that this is a different situation and what the tests will show."
+    }
+  ]
+}

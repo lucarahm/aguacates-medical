@@ -19,7 +19,7 @@ After the session, the student learns exactly what went well and what went wrong
 
 | Goal | Done when |
 |---|---|
-| Database | `bun:sqlite` with `PRAGMA journal_mode=WAL` stores sessions and grade reports. The path comes from `DATABASE_PATH`. |
+| Database | Queries in `db/` on top of the Drizzle schema (`packages/aguacate-shared/src/db/schema.ts`): identify a student, insert and update sessions, store grade reports, list history. `openDatabase` already applies WAL, foreign keys and migrations. |
 | Grader | A function turns a `SessionRecord`, the case, the mask and the `StudentReport` into a `GradeReport`, with OpenAI Structured Outputs. It runs on `grader/fixtures/session.json`. |
 | Feedback screen | Shows the radar chart (three rings: fail, borderline, pass; no numbers on the axes), the emotion timeline of the four dimensions, the missed facts and the evidence quotes. Fixture data is fine. |
 
@@ -35,7 +35,7 @@ After the session, the student learns exactly what went well and what went wrong
 
 | Goal | Done when |
 |---|---|
-| Consistency flags | The feedback lists patient statements that contradict the case. |
+| Patient consistency flags | The grader creates a `PatientConsistencyFlag` for each patient statement that contradicts the case. The admin sees all; the feedback shows only flags with `affectsStudent`, and those facts are not counted against the student. |
 | Grading progress | The student sees progress while the grader runs. |
 | History | `GET /api/history` and a list screen of past sessions with block, level, mode and overall band. |
 | Admin | `GET /api/admin/sessions` behind `ADMIN_PASSWORD`, with raw scores, prompts and state traces. |
@@ -116,4 +116,118 @@ A score from 0 to 10 means nothing without anchors. For each domain, write what 
 
 ## Results
 
-_Write your research results here._
+### Status (2026-11-28)
+
+| Goal | State |
+|---|---|
+| Database queries (M1) | done, tested in `packages/aguacate-server/src/db/queries.test.ts` |
+| Feedback screen on mock data (M1) | done, route `#/feedback/<any id>` |
+| Grader (M1, M2): signals, scoring, rubric, two model stages, prompts, finish and feedback routes | done and tested, one live run verified; hints and teacher feedback are not stored until the contract change lands |
+| History, admin (M3) | not needed for the MVP (decided 2026-11-28); the records stay in the database, queries `listHistory` and `listAdminSessions` exist |
+| Deployment (M4) | not started |
+
+### Database queries
+
+Built on the Drizzle schema of `feat/data`. All functions live in `packages/aguacate-server/src/db/queries.ts` and are listed in the folder `README.md`.
+
+- `identifyStudent` matches on the trimmed, lowercased name plus the birth date, and is safe against two simultaneous requests.
+- `finishSession` accepts only a `started` session. A second call is an error, not an overwrite. The finish route should answer it with a 409.
+- `saveGradeReport` takes the overall band from the `global` domain, stores the grade and marks the session `graded` in one transaction. A second grade replaces the first.
+- `listHistory` returns finished sessions only, newest first, with `overallBand` null until graded.
+- Not yet used by any route: `getStudent`, `markSessionFailed`, `listAdminSessions`.
+- WS3 must pass the case, mask and diagnosis snapshots and the `instructions` string to `insertSession`.
+
+### Feedback screen
+
+Files in `packages/aguacate-web/src/screens/feedback/`. It runs on mock data from `mock.ts`, a chest-pain patient who minimizes. `loadFeedback()` in `FeedbackScreen.tsx` is the single place to swap for `GET /api/sessions/:id/feedback`.
+
+The first screen holds everything the student needs, split into a factual and an emotional side. The rest is below the fold.
+
+- Summary strip: overall band (the `global` domain), its summary, and the four skill bands. "Global" is shown as "Overall" and "history" as "History taking" in the UI copy only.
+- Factual side, the case file (`CaseFile.tsx`): the expected diagnosis next to the student's, then a checklist of what the patient had. Each fact is ticked or open from the findings with a `factId`, with the time asked. Missed red flags are tinted, and missed facts show the grader's reasoning.
+- Emotional side: the radar chart (four skills, three rings, no numbers, dots coloured by band) and the emotion timeline of the four dimensions. Dots mark the empathy and communication findings that carry a timestamp and a quote.
+- Below the fold: evidence quotes per skill from `evidenceIds`, the key moments list, patient consistency notes (only when the server sends flags; the mock has none), and the student's report next to the expected result.
+- Charts use Recharts directly, not the shadcn chart wrapper, because the wrapper needs `lib/utils` (WS0). Restyling later is a local change.
+- Not modelled yet: pertinent negatives (`present: false`) in the checklist.
+
+### Grader
+
+Hybrid design, agreed 2026-11-28: the language model reads and labels, code scores. Details and file states are in `packages/aguacate-server/src/grader/README.md`.
+
+- Stage 1, labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, the report matched against the expected result, patient consistency flags.
+- Code: `signals.ts` (talk share, late start, emotion change), then `score.ts` with weights in `rubric.ts`. Same labels always give the same integer scores.
+- Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
+- Done and tested: fixture session, label schemas, signals, scoring, rubric, both model stages, prompts, the assembler to `GradePayload`, `bands.ts`, the background runner, and the finish and feedback routes. Not done: storing hints and teacher feedback (needs the contract change), and an end-to-end run through the real server (needs `POST /api/sessions` from WS3).
+- Settings in `.env`: `GRADER_MODEL` (default `gpt-5.4-mini`) and `GRADER_MAX_SPEND_USD` (default 1), added to `src/env.ts`. That file belongs to the integrator; the change is two optional lines with defaults.
+- Live check on the fixture session, 2026-11-28, `gpt-5.4-mini` with low reasoning effort: 17 s for both calls, 3350 tokens in and 2376 out, about 1.3 US cents. All 7 facts matched the reference labels and the scores were within one point of the reference. The two emotional cue labels differed from the reference and need a look.
+- Cost guards: an output token cap per call, one retry only for answers that do not fit the schema, a spend limit per process (1 USD) that refuses a call whose worst case would pass it, and tests that never touch the network. The key is read only through `src/env.ts`.
+- End-to-end script `src/grader/e2e.ts` with a mock exam (`mockExam.ts`): a stronger student, a vague answer on smoking, a patient who wrongly denies the arm pain, a missed medication question, one cue answered well and the fear brushed off. Two live runs, 2026-11-28: about 16 s and 1.3 to 1.4 cents each. The vague answer was never flagged; the bands reached the student without numbers.
+- Rubric version 2: empathy must reflect behaviour. Tone counts only turns that carry emotion (empathic against dismissive, rushed or falsely reassuring), a cue answered with such a line counts as dismissed whatever the model rated it, and a dismissed cue caps empathy at 6 (borderline at best, `dismissedCueCap`). In the second live run the mock exam went from empathy pass (8) to fail (4).
+- Known issue, labels vary between runs on the same transcript: the patient contradiction was flagged in the first run and missed in the second (history 9, then 6), and one cue moved from good to partial. The labels prompt now states the denial rule explicitly. Before a leaderboard, measure stability by grading the same session several times (about 1.4 cents per run) and consider a higher reasoning effort for stage 1.
+- Stability check (`src/grader/stability.ts`, stage 1 and scoring only), mock exam, 5 runs, 2026-11-28, 5.1 cents: all 7 facts and the patient contradiction labelled the same in every run (history 9 x5); the brushed-off fear tagged dismissive x5 (empathy borderline x4, fail x1, never pass); Calgary-Cambridge items flip between 1 and 2 (communication 7 to 8, pass x5); next steps matched varied from 1 to 4 although the student wrote them word for word, which flipped reasoning once. Fix: literal matches between report and expected result are now found in code (`sameItem`), the model only adds paraphrases. Overall 0 to 10 score: 7 x4, 8 x1.
+
+### Trust, standards and tuning
+
+What the grader follows, and what makes a grade checkable:
+
+| Part | Follows | How it shows |
+|---|---|---|
+| Communication | Calgary-Cambridge guide, six items rated 0 to 2 | each rating carries a quote and a reason |
+| Empathy | NURSE responses to scripted cues, plus the patient state change and the tone of student turns | the parts behind the score are kept for the admin view |
+| History | station checklist with extra weight on red flags | every fact is ticked or open, with the quote and time |
+| Reasoning | working diagnosis, differentials and next steps against the case | the expected result comes from the reviewed case snapshot |
+| Overall | a weighted blend, like the global rating of an OSCE examiner | the weights are in the rubric |
+
+Tuning: the rubric is a validated file (`grader/rubrics/*.json`, `RubricSchema`). It holds the fact and red flag weights, one weight per Calgary-Cambridge item (0 switches it off), the empathy blend and the tone list, the reasoning weights and the overall weights. A bad rubric fails at load. The pass, borderline and fail cut-offs stay in `@aguacate/shared` because the stored overall band depends on them; a per-rubric cut-off would need an integrator change.
+
+Trust measures, in order of effort:
+
+1. Every score is reproducible: the model never outputs a number, so the same labels give the same scores.
+2. Every grade records the rubric id and version. Contract request, small addition to the payload: `rubric: { id: string, version: number }`.
+3. The default rubric is a draft (`reviewedBy: null`) until the medical reviewer confirms the weights.
+4. Calibration, not built yet: let two people rate the same sessions, compare the labels and scores with the grader, and report the agreement. OSCE practice also derives pass marks from the global rating (borderline group method); we use fixed cut-offs for now.
+5. The student feedback could carry a short "How this was graded" note naming the rubric version.
+
+### Contract change request for the integrator
+
+The label types live locally in `grader/labels.ts` until this is merged. `grade_reports.payload` is a JSON column, so no migration is needed. Proposed additions to `GradePayloadSchema` in `packages/aguacate-shared/src/json.ts`:
+
+```ts
+export const HintSchema = z.object({
+  domain: z.enum(DOMAINS),
+  at: at.nullable(),
+  quote: z.string().nullable(),
+  advice: z.string(),
+});
+
+export const TurnToneSchema = z.object({
+  at,
+  tone: z.enum(['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon']),
+  quote: z.string(),
+});
+
+export const GradePayloadSchema = z.object({
+  domains: z.array(DomainScoreSchema),
+  findings: z.array(FindingSchema),
+  patientConsistency: z.array(PatientConsistencyFlagSchema),
+  hints: z.array(HintSchema),
+  teacherFeedback: z.string(),
+  tones: z.array(TurnToneSchema),
+  rubric: z.object({ id: z.string(), version: z.number().int().positive() }),
+});
+```
+
+`StudentFeedbackSchema` in `api.ts` gets `hints` and `teacherFeedback`. `tones` stays admin only and also drives the timeline markers. `rubric` records which rubric produced the grade. Old rows without the new keys need defaults (`[]` and `''`) when read.
+
+### Contract gap for the integrator
+
+`StudentFeedback` carries bands and findings only. The screen also needs the fact topics and red-flag marks, the patient's name, age and job, the student's report, the expected result and the state log for the timeline. The mock supplies them through `FeedbackData` in `types.ts`.
+
+Proposal: the feedback route returns `{ feedback, patient, stateLog, facts, report, expected }`, built from the session row and its case snapshot. Needs a decision before the route is built.
+
+### Open
+
+- Grader: model, schema approach, timing and cost are still to be measured.
+- Rubric anchors, feedback principles and the paper sketch of the screen are not written.
+- Deployment: domain, VPS and Compose are not chosen.
+- Tooling: in the sandboxed agent shell `node` is not on the PATH, so `bun run script:verify` fails there. Run it in a normal terminal before pushing.

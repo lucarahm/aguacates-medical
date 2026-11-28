@@ -1,4 +1,109 @@
 import { Hono } from 'hono';
 
+import { StartSessionRequestSchema, StartSessionResponseSchema, type Block, type CaseAggregate, type Voice } from '@aguacate/shared';
+
+import { getStudent, insertSession, type Db } from '../db';
+import { getDb } from '../db/instance';
+import { env } from '../env';
+import { mintEphemeralKey } from '../realtime';
+import { loadDiagnosesForCase } from './loader';
+import { pickCaseAndMask } from './picker';
+import { buildInstructions } from './prompt';
+
+export { seedDatabase } from './seed';
+
+const SCHEMA_VERSION = 1;
 // TODO: remove stub
-export const patientRoutes = new Hono().post('/sessions', (c) => c.json({ error: 'WS3: POST /api/sessions is not implemented' }, 501));
+// Fixed until the request carries the practice time limit.
+const TIME_LIMIT_SEC = 8 * 60;
+
+const STATIONS: Record<Block, string> = {
+  urology: 'Urology outpatient clinic',
+  emergency: 'Emergency department',
+};
+
+export interface PatientDeps {
+  db: Db;
+  apiKey: string;
+  mint: (input: { voice: Voice; instructions: string }) => Promise<{ key: string; model: string }>;
+}
+
+// TODO: remove stub
+// marin and cedar are the most natural-sounding realtime voices.
+const voiceFor = (item: CaseAggregate): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'marin' : 'cedar');
+
+/** Builds the routes on top of injected dependencies, so tests run with an in-memory database and no OpenAI call. */
+export const createPatientRoutes = (resolve: () => PatientDeps) =>
+  new Hono().post('/sessions', async (c) => {
+    const deps = resolve();
+    const parsed = StartSessionRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return c.json({ error: 'invalid request', issues: parsed.error.issues.slice(0, 5) }, 400);
+    }
+    const request = parsed.data;
+    if (!getStudent(deps.db, request.studentId)) {
+      return c.json({ error: 'student not found' }, 404);
+    }
+    const pick = pickCaseAndMask(deps.db, request.block);
+    if (!pick) {
+      return c.json({ error: 'no case available for this block' }, 404);
+    }
+    const { item, mask } = pick;
+    const voice = voiceFor(item);
+    const instructions = buildInstructions(item, mask);
+
+    if (!deps.apiKey) {
+      return c.json({ error: 'voice_unavailable', message: 'OPENAI_API_KEY is not configured on the server' }, 503);
+    }
+    let key: { key: string; model: string };
+    try {
+      key = await deps.mint({ voice, instructions });
+    } catch (error) {
+      return c.json({ error: 'voice_unavailable', message: error instanceof Error ? error.message : 'minting the ephemeral key failed' }, 503);
+    }
+
+    const session = insertSession(deps.db, {
+      id: crypto.randomUUID(),
+      studentId: request.studentId,
+      caseId: item.id,
+      maskId: mask.id,
+      block: request.block,
+      level: request.level,
+      mode: request.mode,
+      status: 'started',
+      startedAt: new Date().toISOString(),
+      schemaVersion: SCHEMA_VERSION,
+      caseSnapshot: item,
+      maskSnapshot: mask,
+      diagnosisSnapshot: loadDiagnosesForCase(deps.db, item),
+      instructions,
+      transcript: [],
+      stateLog: [],
+    });
+
+    const { name, age } = item.demographics;
+    const response = StartSessionResponseSchema.parse({
+      sessionId: session.id,
+      ephemeralKey: key.key,
+      model: key.model,
+      voice,
+      // TODO: remove stub
+      // The browser must not see the case. The key already carries the prompt; drop the field from the contract.
+      instructions: '',
+      startState: mask.startState,
+      openingLine: item.openingLine,
+      timeLimitSec: TIME_LIMIT_SEC,
+      // TODO: remove stub
+      briefing: {
+        station: STATIONS[request.block],
+        task: `${name}, ${age}, has come to see you. Take a focused history. Then give your working diagnosis, your differential diagnoses and the next steps.`,
+      },
+    });
+    return c.json(response, 200);
+  });
+
+export const patientRoutes = createPatientRoutes(() => ({
+  db: getDb(),
+  apiKey: env.OPENAI_API_KEY,
+  mint: mintEphemeralKey,
+}));

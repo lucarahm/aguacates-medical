@@ -141,6 +141,7 @@
     "packages/aguacate-web/src/components/ui/**",
     ".vscode/**",
     "**/*.md",
-    "bun.lock"
+    "bun.lock",
+    "packages/aguacate-server/drizzle/**"
   ]
 }

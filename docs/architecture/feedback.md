@@ -6,7 +6,7 @@ After the session, a grader scores the student. The grader is a separate call to
 
 - The transcript with timestamps.
 - The `set_state` log (emotional state over time).
-- The case (facts, misreports, emotional cues, answer key).
+- The case (facts, vague answers, emotional cues, differentials, next steps) and its diagnoses.
 - The mask.
 - The student's form: working diagnosis, differentials, next steps.
 
@@ -17,7 +17,7 @@ After the session, a grader scores the student. The grader is a separate call to
 | History coverage | transcript | checklist from the case facts; each fact is elicited or missed; red flags carry extra weight |
 | Communication | transcript, verbal closing | Calgary-Cambridge domains: initiate, gather information, give structure, build the relationship, explain and plan, close |
 | Empathy | transcript, state log | NURSE (Name, Understand, Respect, Support, Explore) against the scripted emotional cues; exit state compared with the start state |
-| Clinical reasoning | form | working diagnosis, differentials and next steps compared with the answer key |
+| Clinical reasoning | form | working diagnosis, differentials and next steps compared with the expected result: primary diagnosis, `differentialIds`, `nextSteps` |
 | Global rating | all | one overall score, as an OSCE examiner gives |
 
 The form is scored for factual correctness. The verbal closing is scored for communication and empathy.
@@ -27,7 +27,7 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 ## Scores
 
 - Each domain gets a score from 0 to 10.
-- The numeric scores are visible only in the admin view and in the debug logs.
+- The numeric scores are visible in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
 - The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
 
 ## Charts
@@ -37,7 +37,11 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 
 ## Consistency check
 
-The grader compares each patient statement with the case. It flags statements that contradict the record. The flags appear in the student's feedback and in the admin QA log. The team uses the log to tune the prompts.
+The grader compares each patient statement with the case and creates a `PatientConsistencyFlag` for each statement that contradicts a fact. This mirrors the quality assurance of actors in a real OSCE.
+
+- The admin view always shows the flags. The team uses them to tune the prompts.
+- The student sees a flag only when it affects their result (`affectsStudent`). Example: "At 3:10 the patient wrongly denied blood in the urine, so this fact was not counted against you."
+- The grader never counts a fact as missed if the patient contradicted it.
 
 ## Admin view
 
@@ -51,5 +55,6 @@ One route behind a shared password. It lists all sessions, the raw 0 to 10 score
 | NURSE against scripted cues | empathy is measured against defined cues, not guessed | a sentiment score only |
 | 0 to 10 internally, bands for the student | the student sees an OSCE-style result; the team keeps the detail | numbers for the student |
 | Radar chart without axis numbers | axis numbers would expose the hidden scores | numeric axes |
+| Scoreboard shows period averages as numbers | the team wants a visible ranking across domains; averages over many sessions say less about one attempt than a single score | bands on the scoreboard |
 | Grader after the session | no live latency | live scoring per turn |
 | Evidence quotes per score | the student and the judges can check each score | scores without evidence |

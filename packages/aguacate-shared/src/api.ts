@@ -1,37 +1,52 @@
 import { z } from 'zod';
 
-import { BlockSchema } from './case';
-import { EmotionalStateSchema } from './emotion';
-import { LevelSchema, ModeSchema, SessionRecordSchema } from './session';
+import { StudentSchema } from './db/zod';
+import { BLOCKS, LEVELS, MODES, VOICES } from './enums';
+import {
+  BandSchema,
+  BirthDateSchema,
+  DomainScoreSchema,
+  EmotionalStateSchema,
+  FindingSchema,
+  IsoDateTimeSchema,
+  PatientConsistencyFlagSchema,
+  UuidSchema,
+} from './json';
+import { SessionRecordSchema } from './session';
 
 /**
  * HTTP contract between web and server. All routes live under `/api`.
+ * The OpenAPI document is generated from these schemas with @hono/zod-openapi.
  *
+ * POST /api/students/identify        IdentifyRequest      -> Student
  * POST /api/sessions                 StartSessionRequest  -> StartSessionResponse
- * POST /api/sessions/:id/finish      SessionRecord        -> { gradeUrl }
+ * POST /api/sessions/:id/finish      SessionRecord        -> 202
  * GET  /api/sessions/:id/feedback    -                    -> StudentFeedback (202 while grading)
  * GET  /api/history?studentId=       -                    -> HistoryItem[]
- * GET  /api/admin/sessions           admin password       -> admin list with GradeReport
- * GET  /api/creator/cases            -                    -> Case[]
- * PUT  /api/creator/cases/:id        Case                 -> Case
- * GET  /api/creator/masks            -                    -> Mask[]
- * PUT  /api/creator/masks/:id        Mask                 -> Mask
+ * GET  /api/admin/sessions           admin password       -> Session[] with GradeReport
+ * GET  /api/creator/...              patient creator CRUD on diagnoses, cases, masks
  */
-export const StartSessionRequestSchema = z.object({
-  studentId: z.string().min(1),
-  block: BlockSchema,
-  level: LevelSchema,
-  mode: ModeSchema,
+export const IdentifyRequestSchema = z.object({
+  displayName: z.string().trim().min(1),
+  birthDate: BirthDateSchema,
 });
+export type IdentifyRequest = z.infer<typeof IdentifyRequestSchema>;
 
+export const IdentifyResponseSchema = StudentSchema;
+
+export const StartSessionRequestSchema = z.object({
+  studentId: UuidSchema,
+  block: z.enum(BLOCKS),
+  level: z.enum(LEVELS),
+  mode: z.enum(MODES),
+});
 export type StartSessionRequest = z.infer<typeof StartSessionRequestSchema>;
 
-/** The server picks case and mask, builds the patient instructions and mints the ephemeral key. */
 export const StartSessionResponseSchema = z.object({
-  sessionId: z.string(),
+  sessionId: UuidSchema,
   ephemeralKey: z.string(),
   model: z.string(),
-  voice: z.string(),
+  voice: z.enum(VOICES),
   instructions: z.string(),
   startState: EmotionalStateSchema,
   openingLine: z.string(),
@@ -41,20 +56,27 @@ export const StartSessionResponseSchema = z.object({
     task: z.string(),
   }),
 });
-
 export type StartSessionResponse = z.infer<typeof StartSessionResponseSchema>;
 
 export const FinishSessionRequestSchema = SessionRecordSchema;
-
 export type FinishSessionRequest = z.infer<typeof FinishSessionRequestSchema>;
 
-export const HistoryItemSchema = z.object({
-  sessionId: z.string(),
-  block: BlockSchema,
-  level: LevelSchema,
-  mode: ModeSchema,
-  endedAt: z.iso.datetime(),
-  overall: z.enum(['fail', 'borderline', 'pass']).nullable(),
+/** What the student sees: bands, never numeric scores; only flags that affected them. */
+export const StudentFeedbackSchema = z.object({
+  sessionId: UuidSchema,
+  overallBand: BandSchema,
+  domains: z.array(DomainScoreSchema.omit({ score: true }).extend({ band: BandSchema })),
+  findings: z.array(FindingSchema),
+  patientConsistency: z.array(PatientConsistencyFlagSchema),
 });
+export type StudentFeedback = z.infer<typeof StudentFeedbackSchema>;
 
+export const HistoryItemSchema = z.object({
+  sessionId: UuidSchema,
+  block: z.enum(BLOCKS),
+  level: z.enum(LEVELS),
+  mode: z.enum(MODES),
+  endedAt: IsoDateTimeSchema.nullable(),
+  overallBand: BandSchema.nullable(),
+});
 export type HistoryItem = z.infer<typeof HistoryItemSchema>;

@@ -1,0 +1,69 @@
+import type { SVGProps } from 'react';
+
+const paths = {
+  ecg: <path d='M2 12h4l2-5 3 10 3-13 2 8h6' />,
+  flask: (
+    <>
+      <path d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3' />
+      <path d='M7.5 15h9' />
+    </>
+  ),
+  chevDown: <path d='M6 9l6 6 6-6' />,
+  chevRight: <path d='m9 6 6 6-6 6' />,
+  arrowRight: <path d='M5 12h14M13 6l6 6-6 6' />,
+  arrowLeft: <path d='M19 12H5M11 6l-6 6 6 6' />,
+  lock: (
+    <>
+      <rect x='5' y='11' width='14' height='10' rx='2' />
+      <path d='M8 11V7a4 4 0 0 1 8 0v4' />
+    </>
+  ),
+  card: (
+    <>
+      <rect x='3.5' y='5' width='17' height='14' rx='2.5' />
+      <path d='M7.5 9.5h5M7.5 13h9M7.5 16h6' />
+    </>
+  ),
+  lines: <path d='M4.5 6.5h11M4.5 10.5h15M4.5 14.5h9M4.5 18.5h13' />,
+  bulb: <path d='M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5Z' />,
+  keys: (
+    <>
+      <rect x='2.5' y='6' width='19' height='12' rx='2.5' />
+      <path d='M6 10h.01M9.3 10h.01M12.6 10h.01M15.9 10h.01M7.5 14h9' />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x='9' y='3.5' width='6' height='11' rx='3' />
+      <path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5' />
+    </>
+  ),
+  micOff: (
+    <>
+      <path d='M15 10V6.5a3 3 0 0 0-5.6-1.5M9 9v2.5a3 3 0 0 0 4.6 2.5' />
+      <path d='M5.5 11.5a6.5 6.5 0 0 0 10.4 5.2M18.5 11.5a6.5 6.5 0 0 1-.6 2.7M12 18v2.5M3.5 3.5l17 17' />
+    </>
+  ),
+  plus: <path d='M12 5v14M5 12h14' />,
+  close: <path d='M6 6l12 12M18 6 6 18' />,
+  check: <path d='m5.5 12.5 4 4 9-9' />,
+  history: (
+    <>
+      <path d='M3.5 12a8.5 8.5 0 1 0 2.5-6' />
+      <path d='M3.5 4v4h4M12 7.5V12l3 2' />
+    </>
+  ),
+} as const;
+
+export type IconName = keyof typeof paths;
+
+export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
+  name: IconName;
+  size?: 'xs' | 'sm' | 'md';
+}
+
+export const Icon = ({ name, size = 'md', className, ...rest }: IconProps) => (
+  <svg viewBox='0 0 24 24' aria-hidden='true' className={`icon ${size === 'md' ? '' : `icon--${size}`} ${className ?? ''}`} {...rest}>
+    {paths[name]}
+  </svg>
+);

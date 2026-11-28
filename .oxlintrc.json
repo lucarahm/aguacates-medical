@@ -81,5 +81,11 @@
       }
     }
   ],
-  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "**/.turbo/**", "packages/aguacate-web/src/components/ui/**"]
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.turbo/**",
+    "packages/aguacate-web/src/components/ui/**",
+    "packages/aguacate-server/drizzle/**"
+  ]
 }

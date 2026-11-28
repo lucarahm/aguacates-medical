@@ -1,0 +1,73 @@
+/* The 3D scene is transformed as a whole: zoom toward the patient's head and a slow idle pan. */
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 50% 36%;
+  transition:
+    transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    filter 600ms var(--ease);
+}
+
+.stage.is-zoomed {
+  transform: scale(1.45);
+}
+
+.stage__pan {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 40%;
+}
+
+.stage.is-panning .stage__pan {
+  animation: stage-pan 28s ease-in-out infinite alternate;
+}
+
+@keyframes stage-pan {
+  from {
+    transform: scale(1.03) translate(-0.6%, 0);
+  }
+  to {
+    transform: scale(1.03) translate(0.6%, -0.3%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
+  }
+
+  .stage.is-panning .stage__pan {
+    animation: none;
+  }
+}
+
+.live__demo {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(201, 117, 61, 0.14);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Plain backdrop behind the briefing and report sheets; no WebGL. */
+.sheet-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 50% at 85% 95%, rgba(232, 60, 46, 0.16), transparent 70%),
+    radial-gradient(50% 45% at 10% 10%, rgba(255, 255, 255, 0.9), transparent 70%),
+    linear-gradient(160deg, var(--mint-50), var(--mint-100) 55%, #d6e3e6);
+}
+
+/* The consultation room behind the briefing card, out of focus, so the room is loaded before the patient enters. */
+.sheet-room {
+  position: absolute;
+  inset: -2%;
+  filter: blur(7px) saturate(0.85) brightness(1.04);
+  transform: scale(1.03);
+  pointer-events: none;
+  animation: fade 600ms var(--ease);
+}

@@ -2,7 +2,7 @@
 
 **Owner:** WS1 (Manuel, Rodri). Brief: `docs/streams/WS1-scene.md`. Design: `docs/architecture/scene.md`.
 
-**Contract:** `index.ts` exports `PatientScene` with `PatientSceneProps`. Do not change the props without the integrator.
+**Contract:** `index.ts` exports `PatientScene` with `PatientSceneProps`. Do not change the props without the integrator. The optional `onError` prop reports a scene that cannot load; the live screen then seats the patient at once. The integrator must confirm this prop.
 
 | Folder | Content |
 |---|---|

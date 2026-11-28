@@ -1,0 +1,166 @@
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+import {
+  BANDS,
+  BLOCKS,
+  DISCLOSURE_TIERS,
+  END_REASONS,
+  FACT_CATEGORIES,
+  LEVELS,
+  MODES,
+  PREVALENCES,
+  SESSION_STATUSES,
+  VERBOSITIES,
+  VOICES,
+} from '../enums';
+
+import type { Demographics, EmotionalState, GradePayload, StateLogEntry, StudentReport, TranscriptEntry } from '../json';
+
+const id = () => text('id').primaryKey();
+const json = <T>(name: string) => text(name, { mode: 'json' }).$type<T>();
+const flag = (name: string) => integer(name, { mode: 'boolean' });
+
+export const diagnoses = sqliteTable('diagnoses', {
+  id: id(),
+  name: text('name').notNull(),
+  icd10: text('icd10'),
+  block: text('block', { enum: BLOCKS }).notNull(),
+  differentialIds: json<string[]>('differential_ids').notNull(),
+  nextSteps: json<string[]>('next_steps').notNull(),
+  reviewedBy: text('reviewed_by'),
+});
+
+export const clinicalFeatures = sqliteTable('clinical_features', {
+  id: id(),
+  diagnosisId: text('diagnosis_id')
+    .notNull()
+    .references(() => diagnoses.id, { onDelete: 'cascade' }),
+  category: text('category', { enum: FACT_CATEGORIES }).notNull(),
+  topic: text('topic').notNull(),
+  clinical: text('clinical').notNull(),
+  layExample: text('lay_example').notNull(),
+  prevalence: text('prevalence', { enum: PREVALENCES }).notNull(),
+  redFlag: flag('red_flag').notNull(),
+  defaultTier: text('default_tier', { enum: DISCLOSURE_TIERS }).notNull(),
+});
+
+export const masks = sqliteTable('masks', {
+  id: id(),
+  name: text('name').notNull(),
+  difficulty: integer('difficulty').notNull(),
+  tone: text('tone').notNull(),
+  pace: text('pace').notNull(),
+  verbosity: text('verbosity', { enum: VERBOSITIES }).notNull(),
+  quirks: json<string[]>('quirks').notNull(),
+  fears: json<string[]>('fears').notNull(),
+  startState: json<EmotionalState>('start_state').notNull(),
+  anxietySensitivity: real('anxiety_sensitivity').notNull(),
+  trustSensitivity: real('trust_sensitivity').notNull(),
+  frustrationSensitivity: real('frustration_sensitivity').notNull(),
+  understandingSensitivity: real('understanding_sensitivity').notNull(),
+  rapportThreshold: real('rapport_threshold').notNull(),
+  /** How the voice should sound: rhythm, pitch, breath, emphasis. Read by the realtime voice model. */
+  delivery: text('delivery'),
+  /** Example lines in the patient's spoken style, for the voice model to imitate. */
+  sampleLines: json<string[]>('sample_lines'),
+  /** Always 1.0 (team decision: other speeds sound unnatural). Kept for older snapshots. */
+  speechSpeed: real('speech_speed'),
+});
+
+export const cases = sqliteTable('cases', {
+  id: id(),
+  title: text('title').notNull(),
+  difficulty: integer('difficulty').notNull(),
+  demographics: json<Demographics>('demographics').notNull(),
+  voice: text('voice', { enum: VOICES }),
+  backstory: text('backstory').notNull(),
+  openingLine: text('opening_line').notNull(),
+  primaryDiagnosisId: text('primary_diagnosis_id')
+    .notNull()
+    .references(() => diagnoses.id),
+  comorbidityIds: json<string[]>('comorbidity_ids').notNull(),
+  differentialIds: json<string[]>('differential_ids').notNull(),
+  nextSteps: json<string[]>('next_steps').notNull(),
+  challengeQuestions: json<string[]>('challenge_questions').notNull(),
+  hints: json<string[]>('hints').notNull(),
+  excludedMaskIds: json<string[]>('excluded_mask_ids').notNull(),
+  reviewedBy: text('reviewed_by'),
+});
+
+export const facts = sqliteTable('facts', {
+  id: id(),
+  caseId: text('case_id')
+    .notNull()
+    .references(() => cases.id, { onDelete: 'cascade' }),
+  featureId: text('feature_id').references(() => clinicalFeatures.id, { onDelete: 'set null' }),
+  category: text('category', { enum: FACT_CATEGORIES }).notNull(),
+  topic: text('topic').notNull(),
+  content: text('content').notNull(),
+  present: flag('present').notNull(),
+  tier: text('tier', { enum: DISCLOSURE_TIERS }).notNull(),
+  redFlag: flag('red_flag').notNull(),
+  vagueAnswer: text('vague_answer'),
+});
+
+export const emotionalCues = sqliteTable('emotional_cues', {
+  id: id(),
+  caseId: text('case_id')
+    .notNull()
+    .references(() => cases.id, { onDelete: 'cascade' }),
+  statement: text('statement').notNull(),
+  expectedResponse: text('expected_response').notNull(),
+});
+
+export const students = sqliteTable('students', {
+  id: id(),
+  displayName: text('display_name').notNull(),
+  nameKey: text('name_key').notNull().unique(),
+  birthDate: text('birth_date').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export type CaseAggregate = typeof cases.$inferSelect & {
+  facts: (typeof facts.$inferSelect)[];
+  emotionalCues: (typeof emotionalCues.$inferSelect)[];
+};
+
+export type DiagnosisAggregate = typeof diagnoses.$inferSelect & {
+  features: (typeof clinicalFeatures.$inferSelect)[];
+};
+
+export const sessions = sqliteTable('sessions', {
+  id: id(),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => students.id),
+  caseId: text('case_id').notNull(),
+  maskId: text('mask_id').notNull(),
+  block: text('block', { enum: BLOCKS }).notNull(),
+  level: text('level', { enum: LEVELS }).notNull(),
+  mode: text('mode', { enum: MODES }).notNull(),
+  status: text('status', { enum: SESSION_STATUSES }).notNull(),
+  startedAt: text('started_at').notNull(),
+  liveAt: text('live_at'),
+  endedAt: text('ended_at'),
+  endReason: text('end_reason', { enum: END_REASONS }),
+  schemaVersion: integer('schema_version').notNull(),
+  caseSnapshot: json<CaseAggregate>('case_snapshot').notNull(),
+  maskSnapshot: json<typeof masks.$inferSelect>('mask_snapshot').notNull(),
+  diagnosisSnapshot: json<DiagnosisAggregate[]>('diagnosis_snapshot').notNull(),
+  instructions: text('instructions').notNull(),
+  transcript: json<TranscriptEntry[]>('transcript').notNull(),
+  stateLog: json<StateLogEntry[]>('state_log').notNull(),
+  report: json<StudentReport>('report'),
+});
+
+export const gradeReports = sqliteTable('grade_reports', {
+  id: id(),
+  sessionId: text('session_id')
+    .notNull()
+    .unique()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  model: text('model').notNull(),
+  createdAt: text('created_at').notNull(),
+  overallBand: text('overall_band', { enum: BANDS }).notNull(),
+  payload: json<GradePayload>('payload').notNull(),
+});

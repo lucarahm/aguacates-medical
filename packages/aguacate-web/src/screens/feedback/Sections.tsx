@@ -1,0 +1,124 @@
+import type { ReactNode } from 'react';
+
+import type { Band, StudentReport } from '@aguacate/shared';
+
+import { findingsFor } from './findings';
+import { BAND_LABELS, DOMAIN_LABELS, formatTime } from './format';
+
+import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackFact, FeedbackFinding } from './types';
+
+export const Section = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) => (
+  <section id={id} className='feedback-pane feedback-section glass glass--frost' aria-labelledby={`${id}-title`}>
+    <header className='feedback-section__head'>
+      <h2 className='feedback-section__title' id={`${id}-title`}>
+        {title}
+      </h2>
+      {hint && <p className='feedback-muted'>{hint}</p>}
+    </header>
+    <div className='feedback-section__body'>{children}</div>
+  </section>
+);
+
+export const BandPill = ({ band }: { band: Band }) => <span className={`tag tag--${band} feedback-pill`}>{BAND_LABELS[band]}</span>;
+
+const Stamp = ({ at }: { at: number }) => <time className='feedback-stamp'>{formatTime(at)}</time>;
+
+export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data: FeedbackData }) => {
+  const evidence = findingsFor(domain, data.feedback.findings).filter((f) => f.quote !== null);
+
+  return (
+    <article className='feedback-evidence'>
+      <header className='feedback-evidence__head'>
+        <h3 className='feedback-evidence__title'>{DOMAIN_LABELS[domain.domain]}</h3>
+        <BandPill band={domain.band} />
+      </header>
+      <p className='feedback-evidence__summary'>{domain.summary}</p>
+      <ul className='feedback-quotes'>
+        {evidence.map((f) => (
+          <li key={f.id} className='feedback-quote'>
+            <p className='feedback-quote__line'>
+              {f.at !== null && <Stamp at={f.at} />}
+              &ldquo;{f.quote}&rdquo;
+            </p>
+            <p className='feedback-quote__why'>{f.reasoning}</p>
+          </li>
+        ))}
+        {evidence.length === 0 && <li className='feedback-muted'>No quotes for this domain.</li>}
+      </ul>
+    </article>
+  );
+};
+
+export const ConsistencyNotes = ({ data, facts }: { data: FeedbackData; facts?: FeedbackFact[] }) => (
+  <ul className='feedback-quotes'>
+    {data.feedback.patientConsistency.map((flag) => {
+      const topic = facts?.find((f) => f.id === flag.factId)?.topic ?? 'a fact of the case';
+      return (
+        <li key={flag.id} className='feedback-quote'>
+          <p className='feedback-quote__line'>
+            <Stamp at={flag.at} />
+            &ldquo;{flag.quote}&rdquo;
+          </p>
+          <p className='feedback-quote__why'>The patient contradicted: {topic}. This fact was not counted against you.</p>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+const Compare = ({ label, student, expected }: { label: string; student: string[]; expected: string[] }) => (
+  <div className='feedback-compare__line'>
+    <span className='feedback-compare__label'>{label}</span>
+    <ul className='feedback-compare__list'>
+      <li className='feedback-compare__caption'>Your answer</li>
+      {student.map((s) => (
+        <li key={s}>{s}</li>
+      ))}
+    </ul>
+    <ul className='feedback-compare__list'>
+      <li className='feedback-compare__caption'>Expected</li>
+      {expected.map((e) => {
+        const matched = student.some((s) => s.toLowerCase() === e.toLowerCase());
+        return (
+          <li key={e} className={matched ? 'is-matched' : undefined}>
+            {e}
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+);
+
+export const ReasoningCompare = ({ studentReport, expected }: { studentReport: StudentReport; expected: ExpectedResult }) => (
+  <div className='feedback-compare'>
+    <div className='feedback-compare__head' aria-hidden='true'>
+      <span />
+      <span>Your answer</span>
+      <span>Expected</span>
+    </div>
+    <Compare label='Working diagnosis' student={[studentReport.workingDiagnosis]} expected={[expected.workingDiagnosis]} />
+    <Compare label='Differentials' student={studentReport.differentials} expected={expected.differentials} />
+    <Compare label='Next steps' student={studentReport.nextSteps} expected={expected.nextSteps} />
+  </div>
+);
+
+export const DomainChip = ({ domain }: { domain: FeedbackDomain }) => (
+  <div className='feedback-chip'>
+    <span>{DOMAIN_LABELS[domain.domain]}</span>
+    <BandPill band={domain.band} />
+  </div>
+);
+
+export const KeyMoments = ({ moments }: { moments: FeedbackFinding[] }) => (
+  <ol className='feedback-quotes'>
+    {moments.map((m) => (
+      <li key={m.id} className='feedback-quote feedback-moment'>
+        {m.at !== null && <Stamp at={m.at} />}
+        <span>
+          <span className='feedback-quote__line'>&ldquo;{m.quote}&rdquo;</span>
+          <span className='feedback-quote__why'>{m.reasoning}</span>
+        </span>
+      </li>
+    ))}
+  </ol>
+);

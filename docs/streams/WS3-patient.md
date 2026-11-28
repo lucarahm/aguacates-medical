@@ -21,9 +21,9 @@ A reviewed case and a personality mask become a patient who tells the truth, spe
 
 | Goal | Done when |
 |---|---|
-| Loader | The server reads all files in `data/cases/` and `data/masks/` at start and validates them with `CaseSchema` and `MaskSchema`. A broken file stops the start with a clear error. |
+| Loader | A seed script validates `data/seed/*.json` with the insert schemas and upserts diagnoses, cases and masks into the database. A broken seed file stops the seed with a clear error. The server reads the content from the database. |
 | First content | One urology case and two masks (one easy, one hard) exist and pass validation. |
-| Prompt builder | A function turns one case and one mask into the instructions string: role, role rules, facts by tier, active misreports, state rules, voice style. |
+| Prompt builder | A function turns one case and one mask into the instructions string: role, role rules, backstory, facts by tier, active vague answers, state rules, voice style. |
 | Picker | A function selects a random valid pair for a block and a level, with `score = 2 × case + mask` and the `excludedMasks` rule. |
 | Script | A command prints the instructions for one case and one mask, for testing. |
 
@@ -45,8 +45,8 @@ A reviewed case and a personality mask become a patient who tells the truth, spe
 
 ## Interfaces
 
-- **You provide:** `patientRoutes` from `packages/aguacate-server/src/patient/index.ts`, the case and mask files in `data/`.
-- **You consume:** `mintEphemeralKey` from WS2, `Case`, `Mask`, `StartSessionResponse`, `activeMisreportCount`, `levelForScore` from `@aguacate/shared`.
+- **You provide:** `patientRoutes` from `packages/aguacate-server/src/patient/index.ts`, the seed files in `data/seed/`.
+- **You consume:** `mintEphemeralKey` from WS2, `Case`, `Mask`, `StartSessionResponse`, `levelForScore` from `@aguacate/shared`.
 - **Consumers of your work:** WS2 (the instructions), WS4 (the case for grading).
 
 ## Research and brainstorming for humans
@@ -56,7 +56,7 @@ This stream needs the most human work, because the content is medical. Write eac
 ### 1. Turnusärzte script to cases
 
 - Select the cases for urology and emergency care. Aim for one case per difficulty (1, 2, 3) per block.
-- For each case, fill in the case schema on paper first: demographics, opening line, facts with tiers, red flags, answer key, emotional cues, challenge questions.
+- For each case, fill in the case schema on paper first: demographics, opening line, facts with tiers, red flags, differentials, next steps, emotional cues, challenge questions.
 - Translate the patient content into English **lay language**. "My side hurts and it comes in waves", not "colicky flank pain".
 - Mark which facts are red flags.
 - **Result:** one filled case sheet per case, ready for the agent to turn into JSON.
@@ -64,7 +64,7 @@ This stream needs the most human work, because the content is medical. Write eac
 ### 2. Medical reviewer
 
 - Name the reviewer and agree on review slots. Review is on the critical path for content.
-- Prepare a checklist for the reviewer: are the facts correct, is the answer key correct, are the misreports harmless, are the red flags complete?
+- Prepare a checklist for the reviewer: are the facts correct, are the diagnosis, differentials and next steps correct, are the vague answers harmless, are the red flags complete?
 - **Result:** reviewer name, slots, checklist.
 
 ### 3. Avelios mentors
@@ -119,14 +119,14 @@ Decide how each check is judged: a rule (string match, tool call log) or a model
 The patient creator belongs to WS0 (Manuel, Claude). WS3 supplies the content rules it enforces.
 
 - Ask a teacher or the medical reviewer: what is the fastest way for them to describe a patient? A form, a free text that a model turns into a case, or a pasted case script?
-- Decide what the creator must check before a case can be used: schema valid, at least one `volunteer` fact, an answer key, reviewer set.
+- Decide what the creator must check before a case can be used: schema valid, at least one `volunteer` fact, a primary diagnosis with differentials and next steps, reviewer set.
 - **Result:** the list of checks. WS0 builds them into the creator.
 
 ## Decisions to make
 
 | Decision | My recommendation |
 |---|---|
-| **Misreport rule.** The Avelios examples downplay more than our no-lie rule allows ("Nothing special" for forgotten blood-pressure tablets, "Now and then" for 20 cigarettes a day). | Ask the Avelios mentors. If they accept downplaying that a follow-up question corrects, allow it only for flagged facts, with reviewer approval. |
+| **Vague answer rule.** The Avelios examples downplay more than our no-lie rule allows ("Nothing special" for forgotten blood-pressure tablets, "Now and then" for 20 cigarettes a day). | Ask the Avelios mentors. If they accept downplaying that a follow-up question corrects, allow it only for flagged facts, with reviewer approval. |
 | Number of cases for the demo | 3 per block is enough; quality over quantity |
 | Model judge for the evaluation harness | a strong text model with Structured Outputs; it runs offline, so latency does not matter |
 

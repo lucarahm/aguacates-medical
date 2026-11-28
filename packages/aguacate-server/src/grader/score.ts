@@ -1,0 +1,177 @@
+import type { Domain, Session } from '@aguacate/shared';
+
+import { expectedResult } from './expected';
+
+import type { GradeLabels } from './labels';
+import type { Rubric } from './rubric';
+import type { Signals } from './signals';
+
+export interface DomainResult {
+  domain: Domain;
+  /** Integer 0 to 10, or null when the session gives nothing to judge this domain on. */
+  score: number | null;
+  /** The components behind the score, each 0 to 1 unless the key says otherwise. Admin and debug only. */
+  parts: Record<string, number>;
+}
+
+export interface ScoreResult {
+  /** Which rubric produced these scores, so an old grade stays explainable after the rubric changes. */
+  rubric: { id: string; version: number };
+  domains: DomainResult[];
+}
+
+interface Raw {
+  value: number | null;
+  parts: Record<string, number>;
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Weighted mean over the parts that exist. Missing parts do not count as zero. */
+const blend = (parts: { value: number | null; weight: number }[]): number | null => {
+  const present = parts.filter((p): p is { value: number; weight: number } => p.value !== null && p.weight > 0);
+  const total = present.reduce((sum, p) => sum + p.weight, 0);
+  return total === 0 ? null : present.reduce((sum, p) => sum + p.value * p.weight, 0) / total;
+};
+
+const mean = (values: number[]): number | null => (values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length);
+
+const normalizeItem = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/** True when the student wrote the expected item, ignoring case and punctuation, or one contains the other ("ECG" and "12-lead ECG"). */
+export const sameItem = (written: string, expected: string): boolean => {
+  const a = normalizeItem(written);
+  const b = normalizeItem(expected);
+  if (!a || !b) {
+    return false;
+  }
+  const shorter = a.length <= b.length ? a : b;
+  return a === b || (shorter.length >= 3 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)));
+};
+
+const toScore = (value: number | null): number | null => (value === null ? null : Math.min(10, Math.max(0, Math.round(value * 10))));
+
+const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
+  const contradicted = new Set(labels.consistency.filter((c) => c.affectsStudent).map((c) => c.factId));
+  const facts = session.caseSnapshot.facts.filter((f) => !contradicted.has(f.id));
+  const weight = (redFlag: boolean) => (redFlag ? rubric.history.redFlagWeight : rubric.history.factWeight);
+  const elicited = (id: string) => labels.facts.find((l) => l.factId === id)?.elicited ?? false;
+
+  const total = facts.reduce((sum, f) => sum + weight(f.redFlag), 0);
+  const found = facts.filter((f) => elicited(f.id)).reduce((sum, f) => sum + weight(f.redFlag), 0);
+  const redFlags = facts.filter((f) => f.redFlag);
+
+  return {
+    value: total === 0 ? null : found / total,
+    parts: {
+      weightedCoverage: total === 0 ? 0 : found / total,
+      factsFound: facts.filter((f) => elicited(f.id)).length,
+      factsTotal: facts.length,
+      redFlagsFound: redFlags.filter((f) => elicited(f.id)).length,
+      redFlagsTotal: redFlags.length,
+    },
+  };
+};
+
+const communication = (labels: GradeLabels, rubric: Rubric): Raw => {
+  const value = blend(labels.communication.map((c) => ({ value: c.rating / 2, weight: rubric.communication.itemWeights[c.item] })));
+  return { value, parts: { checklist: value ?? 0 } };
+};
+
+const empathy = (session: Session, labels: GradeLabels, signals: Signals, rubric: Rubric): Raw => {
+  const { cueScore, negativeTones, trendSwing, weights, dismissedCueCap } = rubric.empathy;
+  const negativeAt = new Set(labels.tones.filter((t) => negativeTones.includes(t.tone)).map((t) => t.at));
+
+  // A cue answered with a dismissive, rushed or falsely reassuring line is dismissed, whatever response the model gave it.
+  const responses = session.caseSnapshot.emotionalCues.map((cue) => {
+    const label = labels.cues.find((l) => l.cueId === cue.id);
+    if (!label) {
+      return { response: 'none' as const, dismissed: false };
+    }
+    const dismissed = label.at !== null && negativeAt.has(label.at);
+    return { response: dismissed ? ('none' as const) : label.response, dismissed };
+  });
+  const dismissedCues = responses.filter((r) => r.dismissed).length;
+  const cueValue = mean(responses.map((r) => cueScore[r.response]));
+
+  const d = signals.emotionDelta;
+  const trendValue = d ? clamp01(0.5 + (d.trust + d.understanding - d.anxiety - d.frustration) / (2 * trendSwing)) : null;
+
+  // Only turns that carry emotion count. Neutral questions must not dilute a dismissive line.
+  const empathic = labels.tones.filter((t) => t.tone === 'empathic').length;
+  const negative = labels.tones.filter((t) => negativeTones.includes(t.tone)).length;
+  const toneValue = empathic + negative === 0 ? null : empathic / (empathic + negative);
+
+  const blended = blend([
+    { value: cueValue, weight: weights.cues },
+    { value: trendValue, weight: weights.trend },
+    { value: toneValue, weight: weights.tone },
+  ]);
+  const capped = blended !== null && dismissedCues > 0 && dismissedCueCap !== null ? Math.min(blended, dismissedCueCap / 10) : blended;
+
+  return {
+    value: capped,
+    parts: { cues: cueValue ?? 0, trend: trendValue ?? 0, tone: toneValue ?? 0, dismissedCues, capped: capped === blended ? 0 : 1 },
+  };
+};
+
+const reasoning = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
+  const { weights, diagnosisScore } = rubric.reasoning;
+  const expected = expectedResult(session);
+  const { report } = session;
+
+  if (!report) {
+    return { value: 0, parts: { diagnosis: 0, differentials: 0, nextSteps: 0 } };
+  }
+
+  // Literal matches are found in code, so they never depend on the model run. The model only adds paraphrases.
+  const covered = (modelMatched: string[], studentWrote: string[], wanted: string[]) =>
+    wanted.length === 0 ? null : wanted.filter((w) => modelMatched.includes(w) || studentWrote.some((s) => sameItem(s, w))).length / wanted.length;
+
+  const diagnosis = sameItem(report.workingDiagnosis, expected.diagnosis) ? diagnosisScore.match : diagnosisScore[labels.report.diagnosis];
+  const differentials = covered(labels.report.differentials, report.differentials, expected.differentials);
+  const nextSteps = covered(labels.report.nextSteps, report.nextSteps, expected.nextSteps);
+
+  return {
+    value: blend([
+      { value: diagnosis, weight: weights.diagnosis },
+      { value: differentials, weight: weights.differentials },
+      { value: nextSteps, weight: weights.nextSteps },
+    ]),
+    parts: { diagnosis, differentials: differentials ?? 0, nextSteps: nextSteps ?? 0 },
+  };
+};
+
+/** Turns the labels of the language model and the numeric signals into scores. No model call, no randomness. */
+export const scoreSession = (input: { session: Session; labels: GradeLabels; signals: Signals; rubric: Rubric }): ScoreResult => {
+  const { session, labels, signals, rubric } = input;
+  const raw = {
+    history: history(session, labels, rubric),
+    communication: communication(labels, rubric),
+    empathy: empathy(session, labels, signals, rubric),
+    reasoning: reasoning(session, labels, rubric),
+  };
+
+  const globalValue = blend(
+    (Object.keys(rubric.global.weights) as (keyof typeof rubric.global.weights)[]).map((key) => ({
+      value: raw[key].value,
+      weight: rubric.global.weights[key],
+    })),
+  );
+
+  return {
+    rubric: { id: rubric.id, version: rubric.version },
+    domains: [
+      ...(['history', 'communication', 'empathy', 'reasoning'] as const).map((domain) => ({
+        domain,
+        score: toScore(raw[domain].value),
+        parts: raw[domain].parts,
+      })),
+      { domain: 'global', score: toScore(globalValue), parts: {} },
+    ],
+  };
+};

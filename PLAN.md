@@ -67,11 +67,11 @@ The contracts live in `packages/aguacate-shared/src/`. They are the only shared 
 
 | File | Content | Producer | Consumers |
 |---|---|---|---|
-| `case.ts` | `Case`, `Fact`, `Misreport`, `EmotionalCue` | WS3 (data) | WS3, WS4 |
-| `mask.ts` | `Mask`, `activeMisreportCount` | WS3 (data) | WS3 |
-| `emotion.ts` | `EmotionalState`, `Mood`, `SetStateArgs` (the `set_state` tool) | WS2 | WS1, WS3, WS4 |
-| `session.ts` | `SessionPhase`, `TranscriptEntry`, `StateLogEntry`, `LatencySample`, `StudentReport`, `SessionRecord`, `levelForScore` | WS2 | WS4 |
-| `grade.ts` | `GradeReport` (admin), `StudentFeedback` (bands only), `bandForScore` | WS4 | WS4 |
+| `db/schema.ts` | Drizzle tables for all content and runtime data | integrator | WS3, WS4, WS0 |
+| `db/zod.ts` | select and insert Zod schemas from the tables (drizzle-zod) | integrator | all |
+| `json.ts` | Zod for JSON columns: `EmotionalState`, `Demographics`, `TranscriptEntry`, `StateLogEntry`, `SetStateArgs`, `StudentReport`, grade payload | integrator | all |
+| `enums.ts`, `rules.ts` | value lists; `levelFor`, `bandForScore`, `activeVagueAnswerCount` | integrator | all |
+| `session.ts` | `SessionPhase`, `TranscriptEntry`, `StateLogEntry`, `StudentReport`, `SessionRecord`, `levelForScore` | WS2 | WS4 |
 | `api.ts` | HTTP routes and their request and response types | WS3, WS4 | WS2, WS4 |
 
 ### Interfaces inside the web app
@@ -145,8 +145,8 @@ T+0 is the moment the plan is merged. Each milestone ends with an integration ch
 | WS0 | UI prototypes chosen. The select, briefing, session and report screens exist with mock data. The creator lists and edits cases. |
 | WS1 | The Mixamo mannequin walks in from the right, sits down and idles. The RoboEyes port shows all moods on the visor. Mouse pan works. |
 | WS2 | The browser talks to a fixed patient over WebRTC with an ephemeral key. The transcript and the `set_state` calls are logged. **The latency check in `TODO.md` is done, with numbers.** |
-| WS3 | Zod validation of all files in `data/` at server start. One urology case and two masks exist. The prompt builder turns a case and a mask into instructions, including voice style instructions for emotion in the voice. The picker selects a valid pair per block and level. |
-| WS4 | SQLite (WAL) stores sessions. The grader turns the fixture session into a `GradeReport` with Structured Outputs. The feedback screen shows the radar chart and the emotion timeline from fixtures. |
+| WS3 | Seed script: `data/seed/*.json` validated with the insert schemas and upserted into the database. One urology case and two masks exist. The prompt builder turns a case and a mask into instructions, including voice style instructions for emotion in the voice. The picker selects a valid pair per block and level. |
+| WS4 | Queries in `db/` for students, sessions and grade reports on top of the Drizzle schema. The grader turns the fixture session into a `GradeReport` with Structured Outputs. The feedback screen shows the radar chart and the emotion timeline from fixtures. |
 
 ### M2: vertical slice (T+6 to T+12)
 
@@ -160,7 +160,7 @@ One full session runs end to end on `main`: briefing, walk-in, voice with a real
 | WS1 | Walkout animation, speaking pulse on the visor, lighting and contact shadows, performance check. |
 | WS2 | Latency improvements, interruptions (the patient stops talking when the student talks), silence timeout with the opening line, timer modes (soft for practice, hard for test), text input as a fallback for a loud room. |
 | WS3 | All cases from the Turnusärzte script, all five masks, role rules, abuse walkout, the hint content. **Patient evaluation harness:** a script runs scripted student conversations in text mode against each case and mask pair, and checks disclosure tiers, consistency, lay language and role rules. It prints a pass rate per check. This answers the Avelios "Evaluation" criterion. |
-| WS4 | History, admin view, consistency flags in the feedback, grading progress state. |
+| WS4 | History, admin view, patient consistency flags, grading progress state. |
 
 ### M4: deploy and demo (T+24 to T+32)
 

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-28T12:50:03.449Z",
+        "reason": "Owner picked the glassmorphism demo as winner (inspiration-book demo.json winner, brief.md: Inter for all text); this PR ports that design"
+      }
+    ]
+  }
+}

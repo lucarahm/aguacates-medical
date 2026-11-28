@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
 
-export type Route = { name: 'session' } | { name: 'feedback'; sessionId: string } | { name: 'history' } | { name: 'admin' } | { name: 'creator' };
+export type Route =
+  | { name: 'session' }
+  | { name: 'feedback'; sessionId: string }
+  | { name: 'history' }
+  | { name: 'admin' }
+  | { name: 'creator' }
+  | { name: 'voice-lab' };
 
 const parse = (hash: string): Route => {
   const [, first, second] = hash.replace(/^#/, '').split('/');
   if (first === 'feedback' && second) {
     return { name: 'feedback', sessionId: second };
   }
-  if (first === 'history' || first === 'admin' || first === 'creator') {
+  if (first === 'history' || first === 'admin' || first === 'creator' || first === 'voice-lab') {
     return { name: first };
   }
   return { name: 'session' };

@@ -56,7 +56,10 @@ const useFitWidth = (ref: React.RefObject<HTMLDivElement | null>) => {
 const Flow = ({ board, draft, savedCode, actions, onChange }: BoardProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Dragging>(null);
-  const { nodes, edges, height } = useMemo(() => buildGraph(board, draft, savedCode, dragging), [board, draft, savedCode, dragging]);
+  const { nodes, edges, height } = useMemo(
+    () => buildGraph(board, draft, savedCode, dragging, actions.filters),
+    [board, draft, savedCode, dragging, actions.filters],
+  );
   const zoom = useFitWidth(ref);
 
   const isValidConnection = useCallback(

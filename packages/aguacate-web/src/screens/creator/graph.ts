@@ -5,7 +5,7 @@ import { isEligible, type CreatorBoard, type CreatorCase, type Demographic, type
 export const COLUMN_WIDTH = 300;
 const COLUMN_GAP = 180;
 const CARD_GAP = 12;
-const HEADER_HEIGHT = 56;
+const HEADER_HEIGHT = 98;
 const PERSON_HEIGHT = 64;
 const CASE_HEIGHT = 84;
 const ROW_HEIGHT = 34;
@@ -27,7 +27,7 @@ export interface CaseRow {
 export type DemographicNode = Node<{ demographic: Demographic; dim: boolean; active: boolean }, 'demographic'>;
 export type CaseNode = Node<{ item: CreatorCase; rows: CaseRow[]; dim: boolean; active: boolean }, 'case'>;
 export type MaskNode = Node<{ mask: Mask; active: boolean }, 'mask'>;
-export type HeaderNode = Node<{ column: Column; count: number }, 'header'>;
+export type HeaderNode = Node<{ column: Column; shown: number; total: number }, 'header'>;
 export type AddNode = Node<{ column: Column }, 'add'>;
 export type BoardNode = DemographicNode | CaseNode | MaskNode | HeaderNode | AddNode;
 
@@ -63,16 +63,40 @@ export const canLink = (board: CreatorBoard, demographicId: string, caseId: stri
   return !!person && !!item && isEligible(item.eligibility, person);
 };
 
+export type Filters = Record<Column, string>;
+export const EMPTY_FILTERS: Filters = { demographics: '', cases: '', masks: '' };
+
+const SEX_WORDS = { female: 'female f woman', male: 'male m man' } as const;
+
+/** Text each column searches. The item in the editor always stays visible. */
+const haystack = {
+  demographics: (d: Demographic) => `${d.name} ${d.age} ${SEX_WORDS[d.sex]} ${d.job} ${d.country}`,
+  cases: (c: CreatorCase) => `${c.title} ${c.diagnosisName} ${c.block} ${c.eligibility.sexes.join(' ')}`,
+  masks: (m: Mask) => `${m.name} ${m.tone} ${m.pace} ${m.verbosity} ${m.quirks.join(' ')}`,
+};
+
+/** Every query word must start a word of the text, so "male" does not match "female". */
+const matches = (text: string, query: string) => {
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((q) => words.some((w) => w.startsWith(q)));
+};
+
 const stack = <T>(
   column: Column,
-  items: T[],
+  all: T[],
+  keep: (item: T) => boolean,
   height: (item: T) => number,
   make: (item: T, y: number) => BoardNode,
 ): { nodes: BoardNode[]; bottom: number } => {
+  const items = all.filter(keep);
   let y = HEADER_HEIGHT + CARD_GAP;
   const x = columnX(column);
   const nodes: BoardNode[] = [
-    { id: `h:${column}`, type: 'header', position: { x, y: 0 }, data: { column, count: items.length }, connectable: false },
+    { id: `h:${column}`, type: 'header', position: { x, y: 0 }, data: { column, shown: items.length, total: all.length }, connectable: false },
   ];
   for (const item of items) {
     nodes.push(make(item, y));
@@ -83,7 +107,7 @@ const stack = <T>(
 };
 
 /** The board for one combination. `savedCode` labels the line while the edited patient is unchanged. */
-export const buildGraph = (board: CreatorBoard, draft: Draft, savedCode: string | null, dragging: Dragging) => {
+export const buildGraph = (board: CreatorBoard, draft: Draft, savedCode: string | null, dragging: Dragging, filters: Filters) => {
   const person = board.demographics.find((d) => d.id === draft.demographicId);
   const rowsOf = (caseId: string): CaseRow[] => (person && draft.caseId === caseId ? [{ demographic: person, linked: draft.maskId !== null }] : []);
   const dimCase = (caseId: string) => dragging?.from === 'demographic' && !canLink(board, dragging.id, caseId);
@@ -93,6 +117,7 @@ export const buildGraph = (board: CreatorBoard, draft: Draft, savedCode: string 
     stack(
       'demographics',
       board.demographics,
+      (d) => d.id === draft.demographicId || matches(haystack.demographics(d), filters.demographics),
       () => PERSON_HEIGHT,
       (demographic, y) => ({
         id: nodeId.demographic(demographic.id),
@@ -104,6 +129,7 @@ export const buildGraph = (board: CreatorBoard, draft: Draft, savedCode: string 
     stack(
       'cases',
       board.cases,
+      (c) => c.id === draft.caseId || matches(haystack.cases(c), filters.cases),
       (item) => CASE_HEIGHT + rowsOf(item.id).length * ROW_HEIGHT,
       (item, y) => ({
         id: nodeId.case(item.id),
@@ -115,6 +141,7 @@ export const buildGraph = (board: CreatorBoard, draft: Draft, savedCode: string 
     stack(
       'masks',
       board.masks,
+      (m) => m.id === draft.maskId || matches(haystack.masks(m), filters.masks),
       () => MASK_HEIGHT,
       (mask, y) => ({
         id: nodeId.mask(mask.id),

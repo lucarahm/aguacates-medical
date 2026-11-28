@@ -110,7 +110,7 @@ export const seedDatabase = (db: Db, dir = DEFAULT_SEED_DIR): SeedSummary => {
     for (const person of demographicRows) {
       tx.insert(demographics).values(person).onConflictDoUpdate({ target: demographics.id, set: person }).run();
     }
-    // A removed seed patient comes back on the next start. A creator who drew the same combination again keeps their row.
+    // Seed patients are inserted once: a creator's edits survive a restart. A removed seed patient comes back unless its combination exists again.
     for (const patient of patientRows) {
       const same = tx
         .select({ id: patients.id })
@@ -121,7 +121,7 @@ export const seedDatabase = (db: Db, dir = DEFAULT_SEED_DIR): SeedSummary => {
         continue;
       }
       const row = { ...patient, code: freeCode(tx, patient.demographicId, patient.caseId, patient.maskId), createdAt: SEEDED_AT };
-      tx.insert(patients).values(row).onConflictDoUpdate({ target: patients.id, set: row }).run();
+      tx.insert(patients).values(row).onConflictDoNothing({ target: patients.id }).run();
     }
   });
 

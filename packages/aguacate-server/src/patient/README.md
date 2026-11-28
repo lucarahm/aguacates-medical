@@ -8,7 +8,7 @@
 |---|---|
 | `loader.ts` | reads diagnoses, cases, masks, demographics and patients; merges the demographic into the case snapshot |
 | `code.ts` | the 8-digit patient code: a hash of the combination, salted again on a collision |
-| `seed.ts` | runs at server start: validates `data/seed` (or `env.SEED_DIR`) with the insert schemas and upserts by id. Seed patients whose combination a creator already stored are skipped, so a removed seed patient comes back on the next start unless it was drawn again. A broken file or a patient outside the case eligibility stops the server with a `SeedError` |
+| `seed.ts` | runs at server start: validates `data/seed` (or `env.SEED_DIR`) with the insert schemas and upserts by id. Seed patients are only inserted, never updated, so creator edits survive a restart; a removed seed patient comes back unless a creator stored its combination again. A broken file or a patient outside the case eligibility stops the server with a `SeedError` |
 | `picker.ts` | a random row of `patients` for the block, or the patient with the requested code |
 | `prompt.ts` | builds the instructions from a case snapshot (with its demographic) and a mask |
 | `patient.test.ts` | seed, prompt, `POST /api/sessions` and `POST /api/students/identify` tests |

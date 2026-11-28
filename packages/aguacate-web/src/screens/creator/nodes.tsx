@@ -13,6 +13,7 @@ import {
   type CaseNode,
   type Column,
   type DemographicNode,
+  type Filters,
   type HeaderNode,
   type LinkEdge,
   type MaskNode,
@@ -25,6 +26,8 @@ export interface BoardActions {
   unlinkDemographic: () => void;
   /** Takes the personality off the combination in the editor. */
   unlinkMask: () => void;
+  filters: Filters;
+  setFilter: (column: Column, query: string) => void;
 }
 
 export const BoardActionsContext = createContext<BoardActions | null>(null);
@@ -37,10 +40,10 @@ const useActions = () => {
   return actions;
 };
 
-const COLUMN: Record<Column, { title: string; hint: string; add: string; icon: IconName }> = {
-  demographics: { title: 'Demographics', hint: 'Who the patient is', add: 'New demographic', icon: 'person' },
-  cases: { title: 'Cases', hint: 'What the patient has', add: 'New case', icon: 'clipboard' },
-  masks: { title: 'Personalities', hint: 'How the patient behaves', add: 'New personality', icon: 'chat' },
+const COLUMN: Record<Column, { title: string; hint: string; add: string; icon: IconName; search: string }> = {
+  demographics: { title: 'Demographics', hint: 'Who the patient is', add: 'New demographic', icon: 'person', search: 'Name, age, sex, job, country' },
+  cases: { title: 'Cases', hint: 'What the patient has', add: 'New case', icon: 'clipboard', search: 'Title, diagnosis, block' },
+  masks: { title: 'Personalities', hint: 'How the patient behaves', add: 'New personality', icon: 'chat', search: 'Name, tone, pace' },
 };
 
 const SEX_SHORT = { female: 'F', male: 'M' } as const;
@@ -59,17 +62,30 @@ export const eligibilityLabel = ({ sexes, minAge, maxAge }: Eligibility): string
 };
 
 export const HeaderCard = ({ data }: NodeProps<HeaderNode>) => {
+  const { filters, setFilter } = useActions();
   const column = COLUMN[data.column];
   return (
     <div className='cnode-head'>
-      <span className='cnode-head__icon'>
-        <Icon name={column.icon} size='sm' />
-      </span>
-      <span>
-        <strong>{column.title}</strong>
-        <small>{column.hint}</small>
-      </span>
-      <span className='cnode-head__count'>{data.count}</span>
+      <div className='cnode-head__row'>
+        <span className='cnode-head__icon'>
+          <Icon name={column.icon} size='sm' />
+        </span>
+        <span>
+          <strong>{column.title}</strong>
+          <small>{column.hint}</small>
+        </span>
+        <span className='cnode-head__count'>{data.shown === data.total ? data.total : `${data.shown} of ${data.total}`}</span>
+      </div>
+      <label className='cnode-head__search nodrag nopan nowheel'>
+        <span className='sr-only'>Search {column.title.toLowerCase()}</span>
+        <input
+          className='input'
+          type='search'
+          placeholder={column.search}
+          value={filters[data.column]}
+          onChange={(e) => setFilter(data.column, e.target.value)}
+        />
+      </label>
     </div>
   );
 };

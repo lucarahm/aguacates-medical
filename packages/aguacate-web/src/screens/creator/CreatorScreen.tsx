@@ -17,7 +17,7 @@ import { creatorApi, useBoard } from './api';
 import { Board } from './Board';
 import { CaseForm } from './CaseForm';
 import { DemographicForm } from './DemographicForm';
-import { EMPTY_DRAFT, type Column, type Draft } from './graph';
+import { EMPTY_DRAFT, EMPTY_FILTERS, type Column, type Draft, type Filters } from './graph';
 import { MaskForm } from './MaskForm';
 import { PatientTable } from './PatientTable';
 
@@ -42,16 +42,19 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
   const toast = useToast();
   const api = useMemo(() => creatorApi(student.id), [student.id]);
   const { board, error, reload } = useBoard(api);
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  /** Null hides the editor. It opens for New patient or for Edit on a row. */
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [open, setOpen] = useState<Column | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [saving, setSaving] = useState(false);
   const editor = useRef<HTMLElement>(null);
 
   const fail = useCallback((err: unknown) => toast(messageOf(err)), [toast]);
-  const editing = board?.patients.find((p) => p.id === draft.patientId) ?? null;
-  const unchanged = !!editing && editing.demographicId === draft.demographicId && editing.caseId === draft.caseId && editing.maskId === draft.maskId;
-  const complete = !!draft.demographicId && !!draft.caseId && !!draft.maskId;
+  const editing = (draft && board?.patients.find((p) => p.id === draft.patientId)) ?? null;
+  const unchanged =
+    !!draft && !!editing && editing.demographicId === draft.demographicId && editing.caseId === draft.caseId && editing.maskId === draft.maskId;
+  const complete = !!draft?.demographicId && !!draft.caseId && !!draft.maskId;
 
   const share = useCallback(
     (code: string) => {
@@ -64,18 +67,21 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
     [toast],
   );
 
+  // The editor mounts on open, so scroll after it rendered.
+  const reveal = () => requestAnimationFrame(() => editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
   const edit = (patient: Patient) => {
     setDraft({ patientId: patient.id, demographicId: patient.demographicId, caseId: patient.caseId, maskId: patient.maskId });
-    editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    reveal();
   };
 
   const startNew = () => {
     setDraft(EMPTY_DRAFT);
-    editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    reveal();
   };
 
   const save = async () => {
-    if (!complete || !draft.demographicId || !draft.caseId || !draft.maskId) {
+    if (!complete || !draft?.demographicId || !draft.caseId || !draft.maskId) {
       return;
     }
     const body = { demographicId: draft.demographicId, caseId: draft.caseId, maskId: draft.maskId };
@@ -83,8 +89,8 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
     try {
       const saved = draft.patientId ? await api.updatePatient(draft.patientId, body) : await api.addPatient(body);
       await reload();
-      setDraft(EMPTY_DRAFT);
-      toast(draft.patientId ? `Patient saved. Its code is now ${saved.code}.` : `Patient ${saved.code} is in the pool.`);
+      setDraft(null);
+      toast(draft.patientId ? `Patient ${saved.code} saved. Its code and links stay the same.` : `Patient ${saved.code} is in the pool.`);
     } catch (err) {
       fail(err);
     }
@@ -98,9 +104,7 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
       label: 'Remove',
       run: async () => {
         await api.removePatient(patient.id);
-        if (draft.patientId === patient.id) {
-          setDraft(EMPTY_DRAFT);
-        }
+        setDraft((d) => (d?.patientId === patient.id ? null : d));
         await reload();
       },
     });
@@ -108,17 +112,19 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
   const actions = useMemo<BoardActions>(
     () => ({
       add: setOpen,
-      unlinkDemographic: () => setDraft((d) => ({ ...d, demographicId: null, caseId: null, maskId: null })),
-      unlinkMask: () => setDraft((d) => ({ ...d, maskId: null })),
+      unlinkDemographic: () => setDraft((d) => d && { ...d, demographicId: null, caseId: null, maskId: null }),
+      unlinkMask: () => setDraft((d) => d && { ...d, maskId: null }),
+      filters,
+      setFilter: (column, query) => setFilters((f) => ({ ...f, [column]: query })),
     }),
-    [],
+    [filters],
   );
 
   const close = useCallback(() => setOpen(null), []);
   const nameOf = {
-    demographic: board?.demographics.find((d) => d.id === draft.demographicId)?.name,
-    case: board?.cases.find((c) => c.id === draft.caseId)?.title,
-    mask: board?.masks.find((m) => m.id === draft.maskId)?.name,
+    demographic: board?.demographics.find((d) => d.id === draft?.demographicId)?.name,
+    case: board?.cases.find((c) => c.id === draft?.caseId)?.title,
+    mask: board?.masks.find((m) => m.id === draft?.maskId)?.name,
   };
 
   return (
@@ -152,49 +158,54 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
         {!board && !error && <p className='creator__loading'>Loading…</p>}
         {board && (
           <>
-            <PatientTable board={board} editingId={draft.patientId} onEdit={edit} onShare={share} onRemove={remove} onNew={startNew} />
+            <PatientTable board={board} editingId={draft?.patientId ?? null} onEdit={edit} onShare={share} onRemove={remove} onNew={startNew} />
 
-            <section ref={editor} className='editor glass glass--frost' aria-labelledby='editor-title'>
-              <div className='editor__bar'>
-                <div>
-                  <h2 className='editor__title' id='editor-title'>
-                    {editing ? `Edit patient ${editing.code}` : 'New patient'}
-                  </h2>
-                  <p className='editor__steps'>
-                    <span className={nameOf.demographic ? 'is-set' : ''}>{nameOf.demographic ?? 'Demographic'}</span>
-                    <Icon name='chevRight' size='xs' />
-                    <span className={nameOf.case ? 'is-set' : ''}>{nameOf.case ?? 'Case'}</span>
-                    <Icon name='chevRight' size='xs' />
-                    <span className={nameOf.mask ? 'is-set' : ''}>{nameOf.mask ?? 'Personality'}</span>
-                  </p>
-                </div>
-                <div className='editor__actions'>
-                  {editing && (
-                    <button className='btn' type='button' onClick={() => share(editing.code)} disabled={!unchanged}>
-                      Copy link
+            {draft && (
+              <section ref={editor} className='editor glass glass--frost' aria-labelledby='editor-title'>
+                <div className='editor__bar'>
+                  <div>
+                    <h2 className='editor__title' id='editor-title'>
+                      {editing ? `Edit patient ${editing.code}` : 'New patient'}
+                    </h2>
+                    <p className='editor__steps'>
+                      <span className={nameOf.demographic ? 'is-set' : ''}>{nameOf.demographic ?? 'Demographic'}</span>
+                      <Icon name='chevRight' size='xs' />
+                      <span className={nameOf.case ? 'is-set' : ''}>{nameOf.case ?? 'Case'}</span>
+                      <Icon name='chevRight' size='xs' />
+                      <span className={nameOf.mask ? 'is-set' : ''}>{nameOf.mask ?? 'Personality'}</span>
+                    </p>
+                  </div>
+                  <div className='editor__actions'>
+                    {editing && (
+                      <button className='btn' type='button' onClick={() => share(editing.code)}>
+                        Copy link
+                      </button>
+                    )}
+                    <button
+                      className='btn'
+                      type='button'
+                      onClick={() =>
+                        setDraft(
+                          editing ? { ...draft, demographicId: editing.demographicId, caseId: editing.caseId, maskId: editing.maskId } : EMPTY_DRAFT,
+                        )
+                      }>
+                      {editing ? 'Undo changes' : 'Clear'}
                     </button>
-                  )}
-                  <button
-                    className='btn'
-                    type='button'
-                    onClick={() =>
-                      setDraft(
-                        editing ? { ...draft, demographicId: editing.demographicId, caseId: editing.caseId, maskId: editing.maskId } : EMPTY_DRAFT,
-                      )
-                    }>
-                    {editing ? 'Undo changes' : 'Clear'}
-                  </button>
-                  <button className='btn btn--primary' type='button' disabled={!complete || unchanged || saving} onClick={() => void save()}>
-                    {saving ? 'Saving…' : editing ? 'Save changes' : 'Save patient'}
-                  </button>
+                    <button className='btn btn--primary' type='button' disabled={!complete || unchanged || saving} onClick={() => void save()}>
+                      {saving ? 'Saving…' : editing ? 'Save changes' : 'Save patient'}
+                    </button>
+                    <button className='creator-modal__close' type='button' aria-label='Close the editor' onClick={() => setDraft(null)}>
+                      <Icon name='close' size='sm' />
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <p className='editor__hint'>
-                Drag from a demographic to a case. Cases the demographic cannot have fade out. Then drag from the new row on the case to a
-                personality.
-              </p>
-              <Board board={board} draft={draft} savedCode={unchanged ? (editing?.code ?? null) : null} actions={actions} onChange={setDraft} />
-            </section>
+                <p className='editor__hint'>
+                  Drag from a demographic to a case. Cases the demographic cannot have fade out. Then drag from the new row on the case to a
+                  personality.
+                </p>
+                <Board board={board} draft={draft} savedCode={editing?.code ?? null} actions={actions} onChange={setDraft} />
+              </section>
+            )}
           </>
         )}
       </main>

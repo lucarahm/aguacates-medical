@@ -180,10 +180,9 @@ export const createCreatorRoutes = (resolve: () => Db, drafter: () => Drafter | 
       if (other) {
         return c.json({ error: `this combination already exists as patient ${other.code}` }, 409);
       }
-      const unchanged = current.demographicId === demographicId && current.caseId === caseId && current.maskId === maskId;
-      const code = unchanged ? current.code : freeCode(db, demographicId, caseId, maskId);
-      db.update(patients).set({ demographicId, caseId, maskId, code }).where(eq(patients.id, id)).run();
-      return c.json(PatientSchema.parse({ ...current, demographicId, caseId, maskId, code }), 200);
+      // The code belongs to the patient, not to the combination: shared links keep working after an edit.
+      db.update(patients).set({ demographicId, caseId, maskId }).where(eq(patients.id, id)).run();
+      return c.json(PatientSchema.parse({ ...current, demographicId, caseId, maskId }), 200);
     })
     .delete('/creator/patients/:id', (c) => {
       resolve()

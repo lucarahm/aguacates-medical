@@ -50,18 +50,31 @@
 
 /* ---------- Nodes ---------- */
 
+/* React Flow turns pointer events off for nodes that are neither draggable nor selectable; the cards hold buttons and inputs. */
 .creator-board .react-flow__node {
   width: 300px;
   cursor: default;
+  pointer-events: all !important;
 }
 
 .cnode-head {
   display: grid;
+  gap: 8px;
+  height: 98px;
+  padding: 4px 4px 0;
+}
+
+.cnode-head__row {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 4px;
+}
+
+.cnode-head__search .input {
+  height: 34px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .cnode-head__icon {

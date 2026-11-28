@@ -231,8 +231,8 @@ describe('AI-assisted case', () => {
 });
 
 describe('editing a patient', () => {
-  test('a new combination gets a new code; a duplicate or an ineligible one is refused', async () => {
-    const { call, creator } = setup();
+  test('an edited patient keeps its code; a duplicate or an ineligible combination is refused', async () => {
+    const { db, call, creator } = setup();
     const b = await board(call, creator.id);
     const karlChest = b.patients.find((p) => b.demographics.find((d) => d.id === p.demographicId)?.name === 'Karl Huber')!;
     const otherMask = b.masks.find((m) => m.id !== karlChest.maskId)!;
@@ -244,7 +244,10 @@ describe('editing a patient', () => {
     expect(moved.status).toBe(200);
     const updated = PatientSchema.parse(await moved.json());
     expect(updated.id).toBe(karlChest.id);
-    expect(updated.code).not.toBe(karlChest.code);
+    expect(updated.code).toBe(karlChest.code);
+    expect(updated.maskId).toBe(otherMask.id);
+    seedDatabase(db);
+    expect((await board(call, creator.id)).patients.find((p) => p.id === karlChest.id)?.maskId).toBe(otherMask.id);
 
     const eva = b.patients.find((p) => b.demographics.find((d) => d.id === p.demographicId)?.name === 'Eva Lindner')!;
     const duplicate = await call(`/api/creator/patients/${eva.id}`, {

@@ -114,7 +114,7 @@ export type HistoryItem = z.infer<typeof HistoryItemSchema>;
  * POST   /api/creator/demographics      NewDemographic         -> Demographic
  * POST   /api/creator/masks             NewMask                -> Mask
  * POST   /api/creator/patients          NewPatient             -> Patient (422 when the demographic does not meet the case eligibility)
- * PATCH  /api/creator/patients/:id      NewPatient             -> Patient (a new combination gets a new code)
+ * PATCH  /api/creator/patients/:id      NewPatient             -> Patient (the code never changes)
  * DELETE /api/creator/patients/:id      -                      -> 204
  * POST   /api/students/guest            -                      -> Student (anonymous, for a shared patient link; no header)
  * POST   /api/creator/cases/draft       CaseDraftRequest       -> CaseDraftResponse

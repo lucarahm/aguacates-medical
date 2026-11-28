@@ -9,7 +9,7 @@ Set `ELEVENLABS_API_KEY` in the server environment or `packages/aguacate-server/
 | Variable | Default |
 |---|---|
 | `ELEVENLABS_REALTIME_MODEL` | `eleven_realtime_v1_max`; also accepts `eleven_realtime_v1_mini` |
-| `ELEVENLABS_VOICE_MARIN` | ElevenLabs voice ID for Talia |
-| `ELEVENLABS_VOICE_CEDAR` | ElevenLabs voice ID for Sawyer |
+| `ELEVENLABS_VOICE_MARIN` | `sarah`, a built-in Eleven Realtime voice |
+| `ELEVENLABS_VOICE_CEDAR` | `brian`, a built-in Eleven Realtime voice |
 
-The stored case voice choice maps to the configured ID. The mask still supplies delivery instructions and sample lines. Playback uses the provider's default voice speed.
+The stored case voice choice maps to the configured alias or a voice ID accessible to the ElevenLabs workspace. The mask still supplies delivery instructions and sample lines. Playback uses the provider's default voice speed.

@@ -217,3 +217,28 @@ describe('empathy reflects behaviour', () => {
     expect(empathy?.score).toBeGreaterThanOrEqual(7);
   });
 });
+
+describe('report matching does not depend on the model run', () => {
+  test('literal matches count even when the model missed them', () => {
+    const result = run((session, labels) => {
+      session.report = {
+        workingDiagnosis: 'unstable angina.',
+        differentials: ['Myocardial Infarction'],
+        nextSteps: ['12-lead ECG', 'troponin', 'Aspirin', 'Admit for monitoring'],
+      };
+      labels.report = { diagnosis: 'wrong', differentials: [], nextSteps: [], reasoning: 'a bad model run' };
+    });
+    const reasoning = result.domains.find((d) => d.domain === 'reasoning');
+    expect(reasoning?.parts.diagnosis).toBe(1);
+    expect(reasoning?.parts.nextSteps).toBe(1);
+    expect(reasoning?.parts.differentials).toBeCloseTo(1 / 3);
+  });
+
+  test('sameItem accepts case, punctuation and a contained term, but not a different word', async () => {
+    const { sameItem } = await import('./score');
+    expect(sameItem('ECG', '12-lead ECG')).toBe(true);
+    expect(sameItem('Troponin.', 'troponin')).toBe(true);
+    expect(sameItem('Stable angina', 'Unstable angina')).toBe(false);
+    expect(sameItem('MI', 'Myocardial infarction')).toBe(false);
+  });
+});

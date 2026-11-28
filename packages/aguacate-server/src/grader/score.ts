@@ -36,6 +36,23 @@ const blend = (parts: { value: number | null; weight: number }[]): number | null
 
 const mean = (values: number[]): number | null => (values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length);
 
+const normalizeItem = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/** True when the student wrote the expected item, ignoring case and punctuation, or one contains the other ("ECG" and "12-lead ECG"). */
+export const sameItem = (written: string, expected: string): boolean => {
+  const a = normalizeItem(written);
+  const b = normalizeItem(expected);
+  if (!a || !b) {
+    return false;
+  }
+  const shorter = a.length <= b.length ? a : b;
+  return a === b || (shorter.length >= 3 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)));
+};
+
 const toScore = (value: number | null): number | null => (value === null ? null : Math.min(10, Math.max(0, Math.round(value * 10))));
 
 const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
@@ -105,16 +122,19 @@ const empathy = (session: Session, labels: GradeLabels, signals: Signals, rubric
 const reasoning = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
   const { weights, diagnosisScore } = rubric.reasoning;
   const expected = expectedResult(session);
-  const covered = (matched: string[], wanted: string[]) =>
-    wanted.length === 0 ? null : wanted.filter((w) => matched.includes(w)).length / wanted.length;
+  const { report } = session;
 
-  if (!session.report) {
+  if (!report) {
     return { value: 0, parts: { diagnosis: 0, differentials: 0, nextSteps: 0 } };
   }
 
-  const diagnosis = diagnosisScore[labels.report.diagnosis];
-  const differentials = covered(labels.report.differentials, expected.differentials);
-  const nextSteps = covered(labels.report.nextSteps, expected.nextSteps);
+  // Literal matches are found in code, so they never depend on the model run. The model only adds paraphrases.
+  const covered = (modelMatched: string[], studentWrote: string[], wanted: string[]) =>
+    wanted.length === 0 ? null : wanted.filter((w) => modelMatched.includes(w) || studentWrote.some((s) => sameItem(s, w))).length / wanted.length;
+
+  const diagnosis = sameItem(report.workingDiagnosis, expected.diagnosis) ? diagnosisScore.match : diagnosisScore[labels.report.diagnosis];
+  const differentials = covered(labels.report.differentials, report.differentials, expected.differentials);
+  const nextSteps = covered(labels.report.nextSteps, report.nextSteps, expected.nextSteps);
 
   return {
     value: blend([

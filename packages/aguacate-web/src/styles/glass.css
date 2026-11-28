@@ -215,10 +215,17 @@
     pointer-events: none;
   }
 
-  .seg span {
-    display: grid;
-    place-items: center;
+  /* Only the option faces, never the sliding thumb: a fixed height here would cut the thumb short. */
+  .seg label > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     height: 30px;
+    padding: 0 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     border-radius: 7px;
     font-weight: 550;
     color: var(--ink-2);
@@ -226,6 +233,146 @@
     transition:
       background-color 150ms var(--ease),
       color 150ms var(--ease);
+  }
+
+  /* Rich variant: icon, title and a short description per option, left aligned. */
+  .seg.seg--rich > label > span {
+    justify-content: flex-start;
+    gap: 12px;
+    height: auto;
+    min-height: 64px;
+    padding: 10px 14px;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .seg__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--mint-100);
+    color: var(--slate-700);
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease);
+  }
+
+  .seg__icon .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .seg--rich input:checked + span .seg__icon {
+    background: var(--slate-700);
+    color: #fff;
+  }
+
+  .seg .seg__text {
+    display: grid;
+    gap: 2px;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .seg__text strong {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .seg__text small {
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 450;
+    line-height: 1.35;
+  }
+
+  /* Tiles: equal options with an icon above the label, same selected state as the rich segments. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: 6px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(57, 84, 103, 0.1);
+  }
+
+  .tile {
+    position: relative;
+  }
+
+  .tile input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tile__face {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    min-height: 84px;
+    padding: 12px 8px;
+    border-radius: 7px;
+    color: var(--ink-2);
+    font-weight: 550;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ease),
+      box-shadow 150ms var(--ease),
+      color 150ms var(--ease);
+  }
+
+  .tile:hover .tile__face {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  .tile input:checked + .tile__face {
+    color: var(--ink);
+    background: #fff;
+    box-shadow:
+      0 1px 3px rgba(29, 52, 64, 0.16),
+      0 4px 10px -6px rgba(29, 52, 64, 0.25);
+  }
+
+  .tile input:focus-visible + .tile__face {
+    outline: 2px solid var(--slate-700);
+    outline-offset: 1px;
+  }
+
+  .tile__icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--mint-100);
+    color: var(--slate-700);
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease);
+  }
+
+  .tile__icon .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tile input:checked + .tile__face .tile__icon {
+    background: var(--slate-700);
+    color: #fff;
+  }
+
+  .tile__label {
+    font-size: 13px;
+    line-height: 1.2;
   }
 
   .seg label:hover span {
@@ -551,8 +698,8 @@
       height: 42px;
     }
 
-    .seg span {
-      height: 38px;
+    .seg label > span {
+      height: 44px;
     }
 
     .menu__item {

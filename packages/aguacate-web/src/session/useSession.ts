@@ -148,6 +148,8 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const outputTextRef = useRef(new Map<string, string>());
   const inputTextRef = useRef(new Map<string, string>());
   const pendingResponseRef = useRef(false);
+  /** WebRTC only: the patient's audio is playing, from output_audio_buffer.started to stopped or cleared. */
+  const playingRef = useRef(false);
   const responseSpokeRef = useRef(false);
   const mountedRef = useRef(true);
   const connectAbortRef = useRef<AbortController | null>(null);
@@ -260,6 +262,21 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
             setSpeaking('patient');
           }
           break;
+        // Over WebRTC the audio arrives on the media track, so these mark when the patient is audible.
+        case 'output_audio_buffer.started':
+          playingRef.current = true;
+          responseSpokeRef.current = true;
+          if (mountedRef.current) {
+            setSpeaking('patient');
+          }
+          break;
+        case 'output_audio_buffer.stopped':
+        case 'output_audio_buffer.cleared':
+          playingRef.current = false;
+          if (mountedRef.current) {
+            setSpeaking((current) => (current === 'patient' ? null : current));
+          }
+          break;
         case 'conversation.item.input_audio_transcription.delta': {
           if (!event.item_id || !event.delta) {
             break;
@@ -288,6 +305,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           if (!event.item_id || !event.delta) {
             break;
           }
+          responseSpokeRef.current = true;
           const previous = outputTextRef.current.get(event.item_id) ?? '';
           outputTextRef.current.set(event.item_id, previous + event.delta);
           if (mountedRef.current) {
@@ -342,8 +360,9 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
         }
         case 'response.done':
           responseAwaitingAudioRef.current = false;
-          if (mountedRef.current) {
-            setSpeaking(null);
+          // The response can finish generating while its audio still plays; output_audio_buffer.stopped ends that.
+          if (mountedRef.current && !playingRef.current) {
+            setSpeaking((current) => (current === 'patient' ? null : current));
           }
           // Ask for a follow-up only if the turn was a bare set_state call. If the patient already spoke,
           // a second response makes the model fill the silence with meta talk ("Let me share this...").
@@ -400,6 +419,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       limitSecRef.current = start.timeLimitSec;
       activeMsRef.current = 0;
       pausedRef.current = false;
+      playingRef.current = false;
       studentHasSpokenRef.current = false;
       studentSpeechStoppedAtRef.current = null;
       responseAwaitingAudioRef.current = false;
@@ -655,6 +675,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       });
       closeConnection();
       pausedRef.current = false;
+      playingRef.current = false;
       setPaused(false);
       setPartial(null);
       setSpeaking(null);

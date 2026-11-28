@@ -70,3 +70,17 @@ describe('vague answers', () => {
     expect(system).toContain('A vague or imprecise answer is not a contradiction');
   });
 });
+
+describe('writing prompt and patient errors', () => {
+  test('a fact the patient wrongly denied is not presented as a miss to the writing stage', async () => {
+    const { buildWritingPrompt } = await import('./prompts/writing');
+    const { scoreSession } = await import('./score');
+    const { computeSignals } = await import('./signals');
+    const labels = fixtureLabels();
+    labels.consistency = [{ at: 226000, quote: 'Sometimes into my left arm.', factId: '00000000-0000-4000-8000-000000000105', affectsStudent: true }];
+    const score = scoreSession({ session, labels, signals: computeSignals(session), rubric: defaultRubric() });
+    const { user } = buildWritingPrompt({ score, labels, factTopics: { '00000000-0000-4000-8000-000000000105': 'Smoking' } });
+    expect(user).toContain('Smoking | the student asked, but the patient wrongly denied it');
+    expect(user).not.toContain('Smoking | not asked');
+  });
+});

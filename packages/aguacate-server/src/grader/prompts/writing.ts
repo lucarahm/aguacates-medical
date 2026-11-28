@@ -31,8 +31,15 @@ export const buildWritingPrompt = (input: {
   const bands = score.domains.map((d) => `- ${d.domain}: ${d.score === null ? 'not assessable' : bandForScore(d.score)}`).join('\n');
   const line = (at: number | null, quote: string | null) => (quote && at !== null ? ` | ${mmss(at)} | at=${at} | "${quote}"` : '');
 
+  const contradicted = new Set(labels.consistency.filter((c) => c.affectsStudent).map((c) => c.factId));
+  const status = (factId: string, elicited: boolean) => {
+    if (contradicted.has(factId)) {
+      return 'the student asked, but the patient wrongly denied it: not the student’s fault, never advise asking about it';
+    }
+    return elicited ? 'asked' : 'not asked';
+  };
   const facts = labels.facts
-    .map((f) => `- ${factTopics[f.factId] ?? 'a fact'} | ${f.elicited ? 'asked' : 'not asked'}${line(f.at, f.quote)} | ${f.reasoning}`)
+    .map((f) => `- ${factTopics[f.factId] ?? 'a fact'} | ${status(f.factId, f.elicited)}${line(f.at, f.quote)} | ${f.reasoning}`)
     .join('\n');
   const cues = labels.cues.map((c) => `- response ${c.response}${line(c.at, c.quote)} | ${c.reasoning}`).join('\n');
   const tones = labels.tones

@@ -42,7 +42,7 @@ export const VoiceLabScreen = () => {
   const [error, setError] = useState<string | null>(null);
   const [caseId, setCaseId] = useState('');
   const [maskId, setMaskId] = useState('');
-  const [voice, setVoice] = useState('cedar');
+  const [voice, setVoice] = useState('markus');
   const [model, setModel] = useState('');
   const [roomSound, setRoomSound] = useState(readRoomSoundPreference);
   const [line, setLine] = useState(DOCTOR_LINES[0]!);
@@ -59,7 +59,7 @@ export const VoiceLabScreen = () => {
         if (first) {
           setCaseId(first.id);
           setMaskId(first.maskIds[0] ?? '');
-          setVoice(first.voice ?? 'cedar');
+          setVoice(first.voice ?? 'markus');
         }
       })
       .catch(() => setError('The voice lab needs the dev server (bun run dev).'));

@@ -401,6 +401,7 @@ These objects are computed and never stored:
 |---|---|---|
 | `StudentFeedback` | `GradeReport` + `Session` | each `score` becomes a `band` with `bandForScore`; numbers are removed; only patient slips with `affectsStudent`; adds `hints`, `teacherFeedback`, `strengths`, `improvements`, `profile`, `reportMatch`, `tones` and `context` (station, session settings, patient, facts, state log, transcript, report, expected result from the snapshot) |
 | `HistoryItem` | `Session` + `GradeReport` | one line per session with the overall band |
+| `ScoreboardRow` | `Session` + `GradeReport` + `Student` | graded sessions that pass `countsForScoreboard` and ended in the period (7 days, 30 days or all); mean domain score per student, overall weighted with `OVERALL_WEIGHTS`; name shortened to first name and last initial; no student id |
 | `SetStateArgs` | `EmotionalState` + `Mood` | the arguments of the `set_state` tool |
 | difficulty level | `Case.difficulty`, `Mask.difficulty` | `2 × case + mask`: 3 to 4 easy, 5 to 6 medium, 7 to 9 hard |
 | active vague answers | `Fact.vagueAnswer`, `Mask.difficulty` | none, one or all, by mask difficulty |

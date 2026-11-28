@@ -40,7 +40,7 @@ docker compose up -d --build
 docker compose logs -f caddy   # wait for "certificate obtained successfully"
 ```
 
-6. Open `https://<domain>`. `https://<domain>/api/health` returns `{"ok":true}`.
+6. Open `https://<domain>`. `https://<domain>/api/health` returns `{"ok":true,...}`. Its `voice` field shows the ElevenLabs credits: `ok`, `low` (below 5%), `empty` or `unknown` (the key lacks the `user_read` permission).
 
 Compose stops with an error if `DOMAIN`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY` or `ADMIN_PASSWORD` is not set. `ELEVENLABS_API_KEY` drives the patient voice, `OPENAI_API_KEY` the grader.
 

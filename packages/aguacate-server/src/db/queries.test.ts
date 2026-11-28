@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { GradePayloadInput } from '@aguacate/shared';
 
-import { openDatabase } from './index';
+import { createGuest, openDatabase } from './index';
 import {
   finishSession,
   getGradeReport,
@@ -11,6 +11,7 @@ import {
   insertSession,
   listAdminSessions,
   listHistory,
+  listScoreboard,
   saveGradeReport,
 } from './queries';
 
@@ -190,5 +191,41 @@ describe('history', () => {
     expect(history.map((h) => h.sessionId)).toEqual([newer.id, older.id]);
     expect(history.map((h) => h.overallBand)).toEqual([null, 'pass']);
     expect(history.some((h) => h.sessionId === unfinished.id)).toBe(false);
+  });
+});
+
+describe('scoreboard', () => {
+  const scored = (score: number): GradePayloadInput => ({
+    ...payload(score),
+    domains: (['history', 'communication', 'empathy', 'reasoning', 'global'] as const).map((domain) => ({
+      domain,
+      score,
+      summary: 'ok',
+      evidenceIds: [],
+    })),
+  });
+
+  test('ranks graded test sessions only and marks the caller without exposing ids', () => {
+    const { db, student } = setup();
+    const ben = identifyStudent(db, { displayName: 'Ben Beispiel', birthDate: '01-01-1999' });
+    const guest = createGuest(db);
+    const graded = (studentId: string, score: number, extra: object = {}) => {
+      const session = insertSession(db, { ...buildSession(studentId), mode: 'test', ...extra });
+      finishSession(db, finishRecord(session.id));
+      saveGradeReport(db, { sessionId: session.id, model: 'm', payload: scored(score) });
+    };
+    graded(student.id, 8);
+    graded(student.id, 6);
+    graded(ben.id, 9);
+    graded(ben.id, 10, { mode: 'practice' });
+    graded(ben.id, 10, { viaCode: true });
+    graded(guest.id, 10);
+    insertSession(db, { ...buildSession(student.id), mode: 'test' });
+
+    const board = listScoreboard(db, 'all', student.id);
+    expect(board).toEqual([
+      { rank: 1, name: 'Ben B.', isYou: false, tests: 1, scores: { history: 9, communication: 9, empathy: 9, reasoning: 9 }, overall: 9 },
+      { rank: 2, name: 'Anna M.', isYou: true, tests: 2, scores: { history: 7, communication: 7, empathy: 7, reasoning: 7 }, overall: 7 },
+    ]);
   });
 });

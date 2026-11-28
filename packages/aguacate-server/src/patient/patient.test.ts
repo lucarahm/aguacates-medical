@@ -162,6 +162,17 @@ describe('POST /api/sessions', () => {
     expect(db.select().from(tables.sessions).all()).toHaveLength(0);
   });
 
+  test('returns 503 when the voice credits are used up, before minting', async () => {
+    const { db, app, student, calls } = setup({
+      quota: async () => ({ status: 'empty', remaining: 0, limit: 100_000, resetsAt: '2026-12-01T00:00:00.000Z' }),
+    });
+    const res = await post(app, '/api/sessions', { studentId: student.id, block: 'emergency', level: 'medium', mode: 'practice' });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'voice_unavailable', message: 'The ElevenLabs credits are used up. They reset on 2026-12-01.' });
+    expect(calls).toHaveLength(0);
+    expect(db.select().from(tables.sessions).all()).toHaveLength(0);
+  });
+
   test('returns 503 when minting fails and stores no session', async () => {
     const { db, app, student } = setup({
       mint: async () => {
@@ -214,7 +225,7 @@ describe('POST /api/sessions', () => {
     expect(session.patientId).toBe(eva.patient.id);
     expect(session.block).toBe('emergency');
     expect(session.caseSnapshot.demographics.sex).toBe('female');
-    expect(session.caseSnapshot.voice).toBe('marin');
+    expect(session.caseSnapshot.voice).toBe('alabama_granny');
   });
 
   test('a code session in test mode never counts for the scoreboard', async () => {

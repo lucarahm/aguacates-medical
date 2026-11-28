@@ -106,7 +106,7 @@ A demographic is a row in the `demographics` table. It holds the person and no c
 |---|---|
 | `id`, `name`, `age`, `sex` | UUID, full name, age in years, `female` or `male` |
 | `job`, `country` | job, ISO country code (for dialect and phrasing; the patient speaks English) |
-| `voice` | optional stored voice choice (`marin` or `cedar`); the server picks a default by sex and maps it to an ElevenLabs voice ID |
+| `voice` | optional stored voice choice (`ugandan_man`, `markus`, `alabama_granny`, `manus_sister`, or the built-in `sarah` and `brian`); without one the server picks `manus_sister` for a female and `markus` for a male patient, and maps the choice to an ElevenLabs voice ID |
 
 At session start the server merges the demographic into the case snapshot (`demographics`, `voice`), so the prompt, the grader and old sessions read one object. The prompt tells the model that "the patient" in the backstory is this person.
 
@@ -198,7 +198,7 @@ The speech rules also limit repetition: the patient asks a worried question like
 
 | Decision | Why | Rejected |
 |---|---|---|
-| Store `marin` and `cedar` as case voice choices and map them to ElevenLabs voice IDs on the server | existing case data and creator choices stay compatible with the new provider | storing provider-specific IDs in the case |
+| Store named voices (the custom `ugandan_man`, `markus`, `alabama_granny`, `manus_sister` and the built-in `sarah`, `brian`) as voice choices and map them to ElevenLabs voice IDs on the server (`realtime/voices.ts`) | the team's own voices sound more natural than the built-in ones; the stored data stays independent of the provider | storing provider-specific IDs in the case; the `marin` and `cedar` aliases |
 | Use the provider default speech speed for every patient | any other speed sounds unnatural in team tests | per-mask speeds; the API range 0.25 to 1.5 |
 | Tiered record in the prompt | no extra latency; the tiers feed the feedback | plain record (the model leaks facts); retrieval through a tool call (one round trip per question) |
 | Vague answers on facts, never lies | teaches students to probe; the reviewer approves each vague answer | framing only; free improvisation; a separate `Misreport` type |

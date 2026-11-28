@@ -18,7 +18,7 @@ test('configures Eleven Realtime from the patient instructions and returns an op
   );
   try {
     const instructions = 'A patient with flank pain and a guarded mask.';
-    const result = await mintEphemeralKey({ voice: 'marin', instructions, model: 'eleven_realtime_v1_max' });
+    const result = await mintEphemeralKey({ voice: 'markus', instructions, model: 'eleven_realtime_v1_max' });
 
     const [url, request] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://api.elevenlabs.io/v1/convai/realtime/client_secrets');
@@ -28,7 +28,7 @@ test('configures Eleven Realtime from the patient instructions and returns an op
         model: 'eleven_realtime_v1_max',
         instructions,
         tools: [{ name: 'set_state' }, { name: 'leave_consultation' }, { name: 'go_to_waiting_room' }],
-        audio: { output: { voice: env.ELEVENLABS_VOICE_MARIN } },
+        audio: { output: { voice: '6rKwchGjWr5JXQId4h9h' } },
       },
     });
     expect(result).toEqual({ key: expect.any(String), model: 'eleven_realtime_v1_max' });

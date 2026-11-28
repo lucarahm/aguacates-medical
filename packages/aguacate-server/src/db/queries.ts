@@ -1,7 +1,9 @@
-import { asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull } from 'drizzle-orm';
 
 import {
   bandForScore,
+  countsForScoreboard,
+  OVERALL_WEIGHTS,
   GradePayloadSchema,
   GradeReportSchema,
   IdentifyRequestSchema,
@@ -13,6 +15,8 @@ import {
   type GradeReport,
   type HistoryItem,
   type Session,
+  type ScoreboardPeriod,
+  type ScoreboardRow,
   type Student,
 } from '@aguacate/shared';
 import { tables } from '@aguacate/shared/db';
@@ -144,6 +148,78 @@ export const listHistory = (db: Db, studentId: string): HistoryItem[] =>
     .orderBy(desc(sessions.startedAt))
     .all()
     .filter((r) => r.endedAt !== null);
+
+const PERIOD_DAYS: Record<ScoreboardPeriod, number | null> = { week: 7, month: 30, all: null };
+const ANCHORS = ['history', 'communication', 'empathy', 'reasoning'] as const;
+
+/** "Anna Maria Muster" becomes "Anna M.", so the board does not show full names. */
+const shortName = (displayName: string) => {
+  const parts = displayName.trim().split(/\s+/);
+  const last = parts.length > 1 ? parts.at(-1)! : '';
+  return last ? `${parts[0]} ${last[0]!.toUpperCase()}.` : (parts[0] ?? '');
+};
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** Students ranked by their mean weighted score over graded test sessions that ended in the period. */
+export const listScoreboard = (db: Db, period: ScoreboardPeriod, studentId?: string): ScoreboardRow[] => {
+  const days = PERIOD_DAYS[period];
+  const since = days === null ? null : new Date(Date.now() - days * 86_400_000).toISOString();
+  const rows = db
+    .select({
+      studentId: sessions.studentId,
+      displayName: students.displayName,
+      role: students.role,
+      mode: sessions.mode,
+      viaCode: sessions.viaCode,
+      payload: gradeReports.payload,
+    })
+    .from(sessions)
+    .innerJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
+    .innerJoin(students, eq(students.id, sessions.studentId))
+    .where(and(isNotNull(sessions.endedAt), since ? gte(sessions.endedAt, since) : undefined))
+    .all()
+    .filter((r) => countsForScoreboard(r, r));
+
+  const byStudent = new Map<string, { name: string; tests: number; sums: Record<(typeof ANCHORS)[number], number> }>();
+  for (const row of rows) {
+    const entry = byStudent.get(row.studentId) ?? {
+      name: row.displayName,
+      tests: 0,
+      sums: { history: 0, communication: 0, empathy: 0, reasoning: 0 },
+    };
+    entry.tests += 1;
+    for (const anchor of ANCHORS) {
+      entry.sums[anchor] += row.payload.domains.find((d) => d.domain === anchor)?.score ?? 0;
+    }
+    byStudent.set(row.studentId, entry);
+  }
+
+  return [...byStudent.entries()]
+    .map(([id, { name, tests, sums }]) => {
+      const scores = {
+        history: sums.history / tests,
+        communication: sums.communication / tests,
+        empathy: sums.empathy / tests,
+        reasoning: sums.reasoning / tests,
+      };
+      const overall = ANCHORS.reduce((sum, a) => sum + scores[a] * OVERALL_WEIGHTS[a], 0);
+      return {
+        name: shortName(name),
+        isYou: id === studentId,
+        tests,
+        scores: {
+          history: round1(scores.history),
+          communication: round1(scores.communication),
+          empathy: round1(scores.empathy),
+          reasoning: round1(scores.reasoning),
+        },
+        overall: round1(overall),
+      };
+    })
+    .sort((a, b) => b.overall - a.overall || b.tests - a.tests || a.name.localeCompare(b.name))
+    .map((row, index) => Object.assign(row, { rank: index + 1 }));
+};
 
 /** Every session with its grade, for the admin view. */
 export const listAdminSessions = (db: Db) =>

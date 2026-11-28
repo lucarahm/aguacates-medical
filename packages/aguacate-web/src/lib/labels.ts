@@ -1,4 +1,4 @@
-import type { Block, Level, Mode } from '@aguacate/shared';
+import type { Block, Level, Mode, Voice } from '@aguacate/shared';
 
 export interface StationChoice {
   block: Block;
@@ -32,6 +32,14 @@ export const BLOCK_LABEL: Record<Block, string> = { urology: 'Urology', emergenc
 export const BLOCK_DESCRIPTION: Record<Block, string> = {
   emergency: 'Acute presentations in the emergency department',
   urology: 'Presentations in the urology outpatient clinic',
+};
+export const VOICE_LABEL: Record<Voice, string> = {
+  ugandan_man: 'Ugandan man',
+  markus: 'Markus',
+  alabama_granny: 'Alabama granny',
+  manus_sister: "Manu's sister",
+  sarah: 'Sarah',
+  brian: 'Brian',
 };
 export const LEVEL_LABEL: Record<Level, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 export const MODE_LABEL: Record<Mode, string> = { practice: 'Practice', test: 'Test' };

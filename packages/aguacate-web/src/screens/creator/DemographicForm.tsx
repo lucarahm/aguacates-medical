@@ -2,8 +2,9 @@ import { useState } from 'react';
 
 import { Field } from '@/components/Field';
 import { Segmented } from '@/components/Segmented';
+import { VOICE_LABEL } from '@/lib/labels';
 
-import { NewDemographicSchema, type NewDemographic, type Sex, type Voice } from '@aguacate/shared';
+import { NewDemographicSchema, VOICES, type NewDemographic, type Sex, type Voice } from '@aguacate/shared';
 
 import { Modal } from './Modal';
 
@@ -103,18 +104,19 @@ export const DemographicForm = ({ onSave, onClose }: DemographicFormProps) => {
         />
       </Field>
       <Field id='d-voice' label='Voice' hint='Auto picks a voice that fits the sex.'>
-        <Segmented
-          name='voice'
-          label='Voice'
-          describedBy='d-voice-hint'
+        <select
+          className='input'
+          aria-labelledby='d-voice-label'
+          aria-describedby='d-voice-hint'
           value={voice}
-          onChange={setVoice}
-          options={[
-            { value: 'auto', label: 'Auto' },
-            { value: 'marin', label: 'Marin' },
-            { value: 'cedar', label: 'Cedar' },
-          ]}
-        />
+          onChange={(e) => setVoice(e.target.value as VoiceChoice)}>
+          <option value='auto'>Auto</option>
+          {VOICES.map((v) => (
+            <option key={v} value={v}>
+              {VOICE_LABEL[v]}
+            </option>
+          ))}
+        </select>
       </Field>
       {error && (
         <p className='creator-error' role='alert'>

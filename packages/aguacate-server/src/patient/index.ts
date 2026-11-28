@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
 
-import { StartSessionRequestSchema, StartSessionResponseSchema, type Block, type CaseSnapshot, type Voice } from '@aguacate/shared';
+import { StartSessionRequestSchema, StartSessionResponseSchema, VOICES, type Block, type CaseSnapshot, type Voice } from '@aguacate/shared';
 
 import { getStudent, insertSession, type Db } from '../db';
 import { getDb } from '../db/instance';
 import { env } from '../env';
-import { mintEphemeralKey } from '../realtime';
+import { getVoiceQuota, mintEphemeralKey, type VoiceQuota } from '../realtime';
 import { loadDiagnosesForCase } from './loader';
 import { pickPatient } from './picker';
 import { buildInstructions } from './prompt';
@@ -27,11 +27,14 @@ export interface PatientDeps {
   db: Db;
   apiKey: string;
   mint: (input: { voice: Voice; instructions: string; openingLine: string }) => Promise<{ key: string; model: string }>;
+  /** The credits left on the voice key. Without it, or when it returns null, the session starts unchecked. */
+  quota?: () => Promise<VoiceQuota | null>;
 }
 
 // TODO: remove stub
 // Keep the stored case voice choices independent of the provider's voice IDs.
-const voiceFor = (item: CaseSnapshot): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'marin' : 'cedar');
+const voiceFor = (item: CaseSnapshot): Voice =>
+  item.voice && VOICES.includes(item.voice) ? item.voice : item.demographics.sex === 'female' ? 'manus_sister' : 'markus';
 
 /** Builds the routes on top of injected dependencies, so tests can run without a voice provider. */
 export const createPatientRoutes = (resolve: () => PatientDeps) =>
@@ -55,6 +58,11 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
 
     if (!deps.apiKey) {
       return c.json({ error: 'voice_unavailable', message: 'ELEVENLABS_API_KEY is not configured on the server' }, 503);
+    }
+    const quota = await deps.quota?.();
+    if (quota?.status === 'empty') {
+      const reset = quota.resetsAt ? ` They reset on ${quota.resetsAt.slice(0, 10)}.` : '';
+      return c.json({ error: 'voice_unavailable', message: `The ElevenLabs credits are used up.${reset}` }, 503);
     }
     let key: { key: string; model: string };
     try {
@@ -111,4 +119,5 @@ export const patientRoutes = createPatientRoutes(() => ({
   db: getDb(),
   apiKey: env.ELEVENLABS_API_KEY,
   mint: mintEphemeralKey,
+  quota: getVoiceQuota,
 }));

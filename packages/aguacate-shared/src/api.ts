@@ -48,6 +48,7 @@ import { SessionRecordSchema } from './session';
  * POST /api/sessions/:id/finish      SessionRecord        -> 202
  * GET  /api/sessions/:id/feedback    -                    -> StudentFeedback (202 while grading)
  * GET  /api/history?studentId=       -                    -> HistoryItem[]
+ * GET  /api/scoreboard?period=&studentId= -              -> ScoreboardRow[]
  * GET  /api/admin/sessions           admin password       -> Session[] with GradeReport
  * GET  /api/creator/...              patient creator CRUD on diagnoses, cases, masks
  */
@@ -147,6 +148,24 @@ export const HistoryItemSchema = z.object({
   overallBand: BandSchema.nullable(),
 });
 export type HistoryItem = z.infer<typeof HistoryItemSchema>;
+
+export const SCOREBOARD_PERIODS = ['week', 'month', 'all'] as const;
+export type ScoreboardPeriod = (typeof SCOREBOARD_PERIODS)[number];
+
+/** One student on the scoreboard: graded test sessions only, see `countsForScoreboard`. No student id, so a row cannot be used to act as that student. */
+export const ScoreboardRowSchema = z.object({
+  rank: z.number().int().positive(),
+  /** First name and the initial of the last name. */
+  name: z.string(),
+  /** True for the student named in `studentId`. */
+  isYou: z.boolean(),
+  tests: z.number().int().positive(),
+  /** Mean domain score over the period, 0 to 10. */
+  scores: z.object({ history: z.number(), communication: z.number(), empathy: z.number(), reasoning: z.number() }),
+  /** Weighted with `OVERALL_WEIGHTS`. */
+  overall: z.number(),
+});
+export type ScoreboardRow = z.infer<typeof ScoreboardRowSchema>;
 
 /**
  * Patient creator. Every route needs the header `X-Student-Id` of a student with the `creator` role.

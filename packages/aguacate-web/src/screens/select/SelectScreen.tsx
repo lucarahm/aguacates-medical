@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 
 import { navigate } from '@/app/router';
 import { ChoiceTiles } from '@/components/ChoiceTiles';
@@ -21,13 +21,14 @@ import {
   type StationChoice,
 } from '@/lib/labels';
 import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
+import { useVoiceCredits } from '@/lib/voiceCredits';
 import { preloadScene } from '@/scene';
 
 import { countsForScoreboard, OVERALL_WEIGHTS, type Block, type Level, type Mode } from '@aguacate/shared';
 
 import type { Student } from '@/lib/student';
 
-import { ANCHORS, boardRows, type BoardRow, type Period } from './scoreboard';
+import { ANCHORS, useScoreboard, type BoardRow, type Period } from './scoreboard';
 
 import './select.css';
 
@@ -139,11 +140,20 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
     return () => window.clearTimeout(id);
   }, []);
 
-  const rows = useMemo(() => boardRows(period, student.displayName), [period, student.displayName]);
+  const credits = useVoiceCredits();
+  const creditsNote = credits.empty
+    ? `The voice credits are used up${credits.resetsAt ? ` until ${new Date(credits.resetsAt).toLocaleDateString()}` : ''}. Sessions cannot start.`
+    : null;
+  const board = useScoreboard(period, student.id);
+  const rows = board.status === 'ready' ? board.rows : [];
   const you = rows.find((r) => r.isYou);
 
   const start = (event?: FormEvent) => {
     event?.preventDefault();
+    if (creditsNote) {
+      toast(creditsNote);
+      return;
+    }
     markTutorialSeen();
     onStart({ block, level, mode, tutorial, subtitles: mode === 'practice' && subtitles, timeLimitSec, feedbackFocus: focus });
   };
@@ -153,6 +163,10 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
     event.preventDefault();
     if (!hasCode) {
       toast('A patient code has 8 digits.');
+      return;
+    }
+    if (creditsNote) {
+      toast(creditsNote);
       return;
     }
     markTutorialSeen();
@@ -169,7 +183,9 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
           CATE AI
         </span>
         <Menu label='Session'>
-          <MenuItem onSelect={() => start()}>Start session</MenuItem>
+          <MenuItem onSelect={() => start()} disabled={credits.empty}>
+            Start session
+          </MenuItem>
           <MenuItem onSelect={() => navigate({ name: 'history' })}>History…</MenuItem>
         </Menu>
         <Menu label='View' className='menubar__optional'>
@@ -297,11 +313,21 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 Overall
               </span>
             </div>
-            <ol className='board' aria-label='Students ranked by their weighted result in history, communication, empathy and clinical reasoning'>
-              {rows.map((row) => (
-                <Row key={row.key} row={row} />
-              ))}
-            </ol>
+            {rows.length > 0 ? (
+              <ol className='board' aria-label='Students ranked by their weighted result in history, communication, empathy and clinical reasoning'>
+                {rows.map((row) => (
+                  <Row key={row.key} row={row} />
+                ))}
+              </ol>
+            ) : (
+              <p className='board__empty' role='status'>
+                {board.status === 'loading'
+                  ? 'Loading the scoreboard…'
+                  : board.status === 'failed'
+                    ? 'The scoreboard could not be loaded.'
+                    : `No graded test sessions ${period === 'all' ? 'yet' : `in ${PERIOD_LABEL[period].toLowerCase()}`}.`}
+              </p>
+            )}
             {you && (
               <div className='board__you'>
                 <Row row={you} as='div' />
@@ -445,10 +471,19 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             </div>
 
             <div className='start__go'>
-              <button className='btn btn--primary btn--wide btn--lg' type='submit'>
+              <button
+                className='btn btn--primary btn--wide btn--lg'
+                type='submit'
+                disabled={credits.empty}
+                aria-describedby={creditsNote ? 'start-credits' : undefined}>
                 Start session
                 <Icon name='arrowRight' size='sm' />
               </button>
+              {creditsNote && (
+                <p className='error-text' id='start-credits' role='status'>
+                  {creditsNote}
+                </p>
+              )}
             </div>
           </form>
 
@@ -475,7 +510,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
             />
-            <button className='btn code-start__go' type='submit' disabled={!hasCode}>
+            <button className='btn code-start__go' type='submit' disabled={!hasCode || credits.empty}>
               Start
               <Icon name='arrowRight' size='sm' />
             </button>

@@ -16,7 +16,7 @@ Live API tests (`eleven_realtime_v1_max`, team key):
 4. Transcripts contain audio tags such as `[sad]`, `[clears throat]`.
 5. No `conversation.item.input_audio_transcription.delta` events, only `.completed`.
 6. Max streams audio at real-time pace. Transcript deltas arrive early and in bursts.
-7. Library voices and the aliases `marin` / `cedar` need a free workspace voice slot. Premade voices (`sarah`, `brian`, `george`) do not.
+7. The custom voices in `realtime/voices.ts` must belong to the workspace of `ELEVENLABS_API_KEY`.
 8. One `set_state` call returned values on a 0 to 1 scale instead of 0 to 10.
 
 Repository checks:

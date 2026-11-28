@@ -16,8 +16,8 @@ export const BANDS = ['fail', 'borderline', 'pass'] as const;
 export const TONES = ['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon'] as const;
 /** The eight axes of the skill profile on the feedback radar. */
 export const PROFILE_AXES = ['opening', 'gathering', 'structure', 'rapport', 'explaining', 'emotions', 'facts', 'diagnosis'] as const;
-// Only the two most natural-sounding realtime voices; the others sound synthetic (team decision, 2026-11-28).
-export const VOICES = ['marin', 'cedar'] as const;
+// The team's custom ElevenLabs voices plus the built-in `sarah` and `brian` (team decision, 2026-11-28). The server maps each to its voice ID.
+export const VOICES = ['ugandan_man', 'markus', 'alabama_granny', 'manus_sister', 'sarah', 'brian'] as const;
 // guest: an anonymous account from a shared patient link. It is never shown in the scoreboard.
 export const ROLES = ['student', 'creator', 'guest'] as const;
 

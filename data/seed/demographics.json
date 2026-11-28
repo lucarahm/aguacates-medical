@@ -6,7 +6,7 @@
     "sex": "male",
     "job": "carpenter",
     "country": "AT",
-    "voice": "cedar"
+    "voice": "ugandan_man"
   },
   {
     "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e02",
@@ -15,7 +15,7 @@
     "sex": "male",
     "job": "bike courier",
     "country": "DE",
-    "voice": "cedar"
+    "voice": "markus"
   },
   {
     "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e03",
@@ -24,7 +24,7 @@
     "sex": "male",
     "job": "tax accountant",
     "country": "DE",
-    "voice": "cedar"
+    "voice": "markus"
   },
   {
     "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e04",
@@ -33,6 +33,6 @@
     "sex": "female",
     "job": "primary school teacher",
     "country": "AT",
-    "voice": "marin"
+    "voice": "alabama_granny"
   }
 ]

@@ -95,7 +95,7 @@ describe('creator routes', () => {
     const res = await call('/api/creator/demographics', {
       method: 'POST',
       as: creator.id,
-      body: { name: 'Sofia Rossi', age: 58, sex: 'female', job: 'nurse', country: 'IT', voice: 'marin' },
+      body: { name: 'Sofia Rossi', age: 58, sex: 'female', job: 'nurse', country: 'IT', voice: 'manus_sister' },
     });
     expect(res.status).toBe(201);
     const sofia = (await res.json()) as { id: string };

@@ -1,7 +1,9 @@
 import { env } from '../env';
 import { issueVoiceTicket } from './relay';
+import { voiceIdFor } from './voices';
 
 export { upgradeVoiceSocket, voiceSocketHandlers, VOICE_SOCKET_PATH } from './relay';
+export { getVoiceQuota, peekVoiceQuota, type VoiceQuota } from './quota';
 
 const CLIENT_SECRETS_URL = 'https://api.elevenlabs.io/v1/convai/realtime/client_secrets';
 export const VOICE_MODELS = ['eleven_realtime_v1_max', 'eleven_realtime_v1_mini'] as const;
@@ -64,7 +66,7 @@ export const mintEphemeralKey = async ({
     throw new RealtimeError('missing_api_key', 'ELEVENLABS_API_KEY is empty. Set it in packages/aguacate-server/.env.');
   }
 
-  const voiceId = voice === 'marin' ? env.ELEVENLABS_VOICE_MARIN : voice === 'cedar' ? env.ELEVENLABS_VOICE_CEDAR : null;
+  const voiceId = voiceIdFor(voice);
   if (!voiceId || !instructions.trim()) {
     throw new RealtimeError('invalid_input', 'A case voice and patient instructions are required to create a Realtime session');
   }

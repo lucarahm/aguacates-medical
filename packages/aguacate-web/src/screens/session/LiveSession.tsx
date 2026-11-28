@@ -27,6 +27,8 @@ export interface LiveSessionProps {
   /** Null starts demo mode. */
   start: StartSessionResponse | null;
   onEnd: (reason: EndReason, record: SessionRecord | null) => void;
+  /** The consultation ended and the patient starts to leave. Fires before `onEnd`, which waits for the walkout. */
+  onConsultationEnd?: (record: SessionRecord) => void;
 }
 
 interface LiveViewProps {
@@ -147,7 +149,7 @@ const RealLive = ({ start, onFailed, ...props }: HostProps & { start: StartSessi
   return <LiveView {...props} session={session} />;
 };
 
-export const LiveSession = ({ choice, timeLimitSec, start, onEnd }: LiveSessionProps) => {
+export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultationEnd }: LiveSessionProps) => {
   const toast = useToast();
   const [touring, setTouring] = useState(Boolean(choice.tutorial));
   const [demo, setDemo] = useState(start === null);
@@ -184,7 +186,17 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd }: LiveSessionP
     onTourDone: () => setTouring(false),
     leaving: ended !== null,
     onLeft: left,
-    onEnd: (reason: EndReason, record: SessionRecord | null) => setEnded((e) => e ?? { reason, record }),
+    onEnd: (reason: EndReason, record: SessionRecord | null) => {
+      if (endedRef.current) {
+        return;
+      }
+      const done = { reason, record };
+      endedRef.current = done;
+      setEnded(done);
+      if (record) {
+        onConsultationEnd?.(record);
+      }
+    },
   };
 
   if (demo || !start) {

@@ -6,10 +6,10 @@ import { FinishSessionRequestSchema, StudentFeedbackSchema, type Session } from 
 import { finishSession, identifyStudent, insertSession, openDatabase } from '../db';
 import { toStudentFeedback } from './bands';
 import { fixtureLabels, loadFixtureSession } from './fixtures';
-import { assemblePayload, type GradeOutput } from './grade';
+import { assemblePayload, type GradeOutput, type TranscriptStage } from './grade';
 import { createGradeRoutes } from './index';
 import { defaultRubric } from './rubric';
-import { gradingInFlight, type GradeDeps } from './runner';
+import { earlyLabelsInFlight, gradingInFlight, type GradeDeps } from './runner';
 import { scoreSession } from './score';
 import { computeSignals } from './signals';
 
@@ -26,7 +26,15 @@ const fakeOutput = (session: Session): GradeOutput => {
   };
 };
 
-const setup = (grade: (session: Session) => Promise<GradeOutput> = async (s) => fakeOutput(s)) => {
+const fakeTranscriptStage = (): TranscriptStage => {
+  const { report: _report, ...labels } = fixtureLabels();
+  return { labels, usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 } };
+};
+
+const setup = (
+  grade: (session: Session) => Promise<GradeOutput> = async (s) => fakeOutput(s),
+  label: (session: Session) => Promise<TranscriptStage> = async () => fakeTranscriptStage(),
+) => {
   const db = openDatabase(':memory:');
   const student = identifyStudent(db, { displayName: 'Anna Muster', birthDate: '07-03-2001' });
   const fixture = loadFixtureSession();
@@ -42,14 +50,19 @@ const setup = (grade: (session: Session) => Promise<GradeOutput> = async (s) => 
     report: null,
   });
   const logs: string[] = [];
-  const calls = { count: 0 };
+  const calls = { count: 0, labels: 0, early: [] as (Promise<TranscriptStage> | undefined)[] };
   const deps: GradeDeps = {
     db,
     model: 'fake-model',
     log: (line) => logs.push(line),
-    grade: (session) => {
+    grade: (session, early) => {
       calls.count++;
+      calls.early.push(early);
       return grade(session);
+    },
+    labelTranscript: (session) => {
+      calls.labels++;
+      return label(session);
     },
   };
   const app = new Hono().route(
@@ -68,7 +81,13 @@ const setup = (grade: (session: Session) => Promise<GradeOutput> = async (s) => 
   const finish = (body: unknown = record, id = fixture.id) =>
     app.request(`/api/sessions/${id}/finish`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
   const feedback = (id = fixture.id) => app.request(`/api/sessions/${id}/feedback`);
-  return { db, id: fixture.id, record, logs, calls, finish, feedback };
+  const transcript = (body: unknown = { ...record, report: null }) =>
+    app.request(`/api/sessions/${fixture.id}/transcript`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+    });
+  return { db, id: fixture.id, record, logs, calls, finish, feedback, transcript };
 };
 
 describe('finish and feedback', () => {
@@ -143,6 +162,62 @@ describe('finish and feedback', () => {
     await gradingInFlight(t.id);
     expect((await t.feedback()).status).toBe(200);
     expect(t.calls.count).toBe(1);
+  });
+});
+
+describe('early labels', () => {
+  test('labels posted at the end of the consultation are handed to the grade', async () => {
+    const t = setup();
+    expect((await t.transcript()).status).toBe(202);
+    expect((await t.transcript()).status).toBe(202);
+    expect(t.calls.labels).toBe(1);
+    await t.finish();
+    await gradingInFlight(t.id);
+    expect(t.calls.early[0]).toBeDefined();
+    expect(await t.calls.early[0]).toEqual(fakeTranscriptStage());
+    expect(earlyLabelsInFlight(t.id)).toBeUndefined();
+  });
+
+  test('without early labels the grade runs the full path', async () => {
+    const t = setup();
+    await t.finish();
+    await gradingInFlight(t.id);
+    expect(t.calls.labels).toBe(0);
+    expect(t.calls.early).toEqual([undefined]);
+  });
+
+  test('a failed early label is dropped silently and the session still grades', async () => {
+    const t = setup(undefined, async () => {
+      throw new Error('model down');
+    });
+    await t.transcript();
+    await earlyLabelsInFlight(t.id)?.catch(() => {});
+    await Bun.sleep(0);
+    expect(t.logs.some((l) => l.includes('early labels failed: model down'))).toBe(true);
+    expect((await t.finish()).status).toBe(202);
+    await gradingInFlight(t.id);
+    expect(t.calls.early).toEqual([undefined]);
+    expect((await t.feedback()).status).toBe(200);
+  });
+
+  test('early labels of another transcript are not used', async () => {
+    const t = setup();
+    const changed = [{ ...t.record.transcript[0]!, text: 'Something else.' }, ...t.record.transcript.slice(1)];
+    await t.transcript({ ...t.record, transcript: changed, report: null });
+    await t.finish();
+    await gradingInFlight(t.id);
+    expect(t.calls.labels).toBe(1);
+    expect(t.calls.early).toEqual([undefined]);
+  });
+
+  test('no early labels for a finished session or a transcript without a student turn', async () => {
+    const t = setup();
+    const silent = t.record.transcript.filter((l) => l.speaker !== 'student');
+    expect((await t.transcript({ ...t.record, transcript: silent, report: null })).status).toBe(200);
+    await t.finish();
+    await gradingInFlight(t.id);
+    expect((await t.transcript()).status).toBe(409);
+    expect(t.calls.labels).toBe(0);
   });
 });
 

@@ -6,7 +6,7 @@ export const GRADER_DEFAULTS = {
   reasoningEffort: 'low',
   endpoint: 'https://api.openai.com/v1/responses',
   /** Hard cap on generated tokens per call, reasoning tokens included. */
-  maxOutputTokens: { labels: 6000, writing: 2500 },
+  maxOutputTokens: { labels: 6000, report: 1500, writing: 2500 },
   /** Attempts per call: the first one and one retry when the output does not fit the schema. */
   maxAttempts: 2,
 } as const;

@@ -7,19 +7,19 @@ import { BAND_DOT, BAND_LABELS, BAND_TEXT, BAND_TINT, DOMAIN_HINTS, DOMAIN_LABEL
 
 import type { FeedbackData, FeedbackDomain } from './types';
 
-export const CARD = 'rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_1px_3px_rgba(0,0,0,0.04)]';
+export const CARD = 'rounded-lg border border-neutral-200 bg-white';
 
 export const Section = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) => (
-  <section id={id} className={`${CARD} scroll-mt-20 p-6 md:p-8`}>
-    <h2 className='text-xl font-semibold tracking-tight text-neutral-900'>{title}</h2>
+  <section id={id} className={`${CARD} scroll-mt-20 p-5`}>
+    <h2 className='text-base font-semibold text-neutral-900'>{title}</h2>
     {hint && <p className='mt-1 text-sm text-neutral-500'>{hint}</p>}
-    <div className='mt-6'>{children}</div>
+    <div className='mt-4'>{children}</div>
   </section>
 );
 
 export const BandPill = ({ band }: { band: Band }) => (
   <span
-    className='inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium'
+    className='inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium'
     style={{ color: BAND_TEXT[band], backgroundColor: BAND_TINT[band] }}>
     <span className='h-1.5 w-1.5 rounded-full' style={{ backgroundColor: BAND_DOT[band] }} />
     {BAND_LABELS[band]}
@@ -48,7 +48,7 @@ export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data:
       </header>
       <ul className='mt-3 space-y-3'>
         {evidence.map((f) => (
-          <li key={f.id} className='rounded-xl bg-neutral-50 px-4 py-3 text-sm'>
+          <li key={f.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm'>
             <p className='text-neutral-900'>
               {f.at !== null && (
                 <span className='mr-2 rounded-md bg-neutral-200/70 px-1.5 py-0.5 font-mono text-xs text-neutral-600'>{formatTime(f.at)}</span>
@@ -80,11 +80,11 @@ export const FactCoverage = ({ data }: { data: FeedbackData }) => {
         </h3>
         <ul className='space-y-2'>
           {missed.map(({ finding, fact }) => (
-            <li key={finding.id} className='rounded-xl bg-neutral-50 px-4 py-3 text-sm'>
+            <li key={finding.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm'>
               <p className='flex flex-wrap items-center gap-2 text-neutral-900'>
                 {fact.topic}
                 {fact.redFlag && (
-                  <span className='rounded-full px-2 py-0.5 text-xs font-medium' style={{ color: BAND_TEXT.fail, backgroundColor: BAND_TINT.fail }}>
+                  <span className='rounded px-1.5 py-0.5 text-xs font-medium' style={{ color: BAND_TEXT.fail, backgroundColor: BAND_TINT.fail }}>
                     Red flag
                   </span>
                 )}
@@ -115,7 +115,7 @@ export const ConsistencyNotes = ({ data }: { data: FeedbackData }) => (
     {data.feedback.patientConsistency.map((flag) => {
       const topic = data.facts.find((f) => f.id === flag.factId)?.topic ?? 'a fact of the case';
       return (
-        <li key={flag.id} className='rounded-xl bg-neutral-50 px-4 py-3'>
+        <li key={flag.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5'>
           <p className='text-neutral-900'>
             <span className='mr-2 rounded-md bg-neutral-200/70 px-1.5 py-0.5 font-mono text-xs text-neutral-600'>{formatTime(flag.at)}</span>
             &ldquo;{flag.quote}&rdquo;

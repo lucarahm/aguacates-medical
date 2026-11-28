@@ -31,11 +31,11 @@ const SECTIONS = [
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 const Message = ({ children }: { children: string }) => (
-  <main className='grid min-h-screen place-items-center bg-[#f5f5f7] px-6 text-neutral-600'>{children}</main>
+  <main className='grid min-h-screen place-items-center bg-neutral-50 px-6 text-neutral-600'>{children}</main>
 );
 
 const Toolbar = ({ station }: { station: string }) => (
-  <header className='sticky top-0 z-10 border-b border-black/5 bg-white/75 backdrop-blur-xl'>
+  <header className='sticky top-0 z-10 border-b border-black/5 bg-white'>
     <div className='mx-auto flex h-14 max-w-6xl items-center gap-6 px-6'>
       <div className='min-w-0'>
         <h1 className='text-[15px] leading-tight font-semibold text-neutral-900'>Feedback</h1>
@@ -55,7 +55,7 @@ const Toolbar = ({ station }: { station: string }) => (
       <button
         type='button'
         onClick={() => navigate({ name: 'session' })}
-        className='rounded-full bg-[#0071e3] px-4 py-1.5 text-sm font-medium text-white transition hover:bg-[#0077ed] max-md:ml-auto'>
+        className='rounded-md bg-neutral-900 px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-neutral-700 max-md:ml-auto'>
         Done
       </button>
     </div>
@@ -92,7 +92,7 @@ export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
   const band = data.feedback.overallBand;
 
   return (
-    <main className='min-h-screen bg-[#f5f5f7] text-neutral-900'>
+    <main className='min-h-screen bg-neutral-50 text-neutral-900'>
       <Toolbar station={data.stationTitle} />
 
       <div className='mx-auto max-w-6xl px-6'>
@@ -100,10 +100,10 @@ export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
           id='summary'
           className='grid min-h-[600px] grid-rows-[minmax(0,1fr)] gap-5 py-5 lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
           <div className='flex min-h-0 flex-col gap-5'>
-            <div className={`${CARD} p-7`}>
+            <div className={`${CARD} p-5`}>
               <p className='text-sm font-medium text-neutral-500'>Overall result</p>
-              <p className='mt-1 flex items-center gap-3 text-5xl font-semibold tracking-tight' style={{ color: BAND_TEXT[band] }}>
-                <span className='h-3.5 w-3.5 rounded-full' style={{ backgroundColor: BAND_DOT[band] }} />
+              <p className='mt-1 flex items-center gap-2 text-2xl font-semibold' style={{ color: BAND_TEXT[band] }}>
+                <span className='h-2.5 w-2.5 rounded-full' style={{ backgroundColor: BAND_DOT[band] }} />
                 {BAND_LABELS[band]}
               </p>
               {overall && <p className='mt-4 max-w-xl leading-relaxed text-neutral-700'>{overall.summary}</p>}

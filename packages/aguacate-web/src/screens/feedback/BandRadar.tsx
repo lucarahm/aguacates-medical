@@ -32,7 +32,7 @@ export const BandRadar = ({ domains }: { domains: FeedbackDomain[] }) => {
             <PolarGrid gridType='circle' stroke='#e5e5ea' />
             <PolarAngleAxis dataKey='domain' tick={{ fill: '#1d1d1f', fontSize: 14, fontWeight: 500 }} />
             <PolarRadiusAxis domain={[0, 3]} ticks={[1, 2, 3]} tick={false} axisLine={false} />
-            <Radar dataKey='ring' stroke='#0071e3' strokeWidth={2} fill='#0071e3' fillOpacity={0.12} dot={BandDot} isAnimationActive={false} />
+            <Radar dataKey='ring' stroke='#404040' strokeWidth={2} fill='#404040' fillOpacity={0.12} dot={BandDot} isAnimationActive={false} />
           </RadarChart>
         </ResponsiveContainer>
       </div>

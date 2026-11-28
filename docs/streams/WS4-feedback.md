@@ -123,7 +123,8 @@ A score from 0 to 10 means nothing without anchors. For each domain, write what 
 | Database queries (M1) | done, tested in `packages/aguacate-server/src/db/queries.test.ts` |
 | Feedback screen on mock data (M1) | done, route `#/feedback/<any id>` |
 | Grader (M1, M2): signals, scoring, rubric, two model stages, prompts, finish and feedback routes | done and tested, one live run verified; hints and teacher feedback are not stored until the contract change lands |
-| History, admin, deployment (M3, M4) | not started |
+| History, admin (M3) | not needed for the MVP (decided 2026-11-28); the records stay in the database, queries `listHistory` and `listAdminSessions` exist |
+| Deployment (M4) | not started |
 
 ### Database queries
 

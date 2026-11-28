@@ -7,7 +7,7 @@ Monorepo for CATE AI (Clinical Anamnesis Training Environment), the virtual stan
 | Question | Read |
 |---|---|
 | Product, modes, session flow, stack, repo layout | `docs/architecture/overview.md` |
-| Diagnosis catalogue, case, mask, disclosure tiers, vague answers, emotional state, difficulty, role rules | `docs/architecture/patient-model.md` |
+| Case, mask, disclosure tiers, misreports, emotional state, difficulty, role rules | `docs/architecture/patient-model.md` |
 | Grader, rubric, scores, charts, admin view | `docs/architecture/feedback.md` |
 | 3D room, mannequin, RoboEyes visor, camera | `docs/architecture/scene.md` |
 | Bun, Turborepo, oxfmt, oxlint, hooks, CI | `docs/architecture/tooling.md` |
@@ -16,7 +16,6 @@ Monorepo for CATE AI (Clinical Anamnesis Training Environment), the virtual stan
 | Open risks and checks (for example `set_state` latency) | `TODO.md` |
 | Work streams, file ownership, contracts, milestones, git workflow | `PLAN.md` |
 | Folder structure, owners per folder, seams between streams | `docs/architecture/structure.md` |
-| Objects, relations, storage, who touches what | `docs/architecture/data-model.md` |
 
 ## Parallel work
 
@@ -35,9 +34,8 @@ bun run script:format       # oxfmt write
 
 ## Hard rules
 
-- The patient never lies. A vague answer is a bounded imprecision that the case file states explicitly (`Fact.vagueAnswer`). See `docs/architecture/patient-model.md`.
+- The patient never lies. A misreport is a bounded imprecision that the case file states explicitly. See `docs/architecture/patient-model.md`.
 - The OpenAI API key stays on the server. The browser gets ephemeral keys only.
-- Numeric scores (0 to 10) appear only in the admin view and the debug logs. The student sees pass, borderline or fail.
-- The database schema lives in `packages/aguacate-shared/src/db/schema.ts` (Drizzle). Zod schemas come from it through drizzle-zod; never write a parallel Zod schema for a table. A schema change needs a migration from `bun run script:db:generate` in the same commit.
-- Seed files and creator input are validated with the insert schemas before they reach the database.
+- Numeric scores (0 to 10) appear in the admin view, the debug logs and, as period averages, on the scoreboard. The feedback screen shows the student pass, borderline or fail per domain.
+- Case and mask files are validated with the Zod schemas in `@aguacate/shared`. A broken file fails at startup.
 - Do not hand-edit generated shadcn/ui components in `packages/aguacate-web/src/components/ui/` unless the change is deliberate.

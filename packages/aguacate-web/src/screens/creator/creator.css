@@ -199,8 +199,8 @@
 }
 
 .cnode__block--emergency {
-  background: rgba(232, 60, 46, 0.12);
-  color: #b8382d;
+  background: rgba(201, 117, 61, 0.14);
+  color: #8a4d22;
 }
 
 .cnode-case__rows {
@@ -240,7 +240,7 @@
 }
 
 .cnode-row.is-pending .cnode-row__hint {
-  color: var(--red);
+  color: var(--warn);
 }
 
 .cnode-row__remove {
@@ -315,7 +315,7 @@
 .creator-board .chandle--row {
   width: 10px;
   height: 10px;
-  background: var(--red);
+  background: var(--slate-700);
 }
 
 .creator-board .react-flow__handle.connectingto.valid {
@@ -336,7 +336,7 @@
 }
 
 .react-flow__edge.is-pending .cedge--link {
-  stroke: var(--red);
+  stroke: var(--warn);
   stroke-dasharray: 5 5;
 }
 
@@ -633,7 +633,7 @@
 }
 
 .creator-chip--flag {
-  background: rgba(232, 60, 46, 0.12);
+  background: rgba(184, 56, 45, 0.12);
   color: var(--fail);
 }
 
@@ -658,9 +658,9 @@
   gap: 6px;
   padding: 3px 4px 3px 10px;
   border-radius: 999px;
-  background: rgba(232, 60, 46, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(232, 60, 46, 0.25);
-  color: #9c3027;
+  background: rgba(201, 117, 61, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(201, 117, 61, 0.35);
+  color: #8a4d22;
   font-size: 12px;
   animation: drop 200ms var(--ease);
 }

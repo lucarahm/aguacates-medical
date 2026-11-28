@@ -167,6 +167,24 @@ describe('creator routes', () => {
   });
 });
 
+describe('seed after creator edits', () => {
+  test('a seed patient removed and drawn again does not break the next seed', async () => {
+    const { db, call, creator } = setup();
+    const [seeded] = (await board(call, creator.id)).patients;
+    expect((await call(`/api/creator/patients/${seeded!.id}`, { method: 'DELETE', as: creator.id })).status).toBe(204);
+    const again = await call('/api/creator/patients', {
+      method: 'POST',
+      as: creator.id,
+      body: { demographicId: seeded!.demographicId, caseId: seeded!.caseId, maskId: seeded!.maskId },
+    });
+    expect(again.status).toBe(201);
+    expect(() => seedDatabase(db)).not.toThrow();
+    const after = (await board(call, creator.id)).patients;
+    expect(after).toHaveLength(4);
+    expect(after.find((p) => p.caseId === seeded!.caseId && p.demographicId === seeded!.demographicId)?.code).toBe(seeded!.code);
+  });
+});
+
 describe('AI-assisted case', () => {
   test('a draft keeps catalogue feature ids, drops invented ones and takes the eligibility from the request', async () => {
     const { call, creator, prompts } = setup();

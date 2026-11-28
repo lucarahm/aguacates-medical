@@ -13,11 +13,11 @@ The project is a hackaTUM 2026 prototype for the Avelios challenge "VIP: Virtual
 
 ## Modes
 
-The student selects a block, a difficulty and a mode. The student never selects a specific case or mask.
+The student selects a block, a difficulty and a mode. The server draws a random patient (one demographic, one case, one mask) from the block. A student may instead enter the 8-digit code of one patient; such a session never counts for the scoreboard.
 
 | Feature | Practice | Test |
 |---|---|---|
-| Case and mask | random pair at the selected difficulty | random pair at Hard |
+| Patient | random patient of the block, or the patient of an 8-digit code | random patient of the block at Hard, or a code (then it does not count for the scoreboard) |
 | Timer | soft, the student can pause or extend it | hard stop after 8 minutes |
 | Live transcript | shown by default, the student can hide it | not shown |
 | Hint button | optional, suggests a missed topic | not available |

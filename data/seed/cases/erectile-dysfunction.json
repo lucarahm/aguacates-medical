@@ -7,7 +7,7 @@
     "minAge": 50,
     "maxAge": null
   },
-  "backstory": "The patient has been with his partner for more than 30 years and has two grown-up daughters. He works full time. His partner pushed him to make this appointment after months of tension at home. He finds it very hard to talk about sex and would rather talk about his blood pressure or his prostate.",
+  "backstory": "The patient has been with his partner for more than 30 years and has two grown-up daughters. His partner pushed him to make this appointment after months of tension at home. He finds it very hard to talk about sex and would rather talk about his blood pressure or his prostate.",
   "openingLine": "Hello, doctor. This is a bit awkward. My partner said I should finally come and see someone about... well, a personal problem.",
   "primaryDiagnosisId": "2f02f0e4-b5e3-4de3-90d8-311cf947f8d9",
   "comorbidityIds": ["ef55c84a-7813-4d9a-9b56-26e5c0372ab3"],

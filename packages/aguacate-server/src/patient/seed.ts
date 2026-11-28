@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -109,7 +110,16 @@ export const seedDatabase = (db: Db, dir = DEFAULT_SEED_DIR): SeedSummary => {
     for (const person of demographicRows) {
       tx.insert(demographics).values(person).onConflictDoUpdate({ target: demographics.id, set: person }).run();
     }
+    // A removed seed patient comes back on the next start. A creator who drew the same combination again keeps their row.
     for (const patient of patientRows) {
+      const same = tx
+        .select({ id: patients.id })
+        .from(patients)
+        .where(and(eq(patients.demographicId, patient.demographicId), eq(patients.caseId, patient.caseId), eq(patients.maskId, patient.maskId)))
+        .get();
+      if (same && same.id !== patient.id) {
+        continue;
+      }
       const row = { ...patient, code: freeCode(tx, patient.demographicId, patient.caseId, patient.maskId), createdAt: SEEDED_AT };
       tx.insert(patients).values(row).onConflictDoUpdate({ target: patients.id, set: row }).run();
     }

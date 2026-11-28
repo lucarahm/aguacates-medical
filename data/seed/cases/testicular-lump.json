@@ -7,7 +7,7 @@
     "minAge": 18,
     "maxAge": 45
   },
-  "backstory": "He lives with his partner, together for two years. Three weeks ago he felt a hard lump on his right testicle in the shower. He did not tell anyone, searched the internet every night and is now sure it is cancer. His uncle died of bowel cancer two years ago, and he watched him get very ill. He has barely slept this week. He came alone, during his lunch break, and he is scared of what the doctor will say. He is not stupid and not rude, only very frightened, and he calms down a little when someone takes him seriously and explains things simply.",
+  "backstory": "He lives with his partner, together for two years. Three weeks ago he felt a hard lump on his right testicle in the shower. He did not tell anyone, searched the internet every night and is now sure it is cancer. His uncle died of bowel cancer two years ago, and he watched him get very ill. He has barely slept this week. He came alone, and he is scared of what the doctor will say. He is not stupid and not rude, only very frightened, and he calms down a little when someone takes him seriously and explains things simply.",
   "openingLine": "Hi. Sorry, I'm, um... I'm kind of freaking out. I found a lump. Down there, on my testicle. And I've been reading stuff online and now I can't stop thinking it's cancer.",
   "primaryDiagnosisId": "45da9741-808a-4c8d-8322-988839e49a62",
   "comorbidityIds": [],

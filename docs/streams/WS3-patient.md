@@ -24,7 +24,7 @@ A reviewed case and a personality mask become a patient who tells the truth, spe
 | Loader | A seed script validates `data/seed/*.json` with the insert schemas and upserts diagnoses, cases and masks into the database. A broken seed file stops the seed with a clear error. The server reads the content from the database. |
 | First content | One urology case and two masks (one easy, one hard) exist and pass validation. |
 | Prompt builder | A function turns one case and one mask into the instructions string: role, role rules, backstory, facts by tier, active vague answers, state rules, voice style. |
-| Picker | A function selects a random valid pair for a block and a level, with `score = 2 × case + mask` and the `excludedMasks` rule. |
+| Picker | A function selects a random row of `patients` (demographic, case, mask) for a block and a level, with `score = 2 × case + mask`. Case `eligibility` replaces the old `excludedMasks` rule; it limits demographics, not masks. |
 | Script | A command prints the instructions for one case and one mask, for testing. |
 
 ### M2 (T+6 to T+12): vertical slice

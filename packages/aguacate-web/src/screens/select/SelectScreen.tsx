@@ -311,7 +311,12 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             </h2>
           </div>
           <form className='start' onSubmit={start}>
-            <Field id='f-mode' label='Mode' hint={MODE_NOTE[mode]}>
+            <Field
+              id='f-mode'
+              label='Mode'
+              hint={
+                mode === 'test' && hasCode ? 'Exam conditions. A session with a patient code does not count for the scoreboard.' : MODE_NOTE[mode]
+              }>
               <Segmented
                 name='mode'
                 label='Mode'

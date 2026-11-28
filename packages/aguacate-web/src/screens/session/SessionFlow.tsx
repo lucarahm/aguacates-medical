@@ -5,6 +5,7 @@ import { ApiError, postJson } from '@/app/api';
 import { navigate } from '@/app/router';
 import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
+import { useToast } from '@/components/Toast';
 import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labels';
 import { PatientScene, preloadScene } from '@/scene';
 
@@ -58,6 +59,8 @@ const requestStart = (studentId: string, { block, level, mode, code }: StationCh
   return postJson('/sessions', body, StartSessionResponseSchema);
 };
 
+const isUnknownCode = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('no patient with this code');
+
 const isUnknownStudent = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('student not found');
 
 const noop = () => {};
@@ -86,6 +89,7 @@ const OverScene = ({ choice, room = false, children }: { choice: StationChoice; 
 );
 
 export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps) => {
+  const toast = useToast();
   const [step, setStep] = useState<Step>({ name: 'select' });
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
 
@@ -108,10 +112,14 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
     }
     let active = true;
     const current = identity.current;
-    const load = async (): Promise<Start> => {
+    const load = async (): Promise<Start | 'unknown-code'> => {
       try {
         return await requestStart(current.student.id, briefingChoice);
       } catch (error) {
+        // A wrong code must not fall back to the demo patient: the student asked for one exact patient.
+        if (isUnknownCode(error)) {
+          return 'unknown-code';
+        }
         // An id from an older database: identify again with the same name and birth date, then retry once.
         if (!isUnknownStudent(error)) {
           return null;
@@ -125,14 +133,20 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
       }
     };
     void load().then((start) => {
-      if (active) {
-        setStep((s) => (s.name === 'briefing' && s.choice === briefingChoice ? { ...s, start } : s));
+      if (!active) {
+        return;
       }
+      if (start === 'unknown-code') {
+        setStep({ name: 'select' });
+        toast(`No patient has the code ${briefingChoice.code}.`);
+        return;
+      }
+      setStep((s) => (s.name === 'briefing' && s.choice === briefingChoice ? { ...s, start } : s));
     });
     return () => {
       active = false;
     };
-  }, [briefingChoice]);
+  }, [briefingChoice, toast]);
 
   const submit = async (record: SessionRecord | null, report: StudentReport) => {
     if (!record) {

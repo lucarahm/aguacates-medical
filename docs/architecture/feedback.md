@@ -36,7 +36,7 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 ## Scores
 
 - Each domain gets a score from 0 to 10.
-- The numeric scores are visible in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
+- The numeric scores are visible in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only. A session started with a patient code never counts (`countsForScoreboard` in `@aguacate/shared`).
 - The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
 
 ## Charts

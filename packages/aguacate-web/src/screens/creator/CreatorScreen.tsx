@@ -48,6 +48,7 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
   const [open, setOpen] = useState<Column | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [saving, setSaving] = useState(false);
+  const [recentId, setRecentId] = useState<string | null>(null);
   const editor = useRef<HTMLElement>(null);
 
   const fail = useCallback((err: unknown) => toast(messageOf(err)), [toast]);
@@ -90,6 +91,7 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
       const saved = draft.patientId ? await api.updatePatient(draft.patientId, body) : await api.addPatient(body);
       await reload();
       setDraft(null);
+      setRecentId(saved.id);
       toast(draft.patientId ? `Patient ${saved.code} saved. Its code and links stay the same.` : `Patient ${saved.code} is in the pool.`);
     } catch (err) {
       fail(err);
@@ -158,7 +160,15 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
         {!board && !error && <p className='creator__loading'>Loading…</p>}
         {board && (
           <>
-            <PatientTable board={board} editingId={draft?.patientId ?? null} onEdit={edit} onShare={share} onRemove={remove} onNew={startNew} />
+            <PatientTable
+              board={board}
+              editingId={draft?.patientId ?? null}
+              recentId={recentId}
+              onEdit={edit}
+              onShare={share}
+              onRemove={remove}
+              onNew={startNew}
+            />
 
             {draft && (
               <section ref={editor} className='editor glass glass--frost' aria-labelledby='editor-title'>

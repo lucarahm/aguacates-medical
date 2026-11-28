@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { Segmented } from '@/components/Segmented';
@@ -61,13 +61,15 @@ const dateLabel = (iso: string) => new Date(iso).toLocaleDateString(undefined, {
 export interface PatientTableProps {
   board: CreatorBoard;
   editingId: string | null;
+  /** The patient saved last. It stays on top and highlighted, whatever the sort and filters say. */
+  recentId: string | null;
   onEdit: (patient: Patient) => void;
   onShare: (code: string) => void;
   onRemove: (patient: Patient) => void;
   onNew: () => void;
 }
 
-export const PatientTable = ({ board, editingId, onEdit, onShare, onRemove, onNew }: PatientTableProps) => {
+export const PatientTable = ({ board, editingId, recentId, onEdit, onShare, onRemove, onNew }: PatientTableProps) => {
   const [query, setQuery] = useState('');
   const [block, setBlock] = useState<BlockFilter>('all');
   const [personality, setPersonality] = useState('all');
@@ -88,11 +90,22 @@ export const PatientTable = ({ board, editingId, onEdit, onShare, onRemove, onNe
       )
       .toSorted((a, b) => a[sort.key].localeCompare(b[sort.key]) * sort.dir);
   }, [all, query, block, personality, sort]);
+  const recent = all.find((r) => r.patient.id === recentId);
+  const shown = recent ? [recent, ...rows.filter((r) => r !== recent)] : rows;
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (recentId) {
+      scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      section.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [recentId]);
 
   const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
 
   return (
-    <section className='ptable glass glass--frost' aria-labelledby='ptable-title'>
+    <section ref={section} className='ptable glass glass--frost' aria-labelledby='ptable-title'>
       <div className='ptable__bar'>
         <h2 className='ptable__title' id='ptable-title'>
           Patients <span>{all.length}</span>
@@ -136,7 +149,7 @@ export const PatientTable = ({ board, editingId, onEdit, onShare, onRemove, onNe
           <Icon name='chevDown' size='sm' />
         </span>
       </div>
-      <div className='ptable__scroll'>
+      <div ref={scroller} className='ptable__scroll'>
         <table className='ptable__table'>
           <thead>
             <tr>
@@ -158,9 +171,12 @@ export const PatientTable = ({ board, editingId, onEdit, onShare, onRemove, onNe
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.patient.id} className={r.patient.id === editingId ? 'is-editing' : ''}>
-                <td className='ptable__code'>{r.code}</td>
+            {shown.map((r) => (
+              <tr key={r.patient.id} className={`${r.patient.id === editingId ? 'is-editing' : ''} ${r === recent ? 'is-recent' : ''}`}>
+                <td className='ptable__code'>
+                  {r.code}
+                  {r === recent && <span className='ptable__saved'>Saved</span>}
+                </td>
                 <td aria-label={`${r.person}, ${r.personMeta}`}>
                   <span className='ptable__person'>
                     <img src={avatarUrl(r.person)} alt='' width={22} height={22} loading='lazy' />
@@ -198,7 +214,7 @@ export const PatientTable = ({ board, editingId, onEdit, onShare, onRemove, onNe
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && (
+        {shown.length === 0 && (
           <p className='ptable__empty'>
             {all.length === 0 ? 'No patients yet. Start with New patient.' : 'No patient matches the search and filters.'}
           </p>

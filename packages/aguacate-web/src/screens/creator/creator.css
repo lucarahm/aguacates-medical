@@ -939,3 +939,28 @@
     display: none;
   }
 }
+
+.ptable__table tbody tr.is-recent {
+  background: rgba(61, 138, 122, 0.1);
+  box-shadow: inset 3px 0 0 var(--pass);
+  animation: ptable-saved 1.6s var(--ease);
+}
+
+@keyframes ptable-saved {
+  0%,
+  30% {
+    background: rgba(61, 138, 122, 0.28);
+  }
+}
+
+.ptable__saved {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(61, 138, 122, 0.16);
+  color: var(--pass);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+}

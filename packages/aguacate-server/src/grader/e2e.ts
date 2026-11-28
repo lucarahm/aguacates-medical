@@ -136,7 +136,7 @@ for (const t of out.labels.tones) {
 }
 console.log('Calgary-Cambridge:');
 for (const c of out.labels.communication) {
-  console.log(`  ${c.item.padEnd(13)} ${c.rating}/2  ${c.reasoning}`);
+  console.log(`  ${c.item.padEnd(13)} ${c.rating}/4  ${c.reasoning}`);
 }
 console.log(
   `report match: diagnosis ${out.labels.report.diagnosis}; differentials ${JSON.stringify(out.labels.report.differentials)}; next steps ${JSON.stringify(out.labels.report.nextSteps)}\n  ${out.labels.report.reasoning}`,

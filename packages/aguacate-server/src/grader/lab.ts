@@ -61,7 +61,7 @@ export const scriptConsultation = (session: Session, request: LabRequest, openin
     tones: [],
     communication: (['initiate', 'gather', 'structure', 'relationship', 'explain', 'close'] as const).map((item) => ({
       item,
-      rating: request.communication,
+      rating: (request.communication * 2) as 0 | 2 | 4,
       at: null,
       quote: null,
       reasoning: 'Lab setting.',
@@ -140,6 +140,8 @@ const scriptedWriting = (labels: GradeLabels, session: Session): Writing => {
       ...missed.slice(0, 3).map((f) => ({ domain: 'history' as const, at: null, quote: null, advice: `Ask about ${topic(f.factId)}.` })),
     ],
     teacherFeedback: 'Lab feedback: this text comes from the scripted grader, not from the model.',
+    strengths: labels.facts.some((f) => f.elicited) ? ['You asked about the main complaint.'] : [],
+    improvements: missed.slice(0, 3).map((f) => `Ask about ${topic(f.factId)}.`),
   };
 };
 

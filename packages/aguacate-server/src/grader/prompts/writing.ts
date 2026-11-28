@@ -1,6 +1,7 @@
 import { bandForScore, type Domain } from '@aguacate/shared';
 
-import type { GradeLabels } from '../labels';
+import { RATING_LABELS, type GradeLabels } from '../labels';
+
 import type { ScoreResult } from '../score';
 
 export const WRITING_SYSTEM = `You are a supportive OSCE teacher. You write feedback for a medical student after a practice consultation.
@@ -13,7 +14,8 @@ Rules:
 - Use only quotes and times that appear in the findings below. Never invent a quote.
 - A hint names one concrete thing to do differently, and when a finding supports it, points to that line: what the student said and a better phrase.
 - Write at most 5 hints, the most useful first. Write one summary per domain, one or two sentences each.
-- The teacher feedback is one paragraph of 80 to 120 words: what went well, the one or two things to work on first, and encouragement.`;
+- The teacher feedback is one paragraph of 80 to 120 words: what went well, the one or two things to work on first, and encouragement.
+- Also list two to four strengths and two to four improvements. Each is one short line a student can scan, concrete and tied to this consultation, for example "You checked the patient's identity before you started" or "Ask about risk factors such as smoking and family history". Order each list by importance.`;
 
 const mmss = (ms: number) => {
   const total = Math.round(ms / 1000);
@@ -46,9 +48,7 @@ export const buildWritingPrompt = (input: {
     .filter((t) => t.tone !== 'neutral')
     .map((t) => `- ${t.tone} | ${mmss(t.at)} | at=${t.at} | "${t.quote}"`)
     .join('\n');
-  const communication = labels.communication
-    .map((c) => `- ${c.item} | ${['absent', 'partly', 'well'][c.rating]}${line(c.at, c.quote)} | ${c.reasoning}`)
-    .join('\n');
+  const communication = labels.communication.map((c) => `- ${c.item} | ${RATING_LABELS[c.rating]}${line(c.at, c.quote)} | ${c.reasoning}`).join('\n');
 
   const domains: Domain[] = score.domains.map((d) => d.domain);
 

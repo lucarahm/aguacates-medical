@@ -3,7 +3,7 @@ import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, Responsi
 
 import { bandForScore, type Band, type ProfileAxis, type StudentFeedback } from '@aguacate/shared';
 
-import { BAND_DOT, BAND_LABELS, DOMAIN_LABELS, PROFILE_LABELS } from './format';
+import { BAND_DOT, BAND_LABELS, PROFILE_LABELS } from './format';
 
 /** Band boundaries on the 0 to 10 scale: fail up to 4, borderline 5 and 6, pass from 7. */
 const RINGS = [4.5, 6.5, 10];
@@ -32,26 +32,26 @@ const BandDot = ({ cx, cy, payload }: DotProps) =>
     <circle cx={cx} cy={cy} r={7} fill={BAND_DOT[payload.band]} stroke='#fff' strokeWidth={2.5} />
   );
 
-interface Axis {
+export interface Axis {
   label: string;
   score: number;
   band: Band;
 }
 
-/** The skill profile when the grade has one, otherwise the four domains. Axes without a score are left out. */
-const axesOf = (feedback: StudentFeedback): Axis[] => {
-  const profile = feedback.profile.filter((p): p is { axis: ProfileAxis; score: number } => p.score !== null);
-  if (profile.length >= 3) {
-    return profile.map((p) => ({ label: PROFILE_LABELS[p.axis], score: p.score, band: bandForScore(p.score) }));
-  }
-  return feedback.domains.filter((d) => d.domain !== 'global').map((d) => ({ label: DOMAIN_LABELS[d.domain], score: d.score, band: d.band }));
-};
+/** Fewer axes than this make a radar misleading, so the page leaves it out. */
+export const MIN_RADAR_AXES = 5;
 
-/** Radar on the 0 to 10 scale; rings mark the band limits. Each dot has the colour of its band. */
-export const BandRadar = ({ feedback }: { feedback: StudentFeedback }) => {
+/** The axes of the skill profile that have a score. An axis is missing only when the rubric switched its item off. */
+export const profileAxes = (feedback: StudentFeedback): Axis[] =>
+  feedback.profile
+    .filter((p): p is { axis: ProfileAxis; score: number } => p.score !== null)
+    .map((p) => ({ label: PROFILE_LABELS[p.axis], score: p.score, band: bandForScore(p.score) }));
+
+/** The skill profile on the 0 to 10 scale; rings mark the band limits. Each dot has the colour of its band. */
+export const BandRadar = ({ axes }: { axes: Axis[] }) => {
   const narrow = useNarrow();
   const side = narrow ? 70 : 64;
-  const data = axesOf(feedback).map((a) => ({ axis: `${a.label}  ${a.score}`, score: a.score, band: a.band }));
+  const data = axes.map((a) => ({ axis: `${a.label}  ${a.score}`, score: a.score, band: a.band }));
 
   return (
     <div className='feedback-chart'>

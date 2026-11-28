@@ -132,7 +132,7 @@ describe('rubric', () => {
   });
 
   test('every grade records which rubric version produced it', () => {
-    expect(run().rubric).toEqual({ id: 'default', version: 2 });
+    expect(run().rubric).toEqual({ id: 'default', version: 3 });
   });
 
   test('lowering the red flag weight changes the history score', () => {
@@ -251,16 +251,22 @@ describe('one overall formula', () => {
 });
 
 describe('skill profile', () => {
-  test('eight axes from the Calgary-Cambridge ratings and the domain scores', async () => {
+  test('eight axes from the Calgary-Cambridge ratings (0 to 4) and the domain scores', async () => {
     const { skillProfile } = await import('./profile');
-    const profile = Object.fromEntries(skillProfile(fixtureLabels(), run()).map((p) => [p.axis, p.score]));
+    const profile = Object.fromEntries(skillProfile(fixtureLabels(), run(), defaultRubric()).map((p) => [p.axis, p.score]));
     expect(profile).toEqual({ opening: 10, gathering: 5, structure: 5, rapport: 5, explaining: 8, emotions: 6, facts: 5, diagnosis: 5 });
   });
 
-  test('an item the model did not rate gives a null axis instead of a zero', async () => {
+  test('an item the student never did is 0, also when the model left it out', async () => {
     const { skillProfile } = await import('./profile');
     const labels = fixtureLabels();
     labels.communication = labels.communication.filter((c) => c.item !== 'initiate');
-    expect(skillProfile(labels, run()).find((p) => p.axis === 'opening')?.score).toBeNull();
+    expect(skillProfile(labels, run(), defaultRubric()).find((p) => p.axis === 'opening')?.score).toBe(0);
+  });
+
+  test('only an item the rubric switched off has no value', async () => {
+    const { skillProfile } = await import('./profile');
+    const rubric = parseRubric({ ...defaultRubric(), communication: { itemWeights: { ...defaultRubric().communication.itemWeights, initiate: 0 } } });
+    expect(skillProfile(fixtureLabels(), run(), rubric).find((p) => p.axis === 'opening')?.score).toBeNull();
   });
 });

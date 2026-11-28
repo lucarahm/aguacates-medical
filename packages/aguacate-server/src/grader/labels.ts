@@ -26,10 +26,14 @@ export const CueLabelSchema = z.object({
   reasoning: z.string(),
 });
 
-/** One Calgary-Cambridge item, rated 0 (absent), 1 (partly) or 2 (well). */
+/** The rating scale of a Calgary-Cambridge item, from 0 to `RATING_MAX`. */
+export const RATING_LABELS = ['absent', 'poor', 'partly', 'good', 'excellent'] as const;
+export const RATING_MAX = RATING_LABELS.length - 1;
+
+/** One Calgary-Cambridge item, rated 0 (absent) to 4 (excellent). */
 export const ChecklistRatingSchema = z.object({
   item: z.enum(CALGARY_ITEMS),
-  rating: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  rating: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   at: at.nullable(),
   quote: z.string().nullable(),
   reasoning: z.string(),

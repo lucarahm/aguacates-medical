@@ -43,6 +43,8 @@ export const toStudentFeedback = (grade: StoredGrade, session: Session): Student
     patientConsistency: grade.payload.patientConsistency.filter((flag) => flag.affectsStudent),
     hints: grade.payload.hints,
     teacherFeedback: grade.payload.teacherFeedback,
+    strengths: grade.payload.strengths,
+    improvements: grade.payload.improvements,
     context: feedbackContext(session),
     profile: grade.payload.profile,
   });

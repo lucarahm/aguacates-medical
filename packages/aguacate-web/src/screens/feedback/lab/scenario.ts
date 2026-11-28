@@ -139,6 +139,8 @@ export const buildState = (scenario: Scenario): FeedbackState => {
         : [],
     hints: [...sample.feedback.hints, ...EXTRA_HINTS].slice(0, scenario.hints),
     teacherFeedback: scenario.teacherFeedback ? sample.feedback.teacherFeedback : '',
+    strengths: scenario.teacherFeedback ? sample.feedback.strengths : [],
+    improvements: scenario.teacherFeedback ? sample.feedback.improvements : [],
     profile: profileOf(scenario),
   };
 

@@ -6,7 +6,7 @@ import { Logo } from '@/components/Logo';
 import { Menu, MenuBar, MenuItem } from '@/components/Menu';
 import { PatientScene } from '@/scene';
 
-import { BandRadar } from './BandRadar';
+import { BandRadar, MIN_RADAR_AXES, profileAxes } from './BandRadar';
 import { CaseFile, type CaseFileContext } from './CaseFile';
 import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
@@ -102,7 +102,8 @@ const Failed = ({ reason, onRetry }: { reason: FailReason; onRetry: () => void }
   );
 };
 
-const hasTeacherFeedback = (feedback: FeedbackData['feedback']) => feedback.teacherFeedback !== '' || feedback.hints.length > 0;
+const hasTeacherFeedback = (feedback: FeedbackData['feedback']) =>
+  feedback.teacherFeedback !== '' || feedback.hints.length > 0 || feedback.strengths.length > 0 || feedback.improvements.length > 0;
 
 const BLOCK_LABEL = { emergency: 'Emergency care', urology: 'Urology' } as const;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -152,11 +153,13 @@ const Report = ({ data }: { data: FeedbackData }) => {
   const caseFile = caseFileContext(data);
   const hasTimeline = stateLog !== undefined && stateLog.length > 0;
   const teacher = hasTeacherFeedback(feedback);
+  const axes = profileAxes(feedback);
+  const radar = axes.length >= MIN_RADAR_AXES;
 
   return (
     <>
       <div className='feedback-grid'>
-        <Pane id='summary' title='Your result' className='feedback-result'>
+        <Pane id='summary' title='Your result' className={`feedback-result ${radar ? '' : 'feedback-grid__wide'}`}>
           <div className='feedback-result__overall'>
             <p className={`feedback-result__score feedback-result__score--${band}`}>
               <b>{feedback.overallScore}</b>
@@ -170,9 +173,11 @@ const Report = ({ data }: { data: FeedbackData }) => {
           <ScoreRows domains={skills} />
         </Pane>
 
-        <Pane id='skills' title='Your skills' meta='The profile behind your scores' className='feedback-chart-pane feedback-chart-pane--radar'>
-          <BandRadar feedback={feedback} />
-        </Pane>
+        {radar && (
+          <Pane id='skills' title='Your skills' meta='The profile behind your scores' className='feedback-chart-pane feedback-chart-pane--radar'>
+            <BandRadar axes={axes} />
+          </Pane>
+        )}
 
         {caseFile && <CaseFile context={caseFile} feedback={feedback} />}
 

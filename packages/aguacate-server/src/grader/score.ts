@@ -1,8 +1,8 @@
 import type { Domain, Session } from '@aguacate/shared';
 
 import { expectedResult } from './expected';
+import { RATING_MAX, type GradeLabels } from './labels';
 
-import type { GradeLabels } from './labels';
 import type { Rubric } from './rubric';
 import type { Signals } from './signals';
 
@@ -78,7 +78,7 @@ const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => 
 };
 
 const communication = (labels: GradeLabels, rubric: Rubric): Raw => {
-  const value = blend(labels.communication.map((c) => ({ value: c.rating / 2, weight: rubric.communication.itemWeights[c.item] })));
+  const value = blend(labels.communication.map((c) => ({ value: c.rating / RATING_MAX, weight: rubric.communication.itemWeights[c.item] })));
   return { value, parts: { checklist: value ?? 0 } };
 };
 

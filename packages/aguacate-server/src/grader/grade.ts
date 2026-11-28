@@ -67,6 +67,8 @@ export const assemblePayload = (input: {
   scores: ScoreResult;
   writing: Writing | null;
   newId?: () => string;
+  /** The rubric that produced the scores; the skill profile needs to know which items it switched off. */
+  rubric?: Rubric;
 }): GradePayload => {
   const { session, labels, scores, writing } = input;
   const newId = input.newId ?? (() => crypto.randomUUID());
@@ -149,9 +151,11 @@ export const assemblePayload = (input: {
     })),
     hints: writing?.hints ?? [],
     teacherFeedback: writing?.teacherFeedback ?? '',
+    strengths: writing?.strengths ?? [],
+    improvements: writing?.improvements ?? [],
     tones: labels.tones,
     rubric: scores.rubric,
-    profile: skillProfile(labels, scores),
+    profile: skillProfile(labels, scores, input.rubric ?? defaultRubric()),
   });
 };
 
@@ -263,7 +267,7 @@ export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
     warnings.push(`writing stage failed, the grade has scores but no written feedback: ${error.message}`);
   }
 
-  const payload = assemblePayload({ session, labels, scores, writing, newId: input.newId });
+  const payload = assemblePayload({ session, labels, scores, writing, newId: input.newId, rubric });
 
   return {
     payload,

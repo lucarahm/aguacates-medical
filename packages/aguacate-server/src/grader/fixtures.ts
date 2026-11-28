@@ -41,12 +41,12 @@ export const fixtureLabels = (): GradeLabels => ({
     { at: s(7, 34), tone: 'empathic', quote: 'I will stay with you through the tests.' },
   ],
   communication: [
-    { item: 'initiate', rating: 2, at: s(0, 8), quote: "Hello, I'm the doctor on duty today.", reasoning: 'Introduced and checked identity.' },
-    { item: 'gather', rating: 1, at: s(1, 12), quote: null, reasoning: 'Mostly closed questions.' },
-    { item: 'structure', rating: 1, at: s(5, 55), quote: 'Let me summarise what you told me so far.', reasoning: 'One summary, little signposting.' },
-    { item: 'relationship', rating: 1, at: s(4, 30), quote: null, reasoning: 'Warm once, dismissive once.' },
-    { item: 'explain', rating: 1, at: s(7, 20), quote: 'I think this could be angina.', reasoning: 'Named the problem, thin plan.' },
-    { item: 'close', rating: 2, at: s(7, 34), quote: 'I will stay with you through the tests.', reasoning: 'Clear and reassuring close.' },
+    { item: 'initiate', rating: 4, at: s(0, 8), quote: "Hello, I'm the doctor on duty today.", reasoning: 'Introduced and checked identity.' },
+    { item: 'gather', rating: 2, at: s(1, 12), quote: null, reasoning: 'Mostly closed questions.' },
+    { item: 'structure', rating: 2, at: s(5, 55), quote: 'Let me summarise what you told me so far.', reasoning: 'One summary, little signposting.' },
+    { item: 'relationship', rating: 2, at: s(4, 30), quote: null, reasoning: 'Warm once, dismissive once.' },
+    { item: 'explain', rating: 2, at: s(7, 20), quote: 'I think this could be angina.', reasoning: 'Named the problem, thin plan.' },
+    { item: 'close', rating: 4, at: s(7, 34), quote: 'I will stay with you through the tests.', reasoning: 'Clear and reassuring close.' },
   ],
   report: {
     diagnosis: 'related',

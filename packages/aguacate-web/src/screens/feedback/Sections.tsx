@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { Icon } from '@/components/Icon';
+
 import type { Band, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
@@ -164,6 +166,32 @@ export const KeyMoments = ({ moments }: { moments: FeedbackFinding[] }) => (
 export const TeacherFeedback = ({ feedback }: { feedback: FeedbackData['feedback'] }) => (
   <div className='feedback-teacher'>
     {feedback.teacherFeedback && <p className='feedback-teacher__text'>{feedback.teacherFeedback}</p>}
+    {(feedback.strengths.length > 0 || feedback.improvements.length > 0) && (
+      <div className='feedback-proscons'>
+        <section className='feedback-proscons__col feedback-proscons__col--pro' aria-label='What went well'>
+          <h3 className='feedback-proscons__title'>
+            <Icon name='check' size='xs' />
+            What went well
+          </h3>
+          <ul>
+            {feedback.strengths.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </section>
+        <section className='feedback-proscons__col feedback-proscons__col--con' aria-label='What to work on'>
+          <h3 className='feedback-proscons__title'>
+            <Icon name='arrowRight' size='xs' />
+            What to work on
+          </h3>
+          <ul>
+            {feedback.improvements.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    )}
     {feedback.hints.length > 0 && (
       <ol className='feedback-quotes'>
         {feedback.hints.map((hint) => (

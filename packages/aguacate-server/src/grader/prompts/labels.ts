@@ -65,7 +65,7 @@ ${facts}
 EMOTIONAL CUES (id | cue | good response)
 ${cues || '(none)'}
 
-COMMUNICATION ITEMS to rate with 0 (absent), 1 (partly) or 2 (done well). Rate exactly these items:
+COMMUNICATION ITEMS to rate with 0 (absent), 1 (poor), 2 (partly), 3 (good) or 4 (excellent). Rate exactly these items:
 ${enabledItems.map((i) => `- ${i}: ${CALGARY_DEFINITIONS[i]}`).join('\n')}
 
 TONES for each student turn:

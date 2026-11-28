@@ -2,7 +2,7 @@ import type { StudentFeedback } from '@aguacate/shared';
 
 import type { FeedbackContext, FeedbackData } from './types';
 
-type MockDraft = FeedbackContext & { feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'context'> };
+type MockDraft = FeedbackContext & { feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'strengths' | 'improvements' | 'context'> };
 
 const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
@@ -249,6 +249,16 @@ export const mockFeedback: FeedbackData = {
     ],
     teacherFeedback:
       'You opened the consultation well and found the main features of the chest tightness. Your summary helped the patient feel heard. The two things to work on first: respond to worry before you reassure, and ask about risk factors and red flags such as sweating early. Your reasoning was close, keep going.',
+    strengths: [
+      "You introduced yourself and checked the patient's identity first.",
+      'You found the onset, the trigger on exertion and the arm pain.',
+      'Your summary helped the patient feel heard.',
+    ],
+    improvements: [
+      'Respond to the worry before you reassure.',
+      'Ask about smoking, family history and sweating with the pain.',
+      'Name myocardial infarction as a differential.',
+    ],
     context: {
       stationTitle: draft.stationTitle,
       block: 'emergency',

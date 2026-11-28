@@ -97,6 +97,8 @@ export const StudentFeedbackSchema = z.object({
   patientConsistency: z.array(PatientConsistencyFlagSchema),
   hints: z.array(HintSchema),
   teacherFeedback: z.string(),
+  strengths: z.array(z.string()),
+  improvements: z.array(z.string()),
   context: FeedbackContextSchema,
   /** The skill profile behind the four domain scores, shown on the radar. */
   profile: z.array(ProfileScoreSchema),

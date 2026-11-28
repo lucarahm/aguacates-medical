@@ -129,6 +129,9 @@ export const GradePayloadSchema = z.object({
   patientConsistency: z.array(PatientConsistencyFlagSchema),
   hints: z.array(HintSchema).default([]),
   teacherFeedback: z.string().default(''),
+  /** Short points for the student: what went well and what to work on. */
+  strengths: z.array(z.string()).default([]),
+  improvements: z.array(z.string()).default([]),
   tones: z.array(TurnToneSchema).default([]),
   rubric: RubricRefSchema.nullable().default(null),
   profile: z.array(ProfileScoreSchema).default([]),

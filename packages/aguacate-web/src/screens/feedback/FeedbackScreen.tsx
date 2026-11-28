@@ -11,7 +11,7 @@ import { CaseFile, type CaseFileContext } from './CaseFile';
 import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
 import { BAND_LABELS } from './format';
-import { ConsistencyNotes, DomainChip, DomainEvidence, KeyMoments, ReasoningCompare, Section, TeacherFeedback } from './Sections';
+import { ConsistencyNotes, DomainEvidence, KeyMoments, Pane, ReasoningCompare, ScoreRows, Section, TeacherFeedback } from './Sections';
 import { DEMO_SESSION_ID, useFeedback, type FailReason, type FeedbackState } from './useFeedback';
 
 import type { FeedbackData } from './types';
@@ -46,7 +46,7 @@ const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ b
 
 const caseFileContext = (data: FeedbackData): CaseFileContext | null => {
   const { patient, expected, studentReport, facts } = data;
-  return patient && expected && studentReport && facts ? { patient, expected, studentReport, facts } : null;
+  return patient && expected && facts ? { patient, expected, studentReport, facts } : null;
 };
 
 const Grading = () => {
@@ -104,6 +104,45 @@ const Failed = ({ reason, onRetry }: { reason: FailReason; onRetry: () => void }
 
 const hasTeacherFeedback = (feedback: FeedbackData['feedback']) => feedback.teacherFeedback !== '' || feedback.hints.length > 0;
 
+const BLOCK_LABEL = { emergency: 'Emergency care', urology: 'Urology' } as const;
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The header of the page, built like the head of the dashboard: logo, the session in one line, the station, and stat chips. */
+const FeedbackHead = ({ data }: { data: FeedbackData }) => {
+  const { feedback, session, facts } = data;
+  const asked = facts?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
+  const flags = facts?.filter((f) => f.redFlag);
+  const flagsAsked = flags?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
+
+  return (
+    <header className='feedback-top'>
+      <Logo className='feedback-top__logo' />
+      <div className='feedback-top__text'>
+        <p className='feedback-top__team'>
+          Feedback
+          {session && ` · ${BLOCK_LABEL[session.block]} · ${capitalize(session.mode)} · ${capitalize(session.level)}`}
+        </p>
+        <h1 className='feedback-top__title'>{data.stationTitle ?? 'Your session'}</h1>
+      </div>
+      <p className='feedback-top__stats'>
+        <span>
+          <b>{feedback.overallScore}</b>/10 overall
+        </span>
+        {facts && asked !== undefined && (
+          <span>
+            Asked <b>{asked}</b> of {facts.length}
+          </span>
+        )}
+        {flags && flags.length > 0 && (
+          <span>
+            Red flags <b>{flagsAsked}</b> of {flags.length}
+          </span>
+        )}
+      </p>
+    </header>
+  );
+};
+
 const Report = ({ data }: { data: FeedbackData }) => {
   const { feedback, stateLog, studentReport, expected, facts } = data;
   const overall = feedback.domains.find((d) => d.domain === 'global');
@@ -112,55 +151,45 @@ const Report = ({ data }: { data: FeedbackData }) => {
   const band = feedback.overallBand;
   const caseFile = caseFileContext(data);
   const hasTimeline = stateLog !== undefined && stateLog.length > 0;
+  const teacher = hasTeacherFeedback(feedback);
 
   return (
     <>
-      <section id='summary' className='feedback-summary' aria-label='Summary'>
-        <div className='feedback-pane feedback-overall glass glass--frost'>
-          <div className='feedback-overall__result'>
-            <p className='feedback-eyebrow'>Overall result</p>
-            <p className={`feedback-overall__band feedback-overall__band--${band}`}>
-              <span className='feedback-overall__dot' aria-hidden='true' />
-              {BAND_LABELS[band]}
-              <span className='feedback-overall__score'>{feedback.overallScore}/10</span>
+      <div className='feedback-grid'>
+        <Pane id='summary' title='Your result' className='feedback-result'>
+          <div className='feedback-result__overall'>
+            <p className={`feedback-result__score feedback-result__score--${band}`}>
+              <b>{feedback.overallScore}</b>
+              <span>/10</span>
             </p>
-          </div>
-          {overall && <p className='feedback-overall__summary'>{overall.summary}</p>}
-          <div className='feedback-overall__chips'>
-            {skills.map((d) => (
-              <DomainChip key={d.domain} domain={d} />
-            ))}
-          </div>
-        </div>
-
-        <div className={`feedback-board ${caseFile ? 'has-case' : ''}`}>
-          {caseFile && <CaseFile context={caseFile} feedback={feedback} />}
-          <div className='feedback-charts'>
-            <div className='feedback-pane feedback-chart-pane feedback-chart-pane--radar glass glass--frost'>
-              <header className='feedback-pane__bar'>
-                <h2 className='feedback-pane__title'>Your skills</h2>
-              </header>
-              <BandRadar domains={feedback.domains} />
+            <div>
+              <p className='feedback-result__band'>{BAND_LABELS[band]}</p>
+              {overall && <p className='feedback-result__summary'>{overall.summary}</p>}
             </div>
-            {hasTimeline && (
-              <div className='feedback-pane feedback-chart-pane feedback-chart-pane--timeline glass glass--frost'>
-                <header className='feedback-pane__bar'>
-                  <h2 className='feedback-pane__title'>How the patient felt</h2>
-                </header>
-                <EmotionTimeline stateLog={stateLog} moments={moments} />
-              </div>
-            )}
           </div>
-        </div>
-      </section>
+          <ScoreRows domains={skills} />
+        </Pane>
 
-      {hasTeacherFeedback(feedback) && (
-        <Section id='teacher' title='Teacher feedback' hint='What went well and what to work on next time.'>
-          <TeacherFeedback feedback={feedback} />
-        </Section>
-      )}
+        <Pane id='skills' title='Your skills' meta='0 to 10' className='feedback-chart-pane feedback-chart-pane--radar'>
+          <BandRadar domains={feedback.domains} />
+        </Pane>
 
-      <Section id='evidence' title='Evidence' hint='The lines of your consultation behind each result.'>
+        {caseFile && <CaseFile context={caseFile} feedback={feedback} />}
+
+        {teacher && (
+          <Pane id='teacher' title='Teacher feedback' meta='What to work on next time' className={caseFile ? '' : 'feedback-grid__wide'}>
+            <TeacherFeedback feedback={feedback} />
+          </Pane>
+        )}
+
+        {hasTimeline && (
+          <Pane id='timeline' title='How the patient felt' className='feedback-chart-pane feedback-chart-pane--timeline feedback-grid__wide'>
+            <EmotionTimeline stateLog={stateLog} moments={moments} />
+          </Pane>
+        )}
+      </div>
+
+      <Section id='evidence' title='Evidence' hint='The lines of your consultation behind each result'>
         <div className='feedback-evidence-grid'>
           {skills.map((d) => (
             <DomainEvidence key={d.domain} domain={d} data={data} />
@@ -169,22 +198,19 @@ const Report = ({ data }: { data: FeedbackData }) => {
       </Section>
 
       {moments.length > 0 && (
-        <Section
-          id='moments'
-          title='Key moments'
-          hint={hasTimeline ? 'The dots on the timeline: lines that changed how the patient felt.' : 'Lines that changed how the patient felt.'}>
+        <Section id='moments' title='Key moments' hint={hasTimeline ? 'The dots on the timeline' : 'Lines that changed how the patient felt'}>
           <KeyMoments moments={moments} />
         </Section>
       )}
 
       {feedback.patientConsistency.length > 0 && (
-        <Section id='slips' title='Where the patient slipped'>
+        <Section id='slips' title='Where the patient slipped' hint='Not counted against you'>
           <ConsistencyNotes data={data} facts={facts} />
         </Section>
       )}
 
       {studentReport && expected && (
-        <Section id='reasoning' title='Your reasoning' hint='Your report next to the expected result.'>
+        <Section id='reasoning' title='Your reasoning' hint='Your report next to the expected result'>
           <ReasoningCompare studentReport={studentReport} expected={expected} />
         </Section>
       )}
@@ -194,8 +220,10 @@ const Report = ({ data }: { data: FeedbackData }) => {
 
 const sectionsOf = (data: FeedbackData) =>
   [
-    { id: 'summary', label: 'Summary', shown: true },
+    { id: 'summary', label: 'Your result', shown: true },
     { id: 'teacher', label: 'Teacher feedback', shown: hasTeacherFeedback(data.feedback) },
+    { id: 'case-file', label: 'Case file', shown: caseFileContext(data) !== null },
+    { id: 'timeline', label: 'How the patient felt', shown: (data.stateLog?.length ?? 0) > 0 },
     { id: 'evidence', label: 'Evidence', shown: true },
     { id: 'moments', label: 'Key moments', shown: keyMoments(data.feedback.domains, data.feedback.findings).length > 0 },
     { id: 'slips', label: 'Where the patient slipped', shown: data.feedback.patientConsistency.length > 0 },
@@ -251,12 +279,7 @@ export const FeedbackPage = ({ state, onRetry, note, toolbar }: FeedbackPageProp
 
       <div className='feedback-scroll'>
         <main className={`feedback ${data ? '' : 'feedback--centered'}`}>
-          {data && (
-            <header className='feedback-head'>
-              <p className='feedback-eyebrow'>Feedback</p>
-              <h1 className='feedback-head__title'>{data.stationTitle ?? 'Your session'}</h1>
-            </header>
-          )}
+          {data && <FeedbackHead data={data} />}
           {data && note && (
             <p className='feedback-demo-note' role='note'>
               {note}

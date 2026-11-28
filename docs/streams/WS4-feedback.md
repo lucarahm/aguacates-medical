@@ -140,6 +140,10 @@ Built on the Drizzle schema of `feat/data`. All functions live in `packages/agua
 
 ### Feedback screen
 
+Redesign, 2026-11-28: the page follows the dashboard. Head with logo, session line, station title and stat chips; panes with a title bar; a first screen of "Your result" (overall score and the four skills as scoreboard rows with bars and bands), the radar on the 0 to 10 scale, the case file and the teacher feedback; then the timeline, evidence, key moments, patient slips and reasoning. The case file stays visible without a report (walkout).
+
+Feedback lab (`#/feedback-lab`, development builds only): the real feedback page driven by a scenario editor (presets, page states, scores, facts asked, red flags, patient slip, written feedback, which context exists), plus "Real session", which creates a graded session through the server (`POST /api/feedback-lab/sessions`, scripted grader for free or the live model) and opens it through the real route.
+
 Files in `packages/aguacate-web/src/screens/feedback/`. It runs on mock data from `mock.ts`, a chest-pain patient who minimizes. `loadFeedback()` in `FeedbackScreen.tsx` is the single place to swap for `GET /api/sessions/:id/feedback`.
 
 The first screen holds everything the student needs, split into a factual and an emotional side. The rest is below the fold.

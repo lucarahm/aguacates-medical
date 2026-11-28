@@ -37,6 +37,7 @@ const find = {
 const draft: MockDraft = {
   stationTitle: 'Chest tightness on exertion',
   patient: { name: 'Karl Huber', age: 52, sex: 'male', job: 'Truck driver' },
+  session: { block: 'emergency', level: 'medium', mode: 'practice' },
   feedback: {
     sessionId: id(900),
     overallBand: 'borderline',

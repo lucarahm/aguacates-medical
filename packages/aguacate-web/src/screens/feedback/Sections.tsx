@@ -3,20 +3,42 @@ import type { ReactNode } from 'react';
 import type { Band, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
-import { BAND_LABELS, DOMAIN_LABELS, formatTime } from './format';
+import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS, formatTime } from './format';
 
 import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackFact, FeedbackFinding } from './types';
 
-export const Section = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) => (
-  <section id={id} className='feedback-pane feedback-section glass glass--frost' aria-labelledby={`${id}-title`}>
-    <header className='feedback-section__head'>
-      <h2 className='feedback-section__title' id={`${id}-title`}>
+/** A window like the panes of the dashboard: a title bar with an optional note or control on the right, then the content. */
+export const Pane = ({
+  id,
+  title,
+  meta,
+  aside,
+  className = '',
+  children,
+}: {
+  id: string;
+  title: string;
+  meta?: string;
+  aside?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) => (
+  <section id={id} className={`feedback-pane glass glass--frost ${className}`} aria-labelledby={`${id}-title`}>
+    <header className='feedback-pane__bar'>
+      <h2 className='feedback-pane__title' id={`${id}-title`}>
         {title}
       </h2>
-      {hint && <p className='feedback-muted'>{hint}</p>}
+      {meta && <p className='feedback-pane__meta'>{meta}</p>}
+      {aside}
     </header>
-    <div className='feedback-section__body'>{children}</div>
+    <div className='feedback-pane__body'>{children}</div>
   </section>
+);
+
+export const Section = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) => (
+  <Pane id={id} title={title} meta={hint} className='feedback-section'>
+    {children}
+  </Pane>
 );
 
 export const BandPill = ({ band }: { band: Band }) => <span className={`tag tag--${band} feedback-pill`}>{BAND_LABELS[band]}</span>;
@@ -102,12 +124,28 @@ export const ReasoningCompare = ({ studentReport, expected }: { studentReport: S
   </div>
 );
 
-export const DomainChip = ({ domain }: { domain: FeedbackDomain }) => (
-  <div className='feedback-chip'>
-    <span>{DOMAIN_LABELS[domain.domain]}</span>
-    <span className='feedback-chip__score'>{domain.score}</span>
-    <BandPill band={domain.band} />
-  </div>
+/** The skills as rows like the scoreboard on the dashboard: name, score with a bar, and the band. */
+export const ScoreRows = ({ domains }: { domains: FeedbackDomain[] }) => (
+  <ol className='feedback-scores'>
+    {domains.map((d) => (
+      <li key={d.domain} className='feedback-score'>
+        <span className='feedback-score__name'>
+          {DOMAIN_LABELS[d.domain]}
+          <span className='feedback-score__hint'>{DOMAIN_HINTS[d.domain]}</span>
+        </span>
+        <span className='feedback-score__value'>
+          <span>
+            <b>{d.score}</b>
+            <span className='sr-only'> out of 10</span>
+          </span>
+          <span className='feedback-score__bar' aria-hidden='true'>
+            <i style={{ width: `${d.score * 10}%` }} />
+          </span>
+        </span>
+        <BandPill band={d.band} />
+      </li>
+    ))}
+  </ol>
 );
 
 export const KeyMoments = ({ moments }: { moments: FeedbackFinding[] }) => (

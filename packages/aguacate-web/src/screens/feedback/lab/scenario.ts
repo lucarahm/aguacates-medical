@@ -132,6 +132,7 @@ export const buildState = (scenario: Scenario): FeedbackState => {
   const data: FeedbackData = {
     feedback,
     stationTitle: sample.stationTitle,
+    session: sample.session,
     patient: scenario.caseFile ? sample.patient : undefined,
     facts: scenario.caseFile ? sample.facts : undefined,
     expected: scenario.caseFile || scenario.report ? sample.expected : undefined,

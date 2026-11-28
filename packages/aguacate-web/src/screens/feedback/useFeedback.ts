@@ -22,8 +22,8 @@ export type FeedbackState = { status: 'grading' } | { status: 'ready'; data: Fee
 
 /** Spreads the session context of the response into the fields the screen reads. A session without a report shows no reasoning section. */
 const toFeedbackData = (feedback: StudentFeedback): FeedbackData => {
-  const { stationTitle, patient, facts, stateLog, report, expected } = feedback.context;
-  return { feedback, stationTitle, patient, facts, stateLog, studentReport: report ?? undefined, expected };
+  const { stationTitle, block, level, mode, patient, facts, stateLog, report, expected } = feedback.context;
+  return { feedback, stationTitle, session: { block, level, mode }, patient, facts, stateLog, studentReport: report ?? undefined, expected };
 };
 
 const reasonOf = (error: unknown): FailReason => {

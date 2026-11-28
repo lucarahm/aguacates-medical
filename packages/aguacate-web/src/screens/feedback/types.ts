@@ -1,4 +1,4 @@
-import type { Demographics, StateLogEntry, StudentFeedback, StudentReport } from '@aguacate/shared';
+import type { Block, Demographics, Level, Mode, StateLogEntry, StudentFeedback, StudentReport } from '@aguacate/shared';
 
 export interface FeedbackFact {
   id: string;
@@ -14,9 +14,10 @@ export interface ExpectedResult {
 
 export type FeedbackPatient = Pick<Demographics, 'name' | 'age' | 'sex' | 'job'>;
 
-/** Context the screen can show next to the feedback. StudentFeedback does not carry it yet, so every field is optional. */
+/** Context the screen shows next to the feedback. The route sends it in `StudentFeedback.context`; demo and lab data may leave parts out, so every field is optional in `FeedbackData`. */
 export interface FeedbackContext {
   stationTitle: string;
+  session: { block: Block; level: Level; mode: Mode };
   patient: FeedbackPatient;
   stateLog: StateLogEntry[];
   facts: FeedbackFact[];

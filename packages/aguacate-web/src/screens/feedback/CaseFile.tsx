@@ -4,7 +4,8 @@ import { formatTime } from './format';
 
 import type { FeedbackContext } from './types';
 
-export type CaseFileContext = Pick<FeedbackContext, 'patient' | 'expected' | 'studentReport' | 'facts'>;
+/** The report is optional: after a walkout the case file still shows what the patient had. */
+export type CaseFileContext = Pick<FeedbackContext, 'patient' | 'expected' | 'facts'> & { studentReport?: FeedbackContext['studentReport'] };
 
 const Checkbox = ({ checked }: { checked: boolean }) => (
   <span aria-hidden='true' className={`feedback-check ${checked ? 'is-checked' : ''}`}>
@@ -22,10 +23,10 @@ export const CaseFile = ({ context, feedback }: { context: CaseFileContext; feed
   const { patient, expected, studentReport, facts } = context;
   const rows = facts.map((fact) => ({ fact, finding: feedback.findings.find((f) => f.factId === fact.id) }));
   const asked = rows.filter((r) => r.finding?.elicited).length;
-  const matched = studentReport.workingDiagnosis.trim().toLowerCase() === expected.workingDiagnosis.trim().toLowerCase();
+  const matched = studentReport?.workingDiagnosis.trim().toLowerCase() === expected.workingDiagnosis.trim().toLowerCase();
 
   return (
-    <article className='feedback-pane feedback-casefile glass glass--frost' aria-label='Case file'>
+    <article id='case-file' className='feedback-pane feedback-casefile glass glass--frost' aria-label='Case file'>
       <header className='feedback-pane__bar'>
         <h2 className='feedback-pane__title'>Case file</h2>
         <p className='feedback-pane__meta'>
@@ -40,10 +41,17 @@ export const CaseFile = ({ context, feedback }: { context: CaseFileContext; feed
         </div>
         <div>
           <Label>Your diagnosis</Label>
-          <p className='feedback-casefile__diagnosis feedback-casefile__diagnosis--yours'>
-            {studentReport.workingDiagnosis}
-            <span className={`tag ${matched ? 'tag--pass' : 'tag--borderline'}`}>{matched ? 'Matches' : 'Differs'}</span>
-          </p>
+          {studentReport ? (
+            <p className='feedback-casefile__diagnosis feedback-casefile__diagnosis--yours'>
+              {studentReport.workingDiagnosis}
+              <span className={`tag ${matched ? 'tag--pass' : 'tag--borderline'}`}>{matched ? 'Matches' : 'Differs'}</span>
+            </p>
+          ) : (
+            <p className='feedback-casefile__diagnosis feedback-casefile__diagnosis--yours'>
+              <span className='feedback-muted'>No report submitted</span>
+              <span className='tag tag--fail'>Missing</span>
+            </p>
+          )}
         </div>
       </div>
 

@@ -18,6 +18,7 @@
     },
     "test": {
       "dependsOn": [],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/data/seed/**", "$TURBO_ROOT$/packages/aguacate-shared/src/**"],
       "outputs": []
     }
   }

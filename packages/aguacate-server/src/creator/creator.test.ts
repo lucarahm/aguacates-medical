@@ -84,9 +84,9 @@ describe('creator routes', () => {
   test('the board lists the seeded content', async () => {
     const { call, creator } = setup();
     const b = await board(call, creator.id);
-    expect(b.demographics).toHaveLength(4);
-    expect(b.cases).toHaveLength(3);
-    expect(b.patients).toHaveLength(4);
+    expect(b.demographics).toHaveLength(8);
+    expect(b.cases).toHaveLength(4);
+    expect(b.patients).toHaveLength(8);
     expect(b.patients.every((p) => /^\d{8}$/.test(p.code))).toBe(true);
   });
 
@@ -120,7 +120,7 @@ describe('creator routes', () => {
     expect(PatientSchema.parse(await again.json()).code).toBe(patient.code);
 
     expect((await call(`/api/creator/patients/${patient.id}`, { method: 'DELETE', as: creator.id })).status).toBe(204);
-    expect((await board(call, creator.id)).patients).toHaveLength(4);
+    expect((await board(call, creator.id)).patients).toHaveLength(8);
   });
 
   test('a demographic under the minimum age is refused', async () => {
@@ -180,7 +180,7 @@ describe('seed after creator edits', () => {
     expect(again.status).toBe(201);
     expect(() => seedDatabase(db)).not.toThrow();
     const after = (await board(call, creator.id)).patients;
-    expect(after).toHaveLength(4);
+    expect(after).toHaveLength(8);
     expect(after.find((p) => p.caseId === seeded!.caseId && p.demographicId === seeded!.demographicId)?.code).toBe(seeded!.code);
   });
 });
@@ -209,7 +209,7 @@ describe('AI-assisted case', () => {
     const saved = await call('/api/creator/cases', { method: 'POST', as: creator.id, body: draft });
     expect(saved.status).toBe(201);
     const after = await board(call, creator.id);
-    expect(after.cases).toHaveLength(4);
+    expect(after.cases).toHaveLength(5);
     expect(after.cases.find((c) => c.title === draft.title)?.eligibility.minAge).toBe(18);
   });
 

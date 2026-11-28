@@ -164,30 +164,180 @@
     "name": "NSTEMI",
     "icd10": "I21.4",
     "block": "emergency",
-    "differentialIds": [],
-    "nextSteps": [],
+    "differentialIds": [
+      "26feb28a-f9ef-4144-9254-5f16f51221f3",
+      "ef8ebaa3-b769-46fb-907d-b3d82814784e",
+      "3da8b1d6-8959-4ad9-b1f4-6916061c8323",
+      "dfe63500-1609-487f-ba3e-91716dff1e0e",
+      "07329936-082f-4606-b4c2-40fdc72843cd"
+    ],
+    "nextSteps": [
+      "Obtain and interpret a 12-lead ECG within 10 minutes of first medical contact and repeat it if symptoms recur or the initial ECG is inconclusive",
+      "Use serial high-sensitivity troponin with a validated rapid protocol and interpret the results alongside symptoms and ECG findings",
+      "Start cardiac monitoring and give an aspirin loading dose if appropriate",
+      "Arrange cardiology review for antithrombotic therapy and risk-based angiography, with immediate escalation for very high-risk features"
+    ],
     "reviewedBy": null,
-    "features": []
+    "features": [
+      {
+        "id": "2a64457c-7e1c-4240-8e6c-8856b29d66a0",
+        "category": "complaint",
+        "topic": "chest pressure at rest",
+        "clinical": "Acute central chest pressure that may occur at rest",
+        "layExample": "I was sitting down when a heavy pressure came on in my chest.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "e369eb36-d87b-4236-82a7-1f1700c5b048",
+        "category": "symptom",
+        "topic": "pain radiation",
+        "clinical": "Chest discomfort may radiate to an arm, shoulder or jaw",
+        "layExample": "The pressure went down my arm.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "ae204bdb-77e1-43d6-b7ba-3297713bc497",
+        "category": "symptom",
+        "topic": "shortness of breath",
+        "clinical": "Breathlessness can accompany or be the main symptom of myocardial ischaemia",
+        "layExample": "I suddenly felt out of breath without doing anything.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
   },
   {
     "id": "3da8b1d6-8959-4ad9-b1f4-6916061c8323",
     "name": "Aortic dissection",
     "icd10": "I71.0",
     "block": "emergency",
-    "differentialIds": [],
-    "nextSteps": [],
+    "differentialIds": ["ef8ebaa3-b769-46fb-907d-b3d82814784e", "dd3ca45d-142f-4419-8f0a-eb55e6a85487", "dfe63500-1609-487f-ba3e-91716dff1e0e"],
+    "nextSteps": [
+      "Check haemodynamic status, blood pressure in both arms, peripheral pulses and neurological findings",
+      "Arrange urgent CT angiography of the aorta when feasible and consider bedside transoesophageal echocardiography when instability precludes transfer to CT",
+      "Obtain urgent input from an aortic team and start monitored pain control and intravenous heart rate and blood pressure control when tolerated",
+      "Arrange emergency surgery for acute type A dissection and urgent specialist assessment for complicated type B dissection"
+    ],
     "reviewedBy": null,
-    "features": []
+    "features": [
+      {
+        "id": "62baf79a-39f4-44b8-90bf-4c482e9ea7dd",
+        "category": "complaint",
+        "topic": "abrupt severe chest or back pain",
+        "clinical": "Severe chest or back pain that reaches maximum intensity abruptly",
+        "layExample": "The pain hit all at once and was awful from the first second.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "bded2223-1e99-473f-b1d9-d9f4887dfab1",
+        "category": "symptom",
+        "topic": "pain into the back",
+        "clinical": "Chest pain can extend into the interscapular area",
+        "layExample": "I felt it between my shoulder blades as well.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "b38f70da-a14e-486c-bbc4-f106069720ee",
+        "category": "symptom",
+        "topic": "new weakness",
+        "clinical": "Focal neurological symptoms with abrupt pain suggest branch-vessel malperfusion",
+        "layExample": "My left arm suddenly felt weak when the pain started.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "9b8f1a25-4061-4a66-b747-5b4f6d325114",
+        "category": "history",
+        "topic": "known aortic aneurysm",
+        "clinical": "A known thoracic aortic aneurysm increases suspicion for acute aortic syndrome",
+        "layExample": "I was told before that part of my aorta was enlarged.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      }
+    ]
   },
   {
     "id": "dfe63500-1609-487f-ba3e-91716dff1e0e",
     "name": "Pulmonary embolism",
     "icd10": "I26.9",
     "block": "emergency",
-    "differentialIds": [],
-    "nextSteps": [],
+    "differentialIds": [
+      "e7b4893b-37e9-4683-9b0b-058283fccf1a",
+      "dd3ca45d-142f-4419-8f0a-eb55e6a85487",
+      "3da8b1d6-8959-4ad9-b1f4-6916061c8323",
+      "07329936-082f-4606-b4c2-40fdc72843cd"
+    ],
+    "nextSteps": [
+      "Check vital signs and oxygen saturation, and urgently escalate haemodynamic instability for resuscitation and specialist review",
+      "Assess clinical probability using the two-level PE Wells score in stable patients when PE is suspected",
+      "Obtain D-dimer if PE is unlikely and arrange CT pulmonary angiography if PE is likely or D-dimer is positive",
+      "Consider interim therapeutic anticoagulation if indicated testing is delayed after assessing bleeding risk",
+      "Treat confirmed PE with anticoagulation and assess for urgent reperfusion if haemodynamically unstable"
+    ],
     "reviewedBy": null,
-    "features": []
+    "features": [
+      {
+        "id": "e9386cff-9852-4824-8674-675ebb5c21b8",
+        "category": "complaint",
+        "topic": "unexplained shortness of breath",
+        "clinical": "New unexplained dyspnoea",
+        "layExample": "I got out of breath all of a sudden.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "c3af291c-cbfa-454e-8382-163dc2826461",
+        "category": "symptom",
+        "topic": "pleuritic chest pain",
+        "clinical": "Chest discomfort that worsens with inspiration",
+        "layExample": "My chest hurts more when I take a deep breath.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "62ba74b6-0a45-4cb1-8a07-febdf3595cd2",
+        "category": "symptom",
+        "topic": "coughing up blood",
+        "clinical": "Haemoptysis can occur with pulmonary embolism",
+        "layExample": "I noticed streaks of blood when I coughed.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "5a06339a-428a-49ed-9e37-a780d3f73f67",
+        "category": "symptom",
+        "topic": "one-sided leg swelling",
+        "clinical": "Unilateral leg swelling or pain suggests a possible deep vein thrombosis",
+        "layExample": "One calf has been sore and more swollen than the other.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "50c2d906-d503-4ce3-8809-1b35d3fdd373",
+        "category": "history",
+        "topic": "recent surgery or immobilisation",
+        "clinical": "Recent surgery or prolonged immobility increases the likelihood of venous thromboembolism",
+        "layExample": "I had an operation a couple of weeks ago and spent days in bed.",
+        "prevalence": "occasional",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
   },
   {
     "id": "fdd51717-2d01-4767-817b-a0902cbabed7",
@@ -276,10 +426,57 @@
     "name": "Epididymo-orchitis",
     "icd10": "N45.9",
     "block": "urology",
-    "differentialIds": [],
-    "nextSteps": [],
+    "differentialIds": ["26c5a447-e5b0-4f28-a044-5064e7def600", "45da9741-808a-4c8d-8322-988839e49a62", "1f58f896-cbc7-48fc-b933-39f10b8e7b34"],
+    "nextSteps": [
+      "Examine the scrotum and arrange immediate urological assessment if testicular torsion is suspected",
+      "Obtain midstream urine for culture and first-void urine for gonorrhoea and chlamydia testing by NAAT",
+      "Select empiric antibiotics for likely pathogens using local guidance, then adjust to microbiology results",
+      "Offer pain relief and scrotal support, and arrange STI follow-up and partner management when indicated",
+      "Arrange hospital assessment for severe illness or suspected abscess"
+    ],
     "reviewedBy": null,
-    "features": []
+    "features": [
+      {
+        "id": "a8494ea7-13a3-497a-947e-20904c37e6b7",
+        "category": "complaint",
+        "topic": "progressive scrotal pain",
+        "clinical": "Unilateral scrotal pain that typically builds over hours to days",
+        "layExample": "One side has been getting more and more sore since yesterday.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "1335acf7-a8ee-46d0-9761-b44dd04d06b5",
+        "category": "symptom",
+        "topic": "scrotal swelling",
+        "clinical": "Unilateral scrotal swelling associated with inflammation",
+        "layExample": "That side looks swollen and feels tender.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "2fb748b4-7c18-46d3-9a25-6489a6b41421",
+        "category": "symptom",
+        "topic": "fever",
+        "clinical": "Fever can accompany epididymo-orchitis, especially when infection is severe",
+        "layExample": "I started feeling feverish last night.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "9cb97e07-a5b8-4a48-8068-9e196c631027",
+        "category": "history",
+        "topic": "recent urinary instrumentation",
+        "clinical": "Recent urinary tract instrumentation increases the likelihood of an enteric cause",
+        "layExample": "I had a urinary catheter put in recently.",
+        "prevalence": "occasional",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
   },
   {
     "id": "1f58f896-cbc7-48fc-b933-39f10b8e7b34",
@@ -306,6 +503,487 @@
     "name": "Spermatocele",
     "icd10": "N43.4",
     "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "26c5a447-e5b0-4f28-a044-5064e7def600",
+    "name": "Testicular torsion",
+    "icd10": "N44.0",
+    "block": "urology",
+    "differentialIds": ["31eae479-637b-45da-88af-aeefb8875711", "45da9741-808a-4c8d-8322-988839e49a62", "1f58f896-cbc7-48fc-b933-39f10b8e7b34"],
+    "nextSteps": [
+      "Assess the time of onset and examine both testes for tenderness, swelling and abnormal lie",
+      "Contact urology immediately for suspected torsion and arrange urgent scrotal exploration",
+      "Use Doppler ultrasound if the diagnosis is uncertain and imaging can be obtained without delaying surgery",
+      "If torsion is confirmed, assess viability, fix a salvageable testis and fix the contralateral testis during exploration"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "7903ef19-913e-4cdc-850e-14b331b3a7a1",
+        "category": "complaint",
+        "topic": "sudden testicular pain",
+        "clinical": "Abrupt severe pain in one testis",
+        "layExample": "One of my testicles suddenly started hurting really badly.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "06be0361-00ea-43f4-b3e0-6d5c4ff58421",
+        "category": "symptom",
+        "topic": "nausea or vomiting",
+        "clinical": "Nausea or vomiting accompanying the onset of scrotal pain",
+        "layExample": "The pain made me feel like I was going to throw up.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "ce346904-37fb-4007-8423-addf3a791de1",
+        "category": "symptom",
+        "topic": "scrotal swelling",
+        "clinical": "Swelling on the painful side of the scrotum",
+        "layExample": "That side looks bigger than usual.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "1ead441d-9b9b-4e51-84b2-486746456e73",
+    "name": "Ureteral stone",
+    "icd10": "N20.1",
+    "block": "urology",
+    "differentialIds": ["3641e640-5de3-47d8-8f15-754ca9219a2c", "b0139407-0046-4d19-ae82-6380d3704dc4"],
+    "nextSteps": [
+      "Offer an NSAID for renal colic if appropriate and reassess pain control",
+      "Check urinalysis and renal function, and send a urine culture if infection is suspected",
+      "Obtain initial ultrasound and confirm suspected ureteral stone with non-contrast CT when appropriate",
+      "Arrange immediate imaging when fever, a solitary kidney or diagnostic uncertainty is present",
+      "Escalate urgently to urology for anuria or suspected infected obstruction, with prompt antibiotics and urgent drainage when infection and obstruction coexist"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "0a9b52e6-817e-49d2-bf02-06a7e98b5361",
+        "category": "complaint",
+        "topic": "colicky flank pain",
+        "clinical": "Severe unilateral flank pain that can come in waves and radiate towards the groin",
+        "layExample": "The pain comes in waves and travels from my side down towards my groin.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "83b2e926-d328-48aa-8362-8d1f0d543d71",
+        "category": "symptom",
+        "topic": "nausea or vomiting",
+        "clinical": "Nausea or vomiting associated with renal colic",
+        "layExample": "When the pain gets bad, I feel sick.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "a5be0af8-e4bf-4e3e-b0ab-ff9e96d1398d",
+        "category": "symptom",
+        "topic": "visible blood in urine",
+        "clinical": "Visible haematuria can occur with a ureteral stone",
+        "layExample": "My urine looked pink earlier.",
+        "prevalence": "occasional",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "3f5b8ba2-495a-4803-9b17-e2c93a82a538",
+        "category": "symptom",
+        "topic": "fever or chills",
+        "clinical": "Fever or rigors with renal colic raise concern for infection behind an obstruction",
+        "layExample": "I've been shivering even under a blanket.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "3641e640-5de3-47d8-8f15-754ca9219a2c",
+    "name": "Acute pyelonephritis",
+    "icd10": "N10",
+    "block": "urology",
+    "differentialIds": ["1ead441d-9b9b-4e51-84b2-486746456e73", "b0139407-0046-4d19-ae82-6380d3704dc4", "8aaf9943-b29d-474c-aa93-3ef926acaae3"],
+    "nextSteps": [
+      "Check vital signs, assess for sepsis and examine for flank tenderness",
+      "Obtain urinalysis and urine culture with susceptibility testing before antibiotics if this can be done promptly",
+      "Start empiric antibiotics based on illness severity and local resistance, then tailor treatment to culture results",
+      "Use ultrasound to assess for obstruction when suspected, and obtain urgent further imaging if the patient deteriorates or symptoms persist despite 48 to 72 hours of appropriate therapy",
+      "Arrange hospital assessment if systemically very unwell or unable to take oral treatment, and urgently involve urology if infected obstruction is suspected"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "44331cc5-2bf6-4bb4-96f8-489e5aa2901a",
+        "category": "complaint",
+        "topic": "flank pain",
+        "clinical": "Flank pain in the setting of an upper urinary tract infection",
+        "layExample": "I've got an ache in my side, just under my ribs.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "5a5a2379-d359-4125-93d6-f84356285ae1",
+        "category": "symptom",
+        "topic": "fever or rigors",
+        "clinical": "Fever or shaking chills suggesting systemic infection",
+        "layExample": "I felt feverish and couldn't stop shaking.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "62141256-d387-40a9-a40a-cd8d8e2689a1",
+        "category": "symptom",
+        "topic": "painful urination",
+        "clinical": "Dysuria may accompany pyelonephritis",
+        "layExample": "It stings when I pee.",
+        "prevalence": "occasional",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "5840c814-7ad3-4537-8ca9-5a8ba22f0ec0",
+        "category": "symptom",
+        "topic": "nausea or vomiting",
+        "clinical": "Nausea or vomiting associated with upper urinary tract infection",
+        "layExample": "I've felt sick to my stomach since yesterday.",
+        "prevalence": "occasional",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "b0139407-0046-4d19-ae82-6380d3704dc4",
+    "name": "Acute cystitis",
+    "icd10": "N30.0",
+    "block": "urology",
+    "differentialIds": ["3641e640-5de3-47d8-8f15-754ca9219a2c", "1ead441d-9b9b-4e51-84b2-486746456e73", "8aaf9943-b29d-474c-aa93-3ef926acaae3"],
+    "nextSteps": [
+      "Check for fever, chills and flank pain to assess for a systemic urinary tract infection",
+      "In women with typical lower urinary symptoms, ask about vaginal discharge and consider dipstick testing if the diagnosis is unclear",
+      "Send urine for culture in pregnancy, in men, and if symptoms are atypical, persistent or recurrent, or resistance is a concern",
+      "Choose antibiotic treatment when indicated using local guidance, pregnancy status and any culture results",
+      "Advise reassessment if symptoms worsen or fail to start improving within 48 hours of starting antibiotics"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "40484f6a-fc4c-45e5-b52d-8782208a8823",
+        "category": "complaint",
+        "topic": "painful urination",
+        "clinical": "Dysuria with a recent onset of lower urinary tract symptoms",
+        "layExample": "It burns when I pee.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "a838d1d7-52ba-45ae-addb-bceb2eaa6e26",
+        "category": "symptom",
+        "topic": "frequent urination",
+        "clinical": "Increased urinary frequency",
+        "layExample": "I've been going to the toilet much more than usual.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "dd5cd117-bdec-4563-99fb-3b77afbd3955",
+        "category": "symptom",
+        "topic": "urinary urgency",
+        "clinical": "Sudden urge to void that is difficult to defer",
+        "layExample": "When I need to go, I have to get to a toilet straight away.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "8aaf9943-b29d-474c-aa93-3ef926acaae3",
+    "name": "Acute bacterial prostatitis",
+    "icd10": "N41.0",
+    "block": "urology",
+    "differentialIds": ["b0139407-0046-4d19-ae82-6380d3704dc4", "3641e640-5de3-47d8-8f15-754ca9219a2c", "ef55c84a-7813-4d9a-9b56-26e5c0372ab3"],
+    "nextSteps": [
+      "Check vital signs and assess for sepsis and acute urinary retention",
+      "Obtain a midstream urine sample for culture before antibiotics if this can be done promptly",
+      "Use gentle rectal examination if needed to assess prostate tenderness and avoid prostatic massage",
+      "Start empiric antibiotics according to clinical severity and local guidance, then adjust to culture results",
+      "Refer to hospital for suspected sepsis, acute retention or prostatic abscess, or if symptoms fail to start improving within 48 hours of antibiotics"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "165c6796-9e2b-4463-9595-c9fdbd6cdf39",
+        "category": "complaint",
+        "topic": "perineal pain",
+        "clinical": "Acute pelvic or perineal pain associated with voiding symptoms",
+        "layExample": "It hurts between my legs, behind my testicles.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "eb43a8d8-6b72-41ec-ba72-58adc6076d8b",
+        "category": "symptom",
+        "topic": "painful urination",
+        "clinical": "Acute dysuria associated with prostatic infection",
+        "layExample": "Peeing started to sting all of a sudden.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "a66fbe9f-906e-4dbb-8bdf-bcc70d69cbd2",
+        "category": "symptom",
+        "topic": "fever or malaise",
+        "clinical": "Fever or malaise accompanying abrupt urinary symptoms",
+        "layExample": "I feel hot, achy and really wiped out.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "5dc609ee-07e5-4456-b758-6e61175ece25",
+        "category": "symptom",
+        "topic": "inability to pass urine",
+        "clinical": "Acute urinary retention as a complication of prostatitis",
+        "layExample": "I feel like I need to pee but nothing comes out.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "ef8ebaa3-b769-46fb-907d-b3d82814784e",
+    "name": "STEMI",
+    "icd10": null,
+    "block": "emergency",
+    "differentialIds": ["3da8b1d6-8959-4ad9-b1f4-6916061c8323", "07329936-082f-4606-b4c2-40fdc72843cd", "dfe63500-1609-487f-ba3e-91716dff1e0e"],
+    "nextSteps": [
+      "Obtain and interpret a 12-lead ECG within 10 minutes of first medical contact and start cardiac monitoring",
+      "Activate the STEMI reperfusion pathway on a diagnostic ECG without waiting for troponin results",
+      "Give an aspirin loading dose if appropriate and coordinate additional antithrombotic treatment with the reperfusion team",
+      "Arrange immediate primary PCI if achievable within 120 minutes of diagnosis",
+      "If timely primary PCI is unavailable and symptoms began within 12 hours, assess eligibility for fibrinolysis and arrange immediate transfer to a PCI centre"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "be3bf1ae-f260-468e-adaa-e9725665115d",
+        "category": "complaint",
+        "topic": "persistent chest pressure",
+        "clinical": "Persistent central pressure or tightness consistent with myocardial ischaemia",
+        "layExample": "Something feels like it's pressing hard on my chest, and it hasn't let up.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "6d535cd4-c9dc-46fd-8771-30c63a35f4f7",
+        "category": "symptom",
+        "topic": "pain radiation",
+        "clinical": "Chest discomfort extending to the arm, shoulder or jaw",
+        "layExample": "The pressure spreads up into my jaw.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "d2181087-1ccd-41f2-b783-dabd3a9125ac",
+        "category": "symptom",
+        "topic": "sweating",
+        "clinical": "Diaphoresis during the episode of chest discomfort",
+        "layExample": "I broke out in a cold sweat when it started.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "6bbc3a01-194c-4dbb-983e-095a3b51f452",
+        "category": "symptom",
+        "topic": "shortness of breath",
+        "clinical": "Dyspnoea accompanying symptoms of myocardial ischaemia",
+        "layExample": "I feel short of breath even sitting still.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "07329936-082f-4606-b4c2-40fdc72843cd",
+    "name": "Acute pericarditis",
+    "icd10": "I30.9",
+    "block": "emergency",
+    "differentialIds": ["ef8ebaa3-b769-46fb-907d-b3d82814784e", "dfe63500-1609-487f-ba3e-91716dff1e0e", "e7b4893b-37e9-4683-9b0b-058283fccf1a"],
+    "nextSteps": [
+      "Obtain a 12-lead ECG and assess for acute coronary syndrome and other urgent causes of chest pain",
+      "Check C-reactive protein and troponin, and obtain a chest X-ray and transthoracic echocardiogram",
+      "Assess for myocardial involvement, large effusion and tamponade, and admit patients with high-risk findings",
+      "Once uncomplicated pericarditis is established, treat with aspirin or an NSAID plus colchicine when suitable, with gastroprotection"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "a463b217-33a6-4a7a-9053-d832c83639e1",
+        "category": "complaint",
+        "topic": "sharp chest pain",
+        "clinical": "Sharp chest pain aggravated by deep inspiration",
+        "layExample": "It feels like a stab in my chest when I breathe in deeply.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "b582c494-2395-457b-bcd6-d03c5529c341",
+        "category": "symptom",
+        "topic": "positional chest pain",
+        "clinical": "Pain worsens when supine and eases when sitting forward",
+        "layExample": "Lying flat makes it worse, but leaning forward takes the edge off.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "d1ca5b74-6a9c-48f3-8496-d70f9ba0068b",
+        "category": "symptom",
+        "topic": "high fever",
+        "clinical": "Temperature above 38 °C is a high-risk feature in acute pericarditis",
+        "layExample": "I checked at home and my temperature was over 38.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "e7b4893b-37e9-4683-9b0b-058283fccf1a",
+    "name": "Primary spontaneous pneumothorax",
+    "icd10": "J93.1",
+    "block": "emergency",
+    "differentialIds": ["dfe63500-1609-487f-ba3e-91716dff1e0e", "07329936-082f-4606-b4c2-40fdc72843cd", "dd3ca45d-142f-4419-8f0a-eb55e6a85487"],
+    "nextSteps": [
+      "Check vital signs and oxygen saturation promptly and assess for respiratory or circulatory compromise",
+      "Obtain a chest X-ray if stable and treat suspected tension pneumothorax immediately if unstable",
+      "Consider observation for an adult with minimal symptoms and no physiological compromise when follow-up is available",
+      "Consider ambulatory treatment, aspiration or chest drainage based on symptoms, risk and local expertise",
+      "Arrange respiratory follow-up with repeat imaging as appropriate and provide instructions for worsening breathlessness"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "e6d0f81d-5fa0-4555-a06a-01f7db3209fa",
+        "category": "complaint",
+        "topic": "sudden one-sided chest pain",
+        "clinical": "Abrupt sharp unilateral chest pain",
+        "layExample": "I suddenly got a sharp pain on one side of my chest.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "43323209-dd3c-4d77-9068-4729aef8aa4a",
+        "category": "symptom",
+        "topic": "pain on inspiration",
+        "clinical": "Chest pain increases with deep inspiration",
+        "layExample": "A deep breath makes the pain sharper.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "8bcb7136-4a16-4a79-8bde-b56d8013bac3",
+        "category": "symptom",
+        "topic": "shortness of breath",
+        "clinical": "New dyspnoea, with severe or worsening breathlessness prompting urgent reassessment",
+        "layExample": "I can't catch my breath like I normally can.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "3e7dd31a-4501-4264-9c43-1a5a901af06b",
+    "name": "Fifth metacarpal neck fracture",
+    "icd10": "S62.33",
+    "block": "emergency",
+    "differentialIds": ["3487b579-f6a6-4d4c-b40d-788e1da524d8", "083a9425-9a27-486a-a787-d00ab554d51c"],
+    "nextSteps": [
+      "Offer pain relief and examine the skin, finger rotation, tendon function and neurovascular status",
+      "Obtain three-view hand radiographs",
+      "For a stable closed fracture with acceptable alignment, use buddy taping and early finger movement when appropriate",
+      "Arrange urgent hand surgery assessment for an open fracture, malrotation or neurovascular compromise",
+      "Give written aftercare and return precautions with follow-up according to local practice"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "9c7dadca-6df4-45e8-bb9b-aa3977d19cf8",
+        "category": "complaint",
+        "topic": "pain near the little-finger knuckle",
+        "clinical": "Focal pain over the fifth metacarpal neck after impact to the knuckles",
+        "layExample": "It hurts just behind my little-finger knuckle.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "06d9d75a-fd49-47e0-80cb-d70475c8d5d9",
+        "category": "symptom",
+        "topic": "swelling and bruising",
+        "clinical": "Swelling and bruising along the little-finger side of the hand",
+        "layExample": "The outside of my hand puffed up and went purple.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "c0430f71-d621-4360-a3d1-f23fcd41b10c",
+        "category": "symptom",
+        "topic": "pain on gripping",
+        "clinical": "Pain limiting fist closure or grip following injury",
+        "layExample": "It hurts when I try to make a fist or hold a cup.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "3487b579-f6a6-4d4c-b40d-788e1da524d8",
+    "name": "Hand contusion",
+    "icd10": "S60.2",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "083a9425-9a27-486a-a787-d00ab554d51c",
+    "name": "Little-finger metacarpophalangeal joint sprain",
+    "icd10": "S63.61",
+    "block": "emergency",
     "differentialIds": [],
     "nextSteps": [],
     "reviewedBy": null,

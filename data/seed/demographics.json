@@ -6,7 +6,7 @@
     "sex": "male",
     "job": "carpenter",
     "country": "AT",
-    "voice": "ugandan_man"
+    "voice": "brian"
   },
   {
     "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e02",
@@ -33,6 +33,42 @@
     "sex": "female",
     "job": "primary school teacher",
     "country": "AT",
+    "voice": "sarah"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e05",
+    "name": "Markus Bruder",
+    "age": 69,
+    "sex": "male",
+    "job": "retired master brewer",
+    "country": "DE",
+    "voice": "markus"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e06",
+    "name": "Loretta Mae Jenkins",
+    "age": 73,
+    "sex": "female",
+    "job": "retired church choir director",
+    "country": "US",
     "voice": "alabama_granny"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e07",
+    "name": "Samuel Kato",
+    "age": 25,
+    "sex": "male",
+    "job": "civil engineering student",
+    "country": "UG",
+    "voice": "ugandan_man"
+  },
+  {
+    "id": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e08",
+    "name": "Aliana Myroz",
+    "age": 24,
+    "sex": "female",
+    "job": "alpine ski instructor and barista",
+    "country": "AT",
+    "voice": "manus_sister"
   }
 ]

@@ -38,19 +38,19 @@ describe('seed', () => {
   test('loads the demo patients and is idempotent', () => {
     const db = seededDb();
     const first = count(db);
-    expect(first.cases).toBe(3);
+    expect(first.cases).toBe(4);
     expect(first.masks).toBeGreaterThanOrEqual(1);
-    expect(first.patients).toBe(4);
+    expect(first.patients).toBe(8);
     expect(
       listPatientsForBlock(db, 'urology')
         .map((p) => p.item.demographics.name)
         .sort(),
-    ).toEqual(['Lukas Brandt', 'Thomas Berger']);
+    ).toEqual(['Lukas Brandt', 'Markus Bruder', 'Thomas Berger']);
     expect(
       listPatientsForBlock(db, 'emergency')
         .map((p) => p.item.demographics.name)
         .sort(),
-    ).toEqual(['Eva Lindner', 'Karl Huber']);
+    ).toEqual(['Aliana Myroz', 'Eva Lindner', 'Karl Huber', 'Loretta Mae Jenkins', 'Samuel Kato']);
     const codes = listPatients(db).map((p) => p.code);
     seedDatabase(db);
     expect(count(db)).toEqual(first);
@@ -201,7 +201,7 @@ describe('POST /api/sessions', () => {
     const session = getSession(db, body.sessionId);
     expect(calls[0]!.instructions).toBe(session!.instructions);
     expect(session?.instructions).toContain(session!.caseSnapshot.demographics.name);
-    expect(['Thomas Berger', 'Lukas Brandt']).toContain(session!.caseSnapshot.demographics.name);
+    expect(['Thomas Berger', 'Lukas Brandt', 'Markus Bruder']).toContain(session!.caseSnapshot.demographics.name);
     expect(session?.status).toBe('started');
     expect(session?.level).toBe('hard');
     expect(session?.diagnosisSnapshot.map((d) => d.id)).toContain(session!.caseSnapshot.primaryDiagnosisId);
@@ -225,7 +225,7 @@ describe('POST /api/sessions', () => {
     expect(session.patientId).toBe(eva.patient.id);
     expect(session.block).toBe('emergency');
     expect(session.caseSnapshot.demographics.sex).toBe('female');
-    expect(session.caseSnapshot.voice).toBe('alabama_granny');
+    expect(session.caseSnapshot.voice).toBe('sarah');
   });
 
   test('a code session in test mode never counts for the scoreboard', async () => {

@@ -1,6 +1,23 @@
+import { env } from '../env';
+
+const REALTIME_MODEL = 'gpt-realtime-2.1';
+const REALTIME_MODEL_MINI = 'gpt-realtime-2.1-mini';
+const CLIENT_SECRETS_URL = 'https://api.openai.com/v1/realtime/client_secrets';
+
+interface ClientSecretResponse {
+  value?: string;
+  expires_at?: number;
+  error?: { message?: string };
+}
+
 export interface MintEphemeralKeyInput {
   voice: string;
   instructions: string;
+}
+
+export interface MintEphemeralKeyArgs extends MintEphemeralKeyInput {
+  enableStateTool?: boolean;
+  model?: typeof REALTIME_MODEL | typeof REALTIME_MODEL_MINI;
 }
 
 export interface EphemeralKey {
@@ -8,7 +25,76 @@ export interface EphemeralKey {
   model: string;
 }
 
-// TODO: remove stub
-export const mintEphemeralKey = async (_input: MintEphemeralKeyInput): Promise<EphemeralKey> => {
-  throw new Error('WS2: mintEphemeralKey is not implemented');
+/** Creates a short-lived Realtime credential without exposing the server API key. */
+export const mintEphemeralKey = async ({
+  voice,
+  instructions,
+  enableStateTool = true,
+  model = REALTIME_MODEL,
+}: MintEphemeralKeyArgs): Promise<EphemeralKey> => {
+  const apiKey = env.OPENAI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY is not configured');
+  }
+
+  if (!voice.trim() || !instructions.trim()) {
+    throw new Error('Voice and instructions are required to create a Realtime session');
+  }
+
+  const response = await fetch(CLIENT_SECRETS_URL, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      session: {
+        type: 'realtime',
+        model,
+        instructions,
+        ...(enableStateTool
+          ? {
+              tools: [
+                {
+                  type: 'function',
+                  name: 'set_state',
+                  description: 'Report the patient emotional state after a reply.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      anxiety: { type: 'number', minimum: 0, maximum: 10 },
+                      trust: { type: 'number', minimum: 0, maximum: 10 },
+                      frustration: { type: 'number', minimum: 0, maximum: 10 },
+                      understanding: { type: 'number', minimum: 0, maximum: 10 },
+                      mood: { type: 'string', enum: ['neutral', 'happy', 'tired', 'angry', 'worried', 'confused', 'curious'] },
+                    },
+                    required: ['anxiety', 'trust', 'frustration', 'understanding', 'mood'],
+                    additionalProperties: false,
+                  },
+                },
+              ],
+              tool_choice: 'auto',
+            }
+          : {}),
+        audio: {
+          input: {
+            transcription: { model: 'gpt-4o-mini-transcribe' },
+            turn_detection: { type: 'semantic_vad', eagerness: 'medium' },
+          },
+          output: {
+            voice,
+          },
+        },
+      },
+    }),
+  });
+
+  const result = (await response.json()) as ClientSecretResponse;
+
+  if (!response.ok || !result.value) {
+    throw new Error(result.error?.message ?? `Realtime client secret request failed (${response.status})`);
+  }
+
+  return { key: result.value, model };
 };

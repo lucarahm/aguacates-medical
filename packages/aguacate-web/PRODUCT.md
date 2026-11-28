@@ -37,7 +37,7 @@ Success means:
 ## Positioning
 
 - **Objective truth with a personality mask.** Each patient combines a reviewed **case** (the facts) with a **mask** (the behaviour). n cases and m masks give up to n × m distinct patients.
-- **Trained like a real standardized patient.** Facts unlock in tiers: volunteered, on ask, on rapport, only on a specific question. A misreport is a bounded imprecision that the case file states. The patient never lies.
+- **Trained like a real standardized patient.** Facts unlock in tiers: volunteered, on ask, on rapport, only on a specific question. A vague answer is a bounded imprecision that the case file states. The patient never lies.
 - **Visible, measurable empathy.** The patient tracks anxiety, trust, frustration and understanding. The student's words change these values during the session. The eyes on the patient's LED visor show the change live, and the feedback shows the curve over time.
 - **Proof beyond one lucky run.** An evaluation harness tests every case and mask pair and reports pass rates for disclosure, consistency and role rules.
 
@@ -76,6 +76,14 @@ A test is a simulation, not a real exam. Both modes are saved to history.
 
 Each surface lists its job, its content and its states. The data shapes come from `@aguacate/shared`.
 
+### 0. Identify (first visit on a device)
+
+- **Job:** get the student into the app in seconds, without an account.
+- **Content:** display name, birth date in `dd-mm-yyyy`, continue. Returning students type the same pair and get their history back.
+- **States:** empty, invalid date format, identifying, identified (then the select screen).
+- **Rules:** no password. After identification, never show the birth date again. The browser remembers the student id.
+- **Data:** `POST /api/students/identify` with `{ displayName, birthDate }` returns `Student`.
+
 ### 1. Select (`#/`)
 
 - **Job:** start a session in under 10 seconds.
@@ -111,10 +119,10 @@ Each surface lists its job, its content and its states. The data shapes come fro
   - A result per domain: history, communication, empathy, clinical reasoning, global. Shown as **pass, borderline or fail**, never as a number.
   - A radar chart with three rings (fail, borderline, pass) and no numbers on the axes.
   - An emotion timeline: anxiety, trust, frustration and understanding over the session, with markers at key student lines ("2:14 'that's nothing serious': anxiety up").
-  - Facts found and facts missed; missed red flags stand out.
+  - Findings: the facts the student uncovered and the facts they missed; missed red flags stand out.
   - Evidence quotes with timestamps per domain.
-  - Consistency flags: patient statements that contradicted the case (rare).
-  - The answer key compared with the student's report.
+  - Patient consistency flags, only when they affected the result: the patient contradicted the case, and that fact was not counted against the student (rare).
+  - The expected result (diagnosis, differentials, next steps) compared with the student's report.
 - **States:** grading in progress, ready, grading failed.
 - **Data:** `StudentFeedback`, `SessionRecord.stateLog`, `SessionRecord.transcript`.
 
@@ -128,14 +136,14 @@ Each surface lists its job, its content and its states. The data shapes come fro
 ### 7. Patient creator (`#/creator`)
 
 - **Job:** a teacher turns a case they know into a playable patient in minutes.
-- **Content:** a list of cases and masks; a case editor with demographics, opening line, facts with a disclosure tier each, red flags, misreports, emotional cues, challenge questions and the answer key; a mask editor with style, start state and sensitivity; a review status (unreviewed until a reviewer is set). Planned: paste free text and let a model draft the case.
+- **Content:** a list of cases and masks; a case editor: the teacher selects a primary diagnosis (and optional comorbidities) from the catalogue, gets its common findings proposed as facts, removes what does not apply and writes the concrete content in lay words; free facts for background, history, medication and social life; demographics with country, backstory, opening line, disclosure tier and red-flag mark per fact, pertinent negatives, vague answers, emotional cues, challenge questions and the differentials and next steps (pre-filled from the diagnosis); a mask editor with style, start state and sensitivity; a review status (unreviewed until a reviewer is set). Planned: paste free text and let a model draft the case.
 - **States:** list, editing, validation errors, saved, unreviewed, reviewed.
-- **Data:** `Case`, `Mask`.
+- **Data:** `Diagnosis`, `Case`, `Mask`.
 
 ### 8. Admin (`#/admin`)
 
 - **Job:** let the team tune the patient.
-- **Content:** all sessions with raw 0 to 10 scores, prompts, state traces, latency samples, consistency flags.
+- **Content:** all sessions with raw 0 to 10 scores, prompts, state traces, all patient consistency flags.
 - **States:** password prompt, list, detail.
 - **Data:** `GradeReport`, `SessionRecord`.
 
@@ -145,8 +153,8 @@ Each surface lists its job, its content and its states. The data shapes come fro
 - Voice runs through the OpenAI Realtime API over WebRTC. Low latency is graded. Nothing in the interface may delay the voice.
 - Numeric scores never reach the student.
 - The patient's emotion is shown only through the visor eyes and the voice. The interface does not show the live emotion values to the student during the session.
-- Terminology, used the same way everywhere: **case**, **mask**, **block**, **station**, **difficulty** (Easy, Medium, Hard), **mode** (practice, test), **disclosure tier**, **misreport**, **emotional state**, **pass / borderline / fail**, **patient creator**.
-- Undecided: findings on request (vitals and examination results during the session), note taking during the session.
+- Terminology, used the same way everywhere: **diagnosis**, **clinical feature**, **fact** (objective truth), **finding** (what the student uncovered), **case**, **mask**, **block**, **station**, **difficulty** (Easy, Medium, Hard), **mode** (practice, test), **disclosure tier**, **vague answer**, **pertinent negative**, **emotional state**, **pass / borderline / fail**, **patient creator**.
+- Undecided: examination results on request (vitals and examination during the session), note taking during the session.
 - Full design and decisions: `AGENTS.md` and `docs/architecture/*.md` at the repo root.
 
 ## Brand Commitments

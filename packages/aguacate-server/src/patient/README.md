@@ -6,7 +6,8 @@
 
 | File | Content |
 |---|---|
-| `loader.ts` | reads `data/cases/**` and `data/masks/**`, validates with `CaseSchema` and `MaskSchema`, fails at start on a broken file |
+| `loader.ts` | reads diagnoses, cases and masks from the database (through `db/` functions) |
+| `seed.ts` | script: validates `data/seed/*.json` with the insert schemas and upserts by id |
 | `picker.ts` | random valid case and mask pair for a block and level |
 | `prompt.ts` | builds the instructions from a case and a mask |
 | `print-prompt.ts` | script: prints the instructions for one case and one mask |

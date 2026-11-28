@@ -49,7 +49,7 @@ The browser connects directly to the OpenAI Realtime API over WebRTC. The server
 | 3D | React Three Fiber and drei on Three.js |
 | Charts | shadcn charts (Recharts) |
 | Backend | Bun, Hono |
-| Database | `bun:sqlite` with `PRAGMA journal_mode=WAL` |
+| Database | SQLite (`bun:sqlite`, WAL) with Drizzle; Zod from drizzle-zod |
 | Validation | Zod schemas for cases, masks and grader output |
 | Grader | OpenAI reasoning model with Structured Outputs |
 
@@ -60,7 +60,7 @@ The browser connects directly to the OpenAI Realtime API over WebRTC. The server
 | `packages/aguacate-web` | `@aguacate/web` | browser app: scene, session, feedback, history, admin |
 | `packages/aguacate-server` | `@aguacate/server` | Hono API: ephemeral keys, cases, sessions, grader, admin |
 | `packages/aguacate-shared` | `@aguacate/shared` | types and Zod schemas used by both sides |
-| `data/` | | case, mask and evaluation scenario JSON files |
+| `data/` | | seed JSON for diagnoses, cases and masks; evaluation scenarios |
 
 The full tree is in [structure.md](structure.md).
 

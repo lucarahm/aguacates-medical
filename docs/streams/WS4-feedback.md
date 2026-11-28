@@ -19,7 +19,7 @@ After the session, the student learns exactly what went well and what went wrong
 
 | Goal | Done when |
 |---|---|
-| Database | `bun:sqlite` with `PRAGMA journal_mode=WAL` stores sessions and grade reports. The path comes from `DATABASE_PATH`. |
+| Database | Queries in `db/` on top of the Drizzle schema (`packages/aguacate-shared/src/db/schema.ts`): identify a student, insert and update sessions, store grade reports, list history. `openDatabase` already applies WAL, foreign keys and migrations. |
 | Grader | A function turns a `SessionRecord`, the case, the mask and the `StudentReport` into a `GradeReport`, with OpenAI Structured Outputs. It runs on `grader/fixtures/session.json`. |
 | Feedback screen | Shows the radar chart (three rings: fail, borderline, pass; no numbers on the axes), the emotion timeline of the four dimensions, the missed facts and the evidence quotes. Fixture data is fine. |
 
@@ -35,7 +35,7 @@ After the session, the student learns exactly what went well and what went wrong
 
 | Goal | Done when |
 |---|---|
-| Consistency flags | The feedback lists patient statements that contradict the case. |
+| Patient consistency flags | The grader creates a `PatientConsistencyFlag` for each patient statement that contradicts the case. The admin sees all; the feedback shows only flags with `affectsStudent`, and those facts are not counted against the student. |
 | Grading progress | The student sees progress while the grader runs. |
 | History | `GET /api/history` and a list screen of past sessions with block, level, mode and overall band. |
 | Admin | `GET /api/admin/sessions` behind `ADMIN_PASSWORD`, with raw scores, prompts and state traces. |

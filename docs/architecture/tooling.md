@@ -6,7 +6,8 @@ The tooling follows the `blanxai/platform` monorepo. This repo uses Bun instead 
 
 | Tool | Purpose |
 |---|---|
-| Bun | runtime, package manager, workspaces, server bundler |
+| Bun | runtime, package manager, workspaces, server bundler, test runner |
+| Drizzle | SQLite schema (`drizzle-orm`), migrations (`drizzle-kit`), Zod from tables (`drizzle-zod`) |
 | Turborepo | runs `build`, `dev`, `typecheck`, `check` and `test` across the packages |
 | TypeScript | strict settings from `tsconfig.base.json` |
 | oxfmt | formatter for TS, JS, JSON, YAML and CSS |
@@ -22,6 +23,8 @@ bun run dev                 # web on http://localhost:5173, server on http://loc
 bun run script:verify       # format check, lint, typecheck: run before every commit
 bun run script:format       # oxfmt write
 bunx turbo run typecheck build
+bun run test                                  # in packages/aguacate-server: database round-trip tests
+bun run script:db:generate                    # in packages/aguacate-server: SQL migration after a schema change
 ```
 
 ## Conventions

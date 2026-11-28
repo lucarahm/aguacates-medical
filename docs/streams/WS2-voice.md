@@ -24,7 +24,7 @@ The student talks to the patient as to a person. The patient answers fast, lets 
 | WebRTC session | The browser connects to the OpenAI Realtime API, sends microphone audio and plays the patient audio. |
 | Events | Transcript entries for the student and the patient, with timestamps, in the `TranscriptEntry` shape. |
 | `set_state` | The tool is registered. Each call is validated with `SetStateArgsSchema` and logged as a `StateLogEntry`. |
-| Latency | Each turn is measured: end of student speech to first patient audio. Samples in the `LatencySample` shape. |
+| Latency | Each turn is measured: end of student speech to first patient audio. The numbers go to the debug console and to `TODO.md`; they are not stored per session. |
 | **Latency check** | The `set_state` check in `TODO.md` is done, with numbers. |
 | `useSession` | The hook from `PLAN.md` exists with a fixed instructions string. |
 
@@ -50,7 +50,7 @@ The student talks to the patient as to a person. The patient answers fast, lets 
 ## Interfaces
 
 - **You provide:** `useSession` from `packages/aguacate-web/src/session/index.ts`, `mintEphemeralKey` from `packages/aguacate-server/src/realtime/index.ts`.
-- **You consume:** `StartSessionResponse`, `SetStateArgs`, `TranscriptEntry`, `StateLogEntry`, `LatencySample`, `SessionRecord` from `@aguacate/shared`.
+- **You consume:** `StartSessionResponse`, `SetStateArgs`, `TranscriptEntry`, `StateLogEntry`, `SessionRecord` from `@aguacate/shared`.
 - **Consumers of your work:** WS1 (session screen, visor pulse), WS3 (calls `mintEphemeralKey`), WS4 (receives the `SessionRecord`).
 
 ## Research and brainstorming for humans

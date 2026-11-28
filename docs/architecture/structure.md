@@ -12,12 +12,11 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
 │   └── streams/              one brief per stream; each owner fills in "Results"
 ├── resources/                challenge material from Avelios
 ├── data/                     WS3
-│   ├── cases/urology/        <case-id>.json, CaseSchema
-│   ├── cases/emergency/      <case-id>.json, CaseSchema
-│   ├── masks/                <mask-id>.json, MaskSchema
+│   ├── seed/                 JSON seed files for diagnoses, cases and masks
 │   └── eval/scenarios/       evaluation harness scenarios
 └── packages/
-    ├── aguacate-shared/src/  contracts: Zod schemas and types (integrator)
+    ├── aguacate-shared/src/  contracts (integrator): db/schema.ts (Drizzle tables), db/zod.ts (drizzle-zod), json.ts, enums.ts, api.ts
+    ├── aguacate-server/drizzle/  generated SQL migrations (never edit by hand)
     ├── aguacate-server/src/
     │   ├── index.ts          mounts all routes under /api (integrator)
     │   ├── env.ts            environment variables (integrator)
@@ -26,7 +25,7 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
     │   ├── creator/          WS0: patient creator API
     │   ├── eval/             WS3: patient evaluation harness
     │   ├── grader/           WS4: finish, feedback, grading
-    │   ├── db/               WS4: SQLite (WAL), schema, queries
+    │   ├── db/               WS4: Drizzle connection, migrations at start, queries
     │   ├── history/          WS4: GET /api/history
     │   └── admin/            WS4: GET /api/admin/sessions
     └── aguacate-web/

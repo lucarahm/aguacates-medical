@@ -1,15 +1,16 @@
-import { GradePayloadSchema, type GradePayload, type Session } from '@aguacate/shared';
+import { GradePayloadSchema, type GradePayload, type Hint, type Session } from '@aguacate/shared';
 
 import { GRADER_DEFAULTS } from './config';
 import { ReportMatchSchema, TranscriptLabelsSchema, type GradeLabels, type ReportMatch, type TranscriptLabels, type TurnTone } from './labels';
 import { callStructured, LlmError, type LlmConfig, type LlmUsage, type SpendGuard } from './openai';
+import { skillProfile } from './profile';
 import { buildLabelsPrompt, buildReportPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
 import { verifyQuotes } from './quotes';
 import { defaultRubric, type Rubric } from './rubric';
 import { scoreSession, type ScoreResult } from './score';
 import { computeSignals } from './signals';
-import { WritingSchema, type Hint, type Writing } from './writing';
+import { WritingSchema, type Writing } from './writing';
 
 export class GradeError extends Error {}
 
@@ -66,6 +67,8 @@ export const assemblePayload = (input: {
   scores: ScoreResult;
   writing: Writing | null;
   newId?: () => string;
+  /** The rubric that produced the scores; the skill profile needs to know which items it switched off. */
+  rubric?: Rubric;
 }): GradePayload => {
   const { session, labels, scores, writing } = input;
   const newId = input.newId ?? (() => crypto.randomUUID());
@@ -146,6 +149,13 @@ export const assemblePayload = (input: {
       factId: flag.factId,
       affectsStudent: flag.affectsStudent,
     })),
+    hints: writing?.hints ?? [],
+    teacherFeedback: writing?.teacherFeedback ?? '',
+    strengths: writing?.strengths ?? [],
+    improvements: writing?.improvements ?? [],
+    tones: labels.tones,
+    rubric: scores.rubric,
+    profile: skillProfile(labels, scores, input.rubric ?? defaultRubric()),
   });
 };
 
@@ -257,7 +267,7 @@ export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
     warnings.push(`writing stage failed, the grade has scores but no written feedback: ${error.message}`);
   }
 
-  const payload = assemblePayload({ session, labels, scores, writing, newId: input.newId });
+  const payload = assemblePayload({ session, labels, scores, writing, newId: input.newId, rubric });
 
   return {
     payload,

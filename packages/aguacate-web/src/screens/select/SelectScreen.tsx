@@ -21,7 +21,7 @@ import {
 import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { preloadScene } from '@/scene';
 
-import type { Block, Level, Mode } from '@aguacate/shared';
+import { OVERALL_WEIGHTS, type Block, type Level, type Mode } from '@aguacate/shared';
 
 import type { Student } from '@/lib/student';
 
@@ -43,6 +43,8 @@ const BLOCKS: { value: Block; icon: IconName }[] = [
 const LEVELS: Level[] = ['easy', 'medium', 'hard'];
 const TIME_LIMITS = [5, 8, 12].map((m) => ({ value: String(m * 60), label: `${m} min` }));
 const MODES: Mode[] = ['practice', 'test'];
+const pct = (weight: number) => `${Math.round(weight * 100)}%`;
+
 const PERIOD_LABEL: Record<Period, string> = { week: 'This week', month: 'This month', all: 'All time' };
 const fmt = (score: number) => score.toFixed(1);
 const MODE_NOTE: Record<Mode, string> = {
@@ -319,7 +321,9 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               </div>
             )}
             <p className='pane__foot'>
-              Average score per domain, 0 to 10, over {PERIOD_LABEL[period].toLowerCase()}. Overall weights the four domains equally.
+              Average score per domain, 0 to 10, over {PERIOD_LABEL[period].toLowerCase()}. Overall weights history {pct(OVERALL_WEIGHTS.history)},
+              communication {pct(OVERALL_WEIGHTS.communication)}, empathy {pct(OVERALL_WEIGHTS.empathy)} and clinical reasoning{' '}
+              {pct(OVERALL_WEIGHTS.reasoning)}.
             </p>
           </section>
         )}

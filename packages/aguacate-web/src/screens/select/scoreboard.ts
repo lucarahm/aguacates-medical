@@ -1,6 +1,8 @@
 // TODO: remove stub
 // Mock scoreboard. No route, table or contract exists yet; see the PR notes.
 
+import { OVERALL_WEIGHTS } from '@aguacate/shared';
+
 export type Period = 'week' | 'month' | 'all';
 export type Anchor = 'history' | 'communication' | 'empathy' | 'reasoning';
 
@@ -11,8 +13,8 @@ export const ANCHORS: { key: Anchor; label: string; short: string }[] = [
   { key: 'reasoning', label: 'Clinical reasoning', short: 'Reas.' },
 ];
 
-// TODO: the medical reviewer confirms the weights. Equal until then.
-const WEIGHTS: Record<Anchor, number> = { history: 0.25, communication: 0.25, empathy: 0.25, reasoning: 0.25 };
+// The grader's overall weights (`OVERALL_WEIGHTS` in @aguacate/shared), so the scoreboard and the feedback page agree.
+const WEIGHTS: Record<Anchor, number> = OVERALL_WEIGHTS;
 
 export interface BoardRow {
   key: string;

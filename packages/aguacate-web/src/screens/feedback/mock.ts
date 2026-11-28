@@ -1,4 +1,8 @@
-import type { FeedbackData } from './types';
+import type { StudentFeedback } from '@aguacate/shared';
+
+import type { FeedbackContext, FeedbackData } from './types';
+
+type MockDraft = FeedbackContext & { feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'strengths' | 'improvements' | 'context'> };
 
 const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
@@ -30,39 +34,56 @@ const find = {
   diagnosis: id(115),
 };
 
-export const mockFeedback: FeedbackData = {
+const draft: MockDraft = {
   stationTitle: 'Chest tightness on exertion',
   patient: { name: 'Karl Huber', age: 52, sex: 'male', job: 'Truck driver' },
+  session: { block: 'emergency', level: 'medium', mode: 'practice' },
   feedback: {
     sessionId: id(900),
     overallBand: 'borderline',
+    overallScore: 6,
+    profile: [
+      { axis: 'opening', score: 9 },
+      { axis: 'gathering', score: 6 },
+      { axis: 'structure', score: 7 },
+      { axis: 'rapport', score: 5 },
+      { axis: 'explaining', score: 6 },
+      { axis: 'emotions', score: 6 },
+      { axis: 'facts', score: 5 },
+      { axis: 'diagnosis', score: 7 },
+    ],
     domains: [
       {
         domain: 'history',
+        score: 5,
         band: 'borderline',
         summary: 'You covered the presenting complaint well but missed two risk factors and one red flag.',
         evidenceIds: [find.onset, find.exertion, find.radiation, find.medication, find.smoking, find.family, find.sweating],
       },
       {
         domain: 'communication',
+        score: 8,
         band: 'pass',
         summary: 'Clear structure and good signposting. The closing was short but complete.',
         evidenceIds: [find.greeting, find.summary],
       },
       {
         domain: 'empathy',
+        score: 6,
         band: 'borderline',
         summary: 'You named the worry once, but a dismissive line raised the anxiety and it never came back down.',
         evidenceIds: [find.dismissed, find.named],
       },
       {
         domain: 'reasoning',
+        score: 7,
         band: 'pass',
         summary: 'Right working diagnosis and sensible next steps. One key differential is missing.',
         evidenceIds: [find.diagnosis],
       },
       {
         domain: 'global',
+        score: 6,
         band: 'borderline',
         summary: 'A solid structure. Ask about risk factors earlier and respond to the patient worry before you reassure.',
         evidenceIds: [],
@@ -199,5 +220,55 @@ export const mockFeedback: FeedbackData = {
     workingDiagnosis: 'Unstable angina',
     differentials: ['Myocardial infarction', 'Aortic dissection', 'Musculoskeletal pain'],
     nextSteps: ['12-lead ECG', 'Troponin', 'Aspirin', 'Admit for monitoring'],
+  },
+};
+
+export const mockFeedback: FeedbackData = {
+  ...draft,
+  feedback: {
+    ...draft.feedback,
+    hints: [
+      {
+        domain: 'empathy',
+        at: s(2, 14),
+        quote: "That's nothing serious, I'm sure.",
+        advice: 'Name the worry before you reassure. For example: "It sounds like this has been on your mind. What worries you most?"',
+      },
+      {
+        domain: 'history',
+        at: null,
+        quote: null,
+        advice: 'Ask about smoking, family history and sweating with the pain early. Two of them are risk factors, one is a red flag.',
+      },
+      {
+        domain: 'reasoning',
+        at: null,
+        quote: null,
+        advice: 'Pain on exertion that is new or getting worse points to unstable angina. Name myocardial infarction as a differential.',
+      },
+    ],
+    teacherFeedback:
+      'You opened the consultation well and found the main features of the chest tightness. Your summary helped the patient feel heard. The two things to work on first: respond to worry before you reassure, and ask about risk factors and red flags such as sweating early. Your reasoning was close, keep going.',
+    strengths: [
+      "You introduced yourself and checked the patient's identity first.",
+      'You found the onset, the trigger on exertion and the arm pain.',
+      'Your summary helped the patient feel heard.',
+    ],
+    improvements: [
+      'Respond to the worry before you reassure.',
+      'Ask about smoking, family history and sweating with the pain.',
+      'Name myocardial infarction as a differential.',
+    ],
+    context: {
+      stationTitle: draft.stationTitle,
+      block: 'emergency',
+      level: 'medium',
+      mode: 'practice',
+      patient: draft.patient,
+      facts: draft.facts.map((f) => ({ ...f, present: true })),
+      stateLog: draft.stateLog,
+      report: draft.studentReport,
+      expected: draft.expected,
+    },
   },
 };

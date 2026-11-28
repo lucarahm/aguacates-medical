@@ -1,8 +1,8 @@
 import type { Domain, Session } from '@aguacate/shared';
 
 import { expectedResult } from './expected';
+import { RATING_MAX, type GradeLabels } from './labels';
 
-import type { GradeLabels } from './labels';
 import type { Rubric } from './rubric';
 import type { Signals } from './signals';
 
@@ -24,6 +24,15 @@ interface Raw {
   value: number | null;
   parts: Record<string, number>;
 }
+
+/** How many student turns after an emotional cue count as the reply to it. */
+const CUE_REPLY_TURNS = 2;
+
+const normalizeLine = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -78,7 +87,7 @@ const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => 
 };
 
 const communication = (labels: GradeLabels, rubric: Rubric): Raw => {
-  const value = blend(labels.communication.map((c) => ({ value: c.rating / 2, weight: rubric.communication.itemWeights[c.item] })));
+  const value = blend(labels.communication.map((c) => ({ value: c.rating / RATING_MAX, weight: rubric.communication.itemWeights[c.item] })));
   return { value, parts: { checklist: value ?? 0 } };
 };
 
@@ -86,14 +95,26 @@ const empathy = (session: Session, labels: GradeLabels, signals: Signals, rubric
   const { cueScore, negativeTones, trendSwing, weights, dismissedCueCap } = rubric.empathy;
   const negativeAt = new Set(labels.tones.filter((t) => negativeTones.includes(t.tone)).map((t) => t.at));
 
-  // A cue answered with a dismissive, rushed or falsely reassuring line is dismissed, whatever response the model gave it.
+  const studentTurns = session.transcript.filter((t) => t.speaker === 'student').toSorted((a, b) => a.at - b.at);
+  const said = (statement: string) => {
+    const needle = normalizeLine(statement);
+    return session.transcript.find((t) => t.speaker === 'patient' && needle !== '' && normalizeLine(t.text).includes(needle))?.at ?? null;
+  };
+
+  // A cue is dismissed when a dismissive, rushed or falsely reassuring student line follows it within CUE_REPLY_TURNS,
+  // whatever response the model gave it. The cue is placed by the model's time or by where the patient said it,
+  // whichever comes first, so the rule does not depend on which line the model points at.
   const responses = session.caseSnapshot.emotionalCues.map((cue) => {
     const label = labels.cues.find((l) => l.cueId === cue.id);
-    if (!label) {
-      return { response: 'none' as const, dismissed: false };
-    }
-    const dismissed = label.at !== null && negativeAt.has(label.at);
-    return { response: dismissed ? ('none' as const) : label.response, dismissed };
+    const anchors = [label?.at ?? null, said(cue.statement)].filter((a): a is number => a !== null);
+    const anchor = anchors.length === 0 ? null : Math.min(...anchors);
+    const dismissed =
+      anchor !== null &&
+      studentTurns
+        .filter((t) => t.at >= anchor)
+        .slice(0, CUE_REPLY_TURNS)
+        .some((t) => negativeAt.has(t.at));
+    return { response: dismissed || !label ? ('none' as const) : label.response, dismissed };
   });
   const dismissedCues = responses.filter((r) => r.dismissed).length;
   const cueValue = mean(responses.map((r) => cueScore[r.response]));

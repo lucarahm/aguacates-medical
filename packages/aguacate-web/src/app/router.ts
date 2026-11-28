@@ -6,14 +6,15 @@ export type Route =
   | { name: 'history' }
   | { name: 'admin' }
   | { name: 'creator' }
-  | { name: 'voice-lab' };
+  | { name: 'voice-lab' }
+  | { name: 'feedback-lab' };
 
 const parse = (hash: string): Route => {
   const [, first, second] = hash.replace(/^#/, '').split('/');
   if (first === 'feedback' && second) {
     return { name: 'feedback', sessionId: second };
   }
-  if (first === 'history' || first === 'admin' || first === 'creator' || first === 'voice-lab') {
+  if (first === 'history' || first === 'admin' || first === 'creator' || first === 'voice-lab' || first === 'feedback-lab') {
     return { name: first };
   }
   return { name: 'session' };

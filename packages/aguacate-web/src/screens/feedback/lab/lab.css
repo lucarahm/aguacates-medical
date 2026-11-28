@@ -1,0 +1,125 @@
+.lab-panel {
+  position: fixed;
+  top: calc(var(--menubar-h) + 12px);
+  right: 12px;
+  bottom: 12px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 14px;
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow);
+}
+
+.lab-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lab-panel__head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.lab-panel__close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.lab-panel__close:hover {
+  background: var(--hover);
+}
+
+.lab-panel__body {
+  display: grid;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.lab-field {
+  display: grid;
+  gap: 6px;
+}
+
+.lab-field__label {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lab-field__hint,
+.lab-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.lab-slider {
+  display: grid;
+  grid-template-columns: 1fr 120px 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.lab-slider input {
+  width: 100%;
+  accent-color: var(--slate-700);
+}
+
+.lab-slider output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lab-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.lab-toggle input {
+  accent-color: var(--slate-700);
+}
+
+.lab-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-control);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.lab-error {
+  margin: 0;
+  color: var(--fail);
+  font-size: 13px;
+}
+
+.lab-create {
+  justify-content: center;
+}

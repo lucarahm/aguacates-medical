@@ -136,7 +136,7 @@ for (const t of out.labels.tones) {
 }
 console.log('Calgary-Cambridge:');
 for (const c of out.labels.communication) {
-  console.log(`  ${c.item.padEnd(13)} ${c.rating}/2  ${c.reasoning}`);
+  console.log(`  ${c.item.padEnd(13)} ${c.rating}/4  ${c.reasoning}`);
 }
 console.log(
   `report match: diagnosis ${out.labels.report.diagnosis}; differentials ${JSON.stringify(out.labels.report.differentials)}; next steps ${JSON.stringify(out.labels.report.nextSteps)}\n  ${out.labels.report.reasoning}`,
@@ -169,6 +169,9 @@ for (const h of out.extras.hints) {
   console.log(`  [${h.domain}] ${h.at === null ? '' : `${mmss(h.at)} `}${h.quote ? `"${h.quote}" -> ` : ''}${h.advice}`);
 }
 console.log(`teacher feedback:\n  ${out.extras.teacherFeedback}`);
+console.log(`what went well:\n  ${(stored?.payload.strengths ?? []).join('\n  ')}`);
+console.log(`what to work on:\n  ${(stored?.payload.improvements ?? []).join('\n  ')}`);
+console.log(`skill profile: ${(stored?.payload.profile ?? []).map((p) => `${p.axis} ${p.score}`).join(', ')}`);
 
 step(8, 'Stored grade (admin view, numbers allowed)');
 console.log(
@@ -179,11 +182,16 @@ console.log(`not stored until the contract change: ${out.extras.hints.length} hi
 step(9, 'GET /api/sessions/:id/feedback (what the student receives)');
 const res = await app.request(`/api/sessions/${exam.id}/feedback`);
 const text = await res.text();
-const body = JSON.parse(text) as { overallBand: string; domains: { domain: string; band: string }[]; patientConsistency: unknown[] };
+const body = JSON.parse(text) as {
+  overallBand: string;
+  overallScore: number;
+  domains: { domain: string; band: string; score: number }[];
+  patientConsistency: unknown[];
+};
 console.log(
   `status ${res.status}; overall ${body.overallBand}; ${body.domains.map((d) => `${d.domain} ${d.band}`).join(', ')}; ${body.patientConsistency.length} consistency notes shown`,
 );
-console.log(`contains a numeric score: ${text.includes('"score"') ? 'YES, this is a bug' : 'no'}`);
+console.log(`scores: overall ${body.overallScore}; ${body.domains.map((d) => `${d.domain} ${d.score}`).join(', ')}`);
 
 step(10, 'Cost and time');
 console.log(

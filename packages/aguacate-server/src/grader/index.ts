@@ -7,6 +7,7 @@ import { getDb } from '../db/instance';
 import { env } from '../env';
 import { toStudentFeedback } from './bands';
 import { GradeError, gradeSession, labelTranscript, type TranscriptStage } from './grade';
+import { createFeedbackLabRoutes } from './lab';
 import { SpendGuard } from './openai';
 import { gradingInFlight, startEarlyLabels, startGrading, type GradeDeps } from './runner';
 
@@ -82,15 +83,15 @@ export const createGradeRoutes = (resolve: () => GradeDeps) =>
           if (!grade) {
             return c.json({ status: 'failed', error: 'grade missing' }, 500);
           }
-          return c.json(toStudentFeedback(grade), 200);
+          return c.json(toStudentFeedback(grade, session), 200);
         }
       }
     });
 
 let defaults: GradeDeps | undefined;
 
-/** One spend guard for the whole server process, with the limit from GRADER_MAX_SPEND_USD. */
-const defaultDeps = (): GradeDeps => {
+/** The production grader setup: one spend guard for the whole server process, with the limit from GRADER_MAX_SPEND_USD. The feedback lab reuses it for live grades. */
+export const defaultDeps = (): GradeDeps => {
   defaults ??= {
     db: getDb(),
     model: env.GRADER_MODEL,
@@ -113,3 +114,6 @@ const defaultDeps = (): GradeDeps => {
 };
 
 export const gradeRoutes = createGradeRoutes(defaultDeps);
+
+/** Development only, mounted by the server when NODE_ENV is not production. See `lab.ts`. */
+export const feedbackLabRoutes = createFeedbackLabRoutes(() => ({ db: getDb(), live: defaultDeps, log: (line) => console.log(line) }));

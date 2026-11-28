@@ -37,6 +37,7 @@ Session row (transcript, state log, report, snapshots)
 | `runner.ts` | `startEarlyLabels`: stage 1a when the consultation ends, once per session, kept 30 min; `startGrading`: background grade after finish, one at a time per session, failed sessions are never retried by polling | done |
 | `index.ts` | `gradeRoutes`: `POST /sessions/:id/transcript` (202, 200 without a student turn, 409 after finish), `POST /sessions/:id/finish` (202), `GET /sessions/:id/feedback` (202 grading, 200 feedback, 409 not finished, 500 failed) | done |
 | `routes.test.ts` | route tests with an in-memory database and a fake grader | done |
+| `lab.ts` | development only: `POST /api/feedback-lab/sessions` creates a real session through the patient route, scripts a consultation with a chosen performance, finishes and grades it (scripted for free, or live). Used by `#/feedback-lab` | done |
 | `prompts/` | `labels.ts` (stage 1a and 1b) and `writing.ts` (stage 2) | done |
 
 Rules:

@@ -116,8 +116,8 @@ Each surface lists its job, its content and its states. The data shapes come fro
 
 - **Job:** show the student exactly what to do better next time, with evidence.
 - **Content:**
-  - A result per domain: history, communication, empathy, clinical reasoning, global. Shown as **pass, borderline or fail**, never as a number.
-  - A radar chart with three rings (fail, borderline, pass) and no numbers on the axes.
+  - A result per domain: history, communication, empathy, clinical reasoning, global. Shown as a score from 0 to 10 together with **pass, borderline or fail**.
+  - A radar chart on the 0 to 10 scale, with rings at the band limits.
   - An emotion timeline: anxiety, trust, frustration and understanding over the session, with markers at key student lines ("2:14 'that's nothing serious': anxiety up").
   - Findings: the facts the student uncovered and the facts they missed; missed red flags stand out.
   - Evidence quotes with timestamps per domain.

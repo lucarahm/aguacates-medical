@@ -21,6 +21,8 @@ const writing: Writing = {
   })),
   hints: [{ domain: 'empathy', at: 134000, quote: "That's nothing serious, I'm sure.", advice: 'Name the worry first, then explain the work-up.' }],
   teacherFeedback: 'You opened well and found the key symptoms. Work on responding to worry before reassuring.',
+  strengths: ["You checked the patient's identity before you started."],
+  improvements: ['Ask about smoking and family history.'],
 };
 
 const reply = (data: unknown, usage = { input_tokens: 1000, output_tokens: 500 }) =>
@@ -227,7 +229,7 @@ describe('gradeSession', () => {
     expect(out.warnings).toEqual([]);
     expect(out.scores.domains.find((d) => d.domain === 'global')?.score).toBe(6);
     expect(out.extras.teacherFeedback).toContain('opened well');
-    expect(out.extras.rubric).toEqual({ id: 'default', version: 2 });
+    expect(out.extras.rubric).toEqual({ id: 'default', version: 3 });
     expect(out.usage.inputTokens).toBe(3000);
     expect(WritingSchema.safeParse(writing).success).toBe(true);
   });

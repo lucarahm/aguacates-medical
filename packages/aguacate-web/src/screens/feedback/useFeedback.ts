@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { ApiError, getJson } from '@/app/api';
 
-import { StudentFeedbackSchema } from '@aguacate/shared';
+import { StudentFeedbackSchema, type StudentFeedback } from '@aguacate/shared';
 
 import { mockFeedback } from './mock';
 
@@ -19,6 +19,12 @@ const FeedbackResponseSchema = z.union([StudentFeedbackSchema, z.object({ status
 export type FailReason = 'not_finished' | 'not_found' | 'grading_failed' | 'unreachable';
 
 export type FeedbackState = { status: 'grading' } | { status: 'ready'; data: FeedbackData } | { status: 'failed'; reason: FailReason };
+
+/** Spreads the session context of the response into the fields the screen reads. A session without a report shows no reasoning section. */
+const toFeedbackData = (feedback: StudentFeedback): FeedbackData => {
+  const { stationTitle, block, level, mode, patient, facts, stateLog, report, expected } = feedback.context;
+  return { feedback, stationTitle, session: { block, level, mode }, patient, facts, stateLog, studentReport: report ?? undefined, expected };
+};
 
 const reasonOf = (error: unknown): FailReason => {
   if (!(error instanceof ApiError)) {
@@ -63,7 +69,7 @@ export const useFeedback = (sessionId: string) => {
             timer = setTimeout(() => void poll(), POLL_MS);
             return;
           }
-          put({ status: 'ready', data: { feedback: result } });
+          put({ status: 'ready', data: toFeedbackData(result) });
         } catch (error) {
           put({ status: 'failed', reason: reasonOf(error) });
         }

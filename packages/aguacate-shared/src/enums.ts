@@ -13,6 +13,9 @@ export const SPEAKERS = ['student', 'patient'] as const;
 export const CHANNELS = ['voice', 'text'] as const;
 export const DOMAINS = ['history', 'communication', 'empathy', 'reasoning', 'global'] as const;
 export const BANDS = ['fail', 'borderline', 'pass'] as const;
+export const TONES = ['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon'] as const;
+/** The eight axes of the skill profile on the feedback radar. */
+export const PROFILE_AXES = ['opening', 'gathering', 'structure', 'rapport', 'explaining', 'emotions', 'facts', 'diagnosis'] as const;
 // Only the two most natural-sounding realtime voices; the others sound synthetic (team decision, 2026-11-28).
 export const VOICES = ['marin', 'cedar'] as const;
 
@@ -31,4 +34,6 @@ export type Speaker = (typeof SPEAKERS)[number];
 export type Channel = (typeof CHANNELS)[number];
 export type Domain = (typeof DOMAINS)[number];
 export type Band = (typeof BANDS)[number];
+export type Tone = (typeof TONES)[number];
+export type ProfileAxis = (typeof PROFILE_AXES)[number];
 export type Voice = (typeof VOICES)[number];

@@ -3,7 +3,7 @@ import { ToastProvider } from '@/components/Toast';
 import { useStudent } from '@/lib/student';
 import { AdminScreen } from '@/screens/admin';
 import { CreatorScreen } from '@/screens/creator';
-import { FeedbackScreen } from '@/screens/feedback';
+import { FeedbackLab, FeedbackScreen } from '@/screens/feedback';
 import { HistoryScreen } from '@/screens/history';
 import { IdentifyScreen } from '@/screens/identify';
 import { SessionFlow } from '@/screens/session';
@@ -24,6 +24,8 @@ const Routes = () => {
       return student ? <HistoryScreen /> : <IdentifyScreen onIdentify={identify} />;
     case 'voice-lab':
       return import.meta.env.DEV ? <VoiceLabScreen /> : <IdentifyScreen onIdentify={identify} />;
+    case 'feedback-lab':
+      return import.meta.env.DEV ? <FeedbackLab /> : <IdentifyScreen onIdentify={identify} />;
     case 'session':
       return student ? <SessionFlow student={student} onIdentify={identify} onSignOut={signOut} /> : <IdentifyScreen onIdentify={identify} />;
   }

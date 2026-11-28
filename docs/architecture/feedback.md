@@ -36,12 +36,12 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 ## Scores
 
 - Each domain gets a score from 0 to 10.
-- The numeric scores are visible in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
+- The student sees each domain score from 0 to 10 next to its band, the overall score, and the skill profile behind them. Anything that helps learning is shown; only internals (prompts, raw model output, token usage, state traces) stay in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
 - The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
 
 ## Charts
 
-- Radar chart: one axis per domain, three shaded rings for fail, borderline and pass, no numbers on the axes.
+- Radar chart: the skill profile, eight axes on the 0 to 10 scale in consultation order: opening, gathering, structure, rapport, explaining (explain and close), emotions (the empathy score), facts found (the history score), diagnosis (the reasoning score). Rings mark the band limits. The five communication axes come from the Calgary-Cambridge item ratings, computed in code when the session is graded and stored with the grade (`profile`). A grade without a profile falls back to the four domains.
 - Emotion timeline: a line chart of the four dimensions over time, with markers at key student turns (for example "At 2:14 you said 'that's nothing serious', anxiety +2").
 
 ## Consistency check
@@ -51,6 +51,10 @@ The grader compares each patient statement with the case and creates a `PatientC
 - The admin view always shows the flags. The team uses them to tune the prompts.
 - The student sees a flag only when it affects their result (`affectsStudent`). Example: "At 3:10 the patient wrongly denied blood in the urine, so this fact was not counted against you."
 - The grader never counts a fact as missed if the patient contradicted it.
+
+## Written feedback
+
+After scoring, a second, short model call writes a summary per domain, up to five improvement hints and a teacher feedback paragraph. It sees the findings and the bands, never the transcript and never numbers, so the text cannot contradict the result. The student sees the hints and the teacher feedback; the tone labels per student turn and the rubric version stay in the stored grade. Details: `packages/aguacate-server/src/grader/README.md`.
 
 ## Admin view
 
@@ -62,8 +66,8 @@ One route behind a shared password. It lists all sessions, the raw 0 to 10 score
 |---|---|---|
 | Calgary-Cambridge for communication | standard communication model in European OSCE teaching | free-form sentiment analysis |
 | NURSE against scripted cues | empathy is measured against defined cues, not guessed | a sentiment score only |
-| 0 to 10 internally, bands for the student | the student sees an OSCE-style result; the team keeps the detail | numbers for the student |
-| Radar chart without axis numbers | axis numbers would expose the hidden scores | numeric axes |
+| 0 to 10 for the student, next to the band | finer than three bands, so progress between sessions shows; consistent with the scoreboard (changed 2026-11-28) | bands only |
+| Radar of an eight-axis skill profile, 0 to 10, with band rings | with four axes the radar only repeated the domain bars as a distorted square; eight sub-skills show where a domain was won or lost (changed 2026-11-28) | a radar of the four domains; no radar |
 | Scoreboard shows period averages as numbers | the team wants a visible ranking across domains; averages over many sessions say less about one attempt than a single score | bands on the scoreboard |
 | Grader after the session | no live latency | live scoring per turn |
 | Transcript labels start when the consultation ends, the report match after the report | the student waits for the short report call only; an abandoned session costs one labels call | one labels call after the report; live labelling during the consultation |

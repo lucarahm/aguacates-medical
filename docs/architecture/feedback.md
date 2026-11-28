@@ -36,7 +36,7 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 ## Scores
 
 - Each domain gets a score from 0 to 10.
-- The student sees each domain score from 0 to 10 next to its band, the overall score, and the skill profile behind them. Anything that helps learning is shown; only internals (prompts, raw model output, token usage, state traces) stay in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
+- The student sees each domain score from 0 to 10 next to its band, the overall score, and the skill profile behind them. Anything that helps learning is shown; only internals (prompts, raw model output, token usage, state traces) stay in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only. A session started with a patient code, or by a guest from a shared link, never counts (`countsForScoreboard` in `@aguacate/shared`).
 - The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
 
 ## Charts

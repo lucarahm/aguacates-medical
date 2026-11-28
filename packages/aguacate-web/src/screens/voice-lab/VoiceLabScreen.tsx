@@ -82,7 +82,7 @@ export const VoiceLabScreen = () => {
     setHeard('');
     setStatus('connecting');
     try {
-      const session = await postJson('/voice-lab/session', { caseId, maskId: maskId || undefined, voice, model }, SessionSchema);
+      const session = await postJson('/voice-lab/session', { patientId: caseId, maskId: maskId || undefined, voice, model }, SessionSchema);
       stop.current = await speakSample({
         ephemeralKey: session.ephemeralKey,
         doctorLine: line,

@@ -22,3 +22,17 @@
 - Derive the emotional state from the transcript in the background with a separate fast model, outside the voice path.
 
 **Result:** not measured yet.
+
+### Patient creator: accepted risks
+
+**Creator role and impersonation:** the creator role sits on the student row, and a student identifies with name and birth date only. Anybody who knows a creator's name and birth date can open the creator and add patients to the live pool. The team accepted this for the demo. Grant the role by hand:
+
+```sql
+UPDATE students SET role = 'creator' WHERE name_key = '<lower-case display name>|<dd-mm-yyyy>';
+```
+
+**Scoreboard is still a mock:** `screens/select/scoreboard.ts` shows mock rows. Sessions store `viaCode`, and `countsForScoreboard` in `@aguacate/shared` excludes code sessions. The real scoreboard route must use that rule.
+
+**Guest rows:** every visit of a shared link creates one `guest` student and one session. In development, React StrictMode runs the start effect twice, so a visit creates two. Nothing cleans old guests up yet.
+
+**Draft spend guard:** the case draft uses one `SpendGuard` per server process with `GRADER_MAX_SPEND_USD`. After that limit, drafts answer 502 until the server restarts.

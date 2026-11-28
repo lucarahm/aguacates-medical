@@ -15,6 +15,20 @@
       "when": 1795880120285,
       "tag": "0001_redundant_peter_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795892237093,
+      "tag": "0002_creator_triples",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795892885575,
+      "tag": "0003_session_via_code",
+      "breakpoints": true
     }
   ]
 }

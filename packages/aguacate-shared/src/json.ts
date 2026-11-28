@@ -35,6 +35,23 @@ export const DemographicsSchema = z.object({
 });
 export type Demographics = z.infer<typeof DemographicsSchema>;
 
+const ageLimit = z.number().int().min(0).max(120).nullable();
+
+/** Who can have the condition of a case. A demographic outside these limits cannot be linked to the case. */
+export const EligibilitySchema = z
+  .object({
+    sexes: z.array(z.enum(SEXES)).min(1),
+    minAge: ageLimit,
+    maxAge: ageLimit,
+  })
+  .refine((e) => e.minAge === null || e.maxAge === null || e.minAge <= e.maxAge, 'minAge must not be above maxAge');
+export type Eligibility = z.infer<typeof EligibilitySchema>;
+
+export const OPEN_ELIGIBILITY: Eligibility = { sexes: ['female', 'male'], minAge: null, maxAge: null };
+
+/** Eight digits that start exactly one combination of demographic, case and personality. */
+export const PatientCodeSchema = z.string().regex(/^\d{8}$/);
+
 export const TranscriptEntrySchema = z.object({
   at,
   speaker: z.enum(SPEAKERS),

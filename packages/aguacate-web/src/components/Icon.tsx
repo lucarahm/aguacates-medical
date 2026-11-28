@@ -69,6 +69,13 @@ const paths = {
   ),
   chat: <path d='M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2Z' />,
   heart: <path d='M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z' />,
+  person: (
+    <>
+      <circle cx='12' cy='8' r='3.5' />
+      <path d='M5 20a7 7 0 0 1 14 0' />
+    </>
+  ),
+  sparkle: <path d='M12 3.5 13.8 10.2 20.5 12 13.8 13.8 12 20.5 10.2 13.8 3.5 12 10.2 10.2Z' />,
 } as const;
 
 export type IconName = keyof typeof paths;

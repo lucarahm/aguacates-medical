@@ -1,4 +1,5 @@
-import type { Band, Level } from './enums';
+import type { Band, Level, Mode, Role, Sex } from './enums';
+import type { Eligibility } from './json';
 
 /** `score = 2 × case.difficulty + mask.difficulty`, see docs/architecture/patient-model.md. */
 export const levelFor = (caseDifficulty: number, maskDifficulty: number): Level => {
@@ -33,6 +34,19 @@ export const activeVagueAnswerCount = (maskDifficulty: number, available: number
   }
   return available;
 };
+
+/** True when a person of this sex and age can have the condition of the case. */
+export const isEligible = (eligibility: Eligibility, person: { sex: Sex; age: number }): boolean =>
+  eligibility.sexes.includes(person.sex) &&
+  (eligibility.minAge === null || person.age >= eligibility.minAge) &&
+  (eligibility.maxAge === null || person.age <= eligibility.maxAge);
+
+/**
+ * Only test sessions with a random patient count for the scoreboard.
+ * A code starts a known patient, so a student could practise it first and then score it.
+ */
+export const countsForScoreboard = (session: { mode: Mode; viaCode: boolean }, student?: { role: Role }): boolean =>
+  session.mode === 'test' && !session.viaCode && student?.role !== 'guest';
 
 /**
  * Weights of the four domains in the overall score. The grader's default rubric (`grader/rubrics/default.json`) must use the

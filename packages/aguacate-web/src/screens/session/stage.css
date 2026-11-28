@@ -71,3 +71,10 @@
   pointer-events: none;
   animation: fade 600ms var(--ease);
 }
+
+.shared-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  color: var(--ink-3);
+}

@@ -1,6 +1,8 @@
 # Patient model
 
-A patient is one case combined with one mask. The case holds the objective truth. The mask holds the behaviour. Any mask fits any case, unless the case excludes the mask. With n cases and m masks, the system can produce up to n × m patients.
+A patient is one demographic, one case and one mask. The demographic holds the person: name, age, sex, job, country and voice. The case holds the objective truth of the condition. The mask holds the behaviour. A row in the `patients` table stores one exact combination and its 8-digit code. The session picker draws a random row whose case belongs to the chosen block. A student who enters the code gets exactly that combination.
+
+Any mask fits any case. A demographic fits a case only when it meets the case `eligibility`, for example a testicular lump needs a male patient. The server and the patient creator both check this with `isEligible` in `@aguacate/shared`.
 
 The model follows how standardized patients (SPs) are trained for OSCEs (ASPE Standards of Best Practice). An SP may be vague, use lay terms or be unsure. An SP never adds, removes or changes a clinically relevant fact.
 
@@ -19,14 +21,13 @@ A diagnosis is a row in the `diagnoses` table, with its clinical features in `cl
 
 ## Case
 
-A case is one patient: the character and the whole story. It is a row in the `cases` table, with its facts in `facts` and its emotional cues in `emotional_cues`. The structure follows an SP case script.
+A case is one condition and its story, written without identity. The text says "the patient" or "their partner", never a name, a job or a spouse's sex, so that every eligible demographic fits. It is a row in the `cases` table, with its facts in `facts` and its emotional cues in `emotional_cues`. The structure follows an SP case script.
 
 | Field | Content |
 |---|---|
 | `id`, `title`, `difficulty` | UUID, label for authors, difficulty 1, 2 or 3 |
-| `demographics` | name, age, sex, job, country (ISO code, for dialect and phrasing; the patient speaks English) |
-| `voice` | optional OpenAI voice; the server picks a default by age and sex |
-| `backstory` | the life story: family, work, why the patient came today |
+| `eligibility` | `sexes` (at least one), `minAge`, `maxAge` (empty means no limit): who can have this condition |
+| `backstory` | the life story without identity: family, daily life, why the patient came today |
 | `openingLine` | what the patient says if the student is silent |
 | `primaryDiagnosisId` | the diagnosis to find; it also sets the block |
 | `comorbidityIds[]` | further catalogue diagnoses, for example diabetes |
@@ -36,7 +37,6 @@ A case is one patient: the character and the whole story. It is a row in the `ca
 | `hints[]` | hints for practice mode: a missed topic, not the answer |
 | `differentialIds[]` | diagnoses the student should consider; copied from the catalogue, editable |
 | `nextSteps[]` | expected investigations and management; copied from the catalogue, editable |
-| `excludedMaskIds[]` | masks that make no medical sense with this case |
 | `reviewedBy` | name of the medical reviewer; empty means unreviewed |
 
 The expected result of the station is derived: the working diagnosis is the primary diagnosis, the differentials are `differentialIds`, and the next steps are `nextSteps`. Red flags are scored under history, not compared with the report form.
@@ -97,6 +97,18 @@ If the record does not cover a question, the patient follows the SP default rule
 - Clinical questions get a normal or negative answer ("No, nothing like that").
 - Questions a layperson cannot answer (lab values, diagnosis names) get "I don't know, the doctor never told me".
 - The patient may improvise harmless social details (hobbies, weather) that have no medical relevance.
+
+## Demographic
+
+A demographic is a row in the `demographics` table. It holds the person and no clinical facts.
+
+| Field | Content |
+|---|---|
+| `id`, `name`, `age`, `sex` | UUID, full name, age in years, `female` or `male` |
+| `job`, `country` | job, ISO country code (for dialect and phrasing; the patient speaks English) |
+| `voice` | optional OpenAI voice; the server picks a default by sex |
+
+At session start the server merges the demographic into the case snapshot (`demographics`, `voice`), so the prompt, the grader and old sessions read one object. The prompt tells the model that "the patient" in the backstory is this person.
 
 ## Mask
 
@@ -194,7 +206,9 @@ Walkout mechanics in the client (`session/useSession.ts`):
 | Abuse walkout through a `leave_consultation` tool, with frustration 10 twice as a fallback | the model judges context ("you idiot" vs. "this pain is idiotic"); the fallback catches a missed tool call; no extra latency | a frustration threshold alone (an irritated mask starts at 7); a separate moderation classifier per student turn |
 | One warning before the abuse walkout | the student gets a fair chance to correct the tone | an instant walkout |
 | Weighted difficulty 2:1 | a hard diagnosis with a cooperative patient is still Hard | fixed table; 1:1 weights |
-| Demographics in the case, behaviour in the mask | any mask fits any case | demographics in the mask |
+| Demographics, case and mask as three separate tables, combined as explicit rows in `patients` | authors build each axis on its own; the exact combination is reproducible through its code | demographics in the case; demographics in the mask; any demographic with any linked mask (two link sets) |
+| Case `eligibility` by sex and age range | blocks impossible patients (for example erectile dysfunction in a woman) and keeps all other combinations free | sex only; free condition tags |
+| Case text without identity | one case fits many demographics without contradicting facts | placeholders such as `{name}` in the text; override text per combination |
 
 ## Assumed defaults, not yet confirmed by the team
 

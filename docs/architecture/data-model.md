@@ -7,7 +7,7 @@ This page shows the objects of CATE AI, how they combine, where they are stored 
 Three groups of objects exist:
 
 - **Catalogue:** diagnoses and their clinical features. A medical reviewer approves each diagnosis once. Cases reuse them.
-- **Content:** cases and masks. They live in SQLite tables. WS3 seeds them from JSON files; the patient creator edits them. They change rarely and are reviewed.
+- **Content:** demographics, cases, masks and the patients that combine them. They live in SQLite tables. WS3 seeds them from JSON files; the patient creator adds to them. Content from a user with the `creator` role is trusted and joins the random pool at once.
 - **Runtime:** students, sessions and grade reports. The app creates them during use and stores them in SQLite.
 
 ## Diagnoses, clinical features, facts and findings
@@ -171,8 +171,7 @@ classDiagram
       id: uuid
       title: string
       difficulty: Difficulty
-      demographics: Demographics
-      voice: Voice?
+      eligibility: Eligibility
       backstory: string
       openingLine: string
       primaryDiagnosisId: uuid
@@ -183,15 +182,29 @@ classDiagram
       hints: string[]
       differentialIds: uuid[]
       nextSteps: string[]
-      excludedMaskIds: uuid[]
       reviewedBy: string?
     }
-    class Demographics {
+    class Demographic {
+      id: uuid
       name: string
       age: int
       sex: Sex
       job: string
       country: CountryCode
+      voice: Voice?
+    }
+    class Eligibility {
+      sexes: Sex[]
+      minAge: int?
+      maxAge: int?
+    }
+    class Patient {
+      id: uuid
+      code: string
+      demographicId: uuid
+      caseId: uuid
+      maskId: uuid
+      createdAt: datetime
     }
     class Fact {
       id: uuid
@@ -233,12 +246,16 @@ classDiagram
       displayName: string
       birthDate: string
       createdAt: datetime
+      role: Role
     }
     class Session {
       id: uuid
       studentId: uuid
       caseId: uuid
       maskId: uuid
+      demographicId: uuid?
+      patientId: uuid?
+      viaCode: boolean
       block: Block
       level: Level
       mode: Mode
@@ -321,7 +338,10 @@ classDiagram
   Diagnosis --> "*" Diagnosis : differentials
   Case --> "1" Diagnosis : primary
   Case --> "*" Diagnosis : comorbidities
-  Case *-- Demographics
+  Case *-- Eligibility
+  Patient --> "1" Demographic
+  Patient --> "1" Case
+  Patient --> "1" Mask
   Case *-- "1..*" Fact
   Case *-- "*" EmotionalCue
   Case --> "*" Diagnosis : differentials
@@ -329,7 +349,8 @@ classDiagram
   Mask *-- EmotionalState : startState
 
   Student "1" --> "*" Session
-  Session "*" --> "1" Case : snapshot of
+  Session "*" --> "0..1" Patient : started from
+  Session "*" --> "1" Case : snapshot of, with the demographic merged in
   Session "*" --> "1" Mask : snapshot of
   Session *-- "*" TranscriptEntry
   Session *-- "*" StateLogEntry
@@ -489,6 +510,9 @@ erDiagram
   diagnoses ||--o{ cases : "primary of"
   cases ||--o{ facts : has
   cases ||--o{ emotional_cues : has
+  demographics ||--o{ patients : "person of"
+  cases ||--o{ patients : "condition of"
+  masks ||--o{ patients : "behaviour of"
   clinical_features |o--o{ facts : "based on"
   students ||--o{ sessions : has
   sessions ||--o| grade_reports : graded_by
@@ -533,8 +557,7 @@ erDiagram
     text id PK
     text title
     integer difficulty
-    json demographics
-    text voice
+    json eligibility
     text backstory
     text opening_line
     text primary_diagnosis_id FK
@@ -543,7 +566,6 @@ erDiagram
     json next_steps
     json challenge_questions
     json hints
-    json excluded_mask_ids
     text reviewed_by
   }
   facts {
@@ -564,18 +586,39 @@ erDiagram
     text statement
     text expected_response
   }
+  demographics {
+    text id PK
+    text name
+    integer age
+    text sex
+    text job
+    text country
+    text voice
+  }
+  patients {
+    text id PK
+    text code UK "8 digits"
+    text demographic_id FK
+    text case_id FK
+    text mask_id FK
+    text created_at
+  }
   students {
     text id PK
     text display_name
     text name_key UK "lower(trim(display_name)) + birth_date"
     text birth_date "dd-mm-yyyy"
     text created_at
+    text role "student, creator or guest"
   }
   sessions {
     text id PK
     text student_id FK
     text case_id
     text mask_id
+    text demographic_id
+    text patient_id
+    integer via_code "started with a patient code"
     text block
     text level
     text mode
@@ -630,5 +673,9 @@ erDiagram
 | Overall band = band of the `global` domain, cached in `overall_band` | one definition; the history list needs no payload parsing | a separate overall score |
 | `DomainScore.score` is an integer | every score maps to exactly one band | decimals |
 | `liveAt` and `schemaVersion` on the session | `at` needs a clear zero; old snapshots must stay readable | `startedAt` as zero; validating old rows with the newest schema |
+| Patients as explicit rows with an 8-digit code | one exact combination is reproducible and shareable; the random pool is the table | links from demographics to cases and from cases to masks, combined at random |
+| A session started with a patient code never counts for the scoreboard (`countsForScoreboard`) | a student could practise a known patient, share its code and then score it in test mode | codes in practice mode only; no codes at all |
+| Shared patient links start as an anonymous `guest` student that the browser does not keep | a link works without sign-in, and the session still has a student row for grading and feedback | links that need a sign-in; sessions without a student |
+| `role` on `students`, set by hand in the database | the creator needs a gate, and the demo has no accounts | an admin password; a separate users table |
 | Every id is a UUID | one id format; the creator generates them | readable slugs |
 | `channel` on `TranscriptEntry` | text fallback lines must be visible in feedback and admin | a separate text log |

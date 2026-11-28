@@ -12,6 +12,8 @@ export interface StationChoice {
   timeLimitSec?: number;
   /** Domain the feedback explains in more depth. Grading does not change. */
   feedbackFocus?: FeedbackFocus;
+  /** 8-digit patient code: starts exactly this patient, whose case sets the block. */
+  code?: string;
 }
 
 export type FeedbackFocus = 'all' | 'history' | 'communication' | 'empathy' | 'reasoning';

@@ -1,18 +1,19 @@
 import { Hono } from 'hono';
 
-import { StartSessionRequestSchema, StartSessionResponseSchema, type Block, type CaseAggregate, type Voice } from '@aguacate/shared';
+import { StartSessionRequestSchema, StartSessionResponseSchema, type Block, type CaseSnapshot, type Voice } from '@aguacate/shared';
 
 import { getStudent, insertSession, type Db } from '../db';
 import { getDb } from '../db/instance';
 import { env } from '../env';
 import { mintEphemeralKey } from '../realtime';
 import { loadDiagnosesForCase } from './loader';
-import { pickCaseAndMask } from './picker';
+import { pickPatient } from './picker';
 import { buildInstructions } from './prompt';
 
 export { seedDatabase } from './seed';
 
-const SCHEMA_VERSION = 1;
+// 2: the case snapshot carries the demographic of the session; demographicId and patientId are set.
+const SCHEMA_VERSION = 2;
 // TODO: remove stub
 // Fixed until the request carries the practice time limit.
 const TIME_LIMIT_SEC = 8 * 60;
@@ -30,7 +31,7 @@ export interface PatientDeps {
 
 // TODO: remove stub
 // marin and cedar are the most natural-sounding realtime voices.
-const voiceFor = (item: CaseAggregate): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'marin' : 'cedar');
+const voiceFor = (item: CaseSnapshot): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'marin' : 'cedar');
 
 /** Builds the routes on top of injected dependencies, so tests run with an in-memory database and no OpenAI call. */
 export const createPatientRoutes = (resolve: () => PatientDeps) =>
@@ -44,11 +45,11 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
     if (!getStudent(deps.db, request.studentId)) {
       return c.json({ error: 'student not found' }, 404);
     }
-    const pick = pickCaseAndMask(deps.db, request.block);
+    const pick = pickPatient(deps.db, request.block, request.code);
     if (!pick) {
-      return c.json({ error: 'no case available for this block' }, 404);
+      return request.code ? c.json({ error: 'no patient with this code' }, 404) : c.json({ error: 'no case available for this block' }, 404);
     }
-    const { item, mask } = pick;
+    const { item, mask, patient, block } = pick;
     const voice = voiceFor(item);
     const instructions = buildInstructions(item, mask);
 
@@ -67,7 +68,10 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
       studentId: request.studentId,
       caseId: item.id,
       maskId: mask.id,
-      block: request.block,
+      demographicId: patient.demographicId,
+      patientId: patient.id,
+      viaCode: request.code !== undefined,
+      block,
       level: request.level,
       mode: request.mode,
       status: 'started',
@@ -84,6 +88,7 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
     const { name, age } = item.demographics;
     const response = StartSessionResponseSchema.parse({
       sessionId: session.id,
+      block,
       ephemeralKey: key.key,
       model: key.model,
       voice,
@@ -95,7 +100,7 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
       timeLimitSec: TIME_LIMIT_SEC,
       // TODO: remove stub
       briefing: {
-        station: STATIONS[request.block],
+        station: STATIONS[block],
         task: `${name}, ${age}, has come to see you. Take a focused history. Then give your working diagnosis, your differential diagnoses and the next steps.`,
       },
     });

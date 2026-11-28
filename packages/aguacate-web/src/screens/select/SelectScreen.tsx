@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 
 import { navigate } from '@/app/router';
 import { ChoiceTiles } from '@/components/ChoiceTiles';
+import { DashBackdrop } from '@/components/DashBackdrop';
+import { Field, Toggle } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuBar, MenuGroup, MenuItem, MenuSeparator } from '@/components/Menu';
@@ -21,11 +23,10 @@ import {
 import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { preloadScene } from '@/scene';
 
-import { OVERALL_WEIGHTS, type Block, type Level, type Mode } from '@aguacate/shared';
+import { countsForScoreboard, OVERALL_WEIGHTS, type Block, type Level, type Mode } from '@aguacate/shared';
 
 import type { Student } from '@/lib/student';
 
-import { DashBackdrop } from './DashBackdrop';
 import { ANCHORS, boardRows, type BoardRow, type Period } from './scoreboard';
 
 import './select.css';
@@ -79,47 +80,6 @@ const markTutorialSeen = () => {
   }
 };
 
-/** One setting row: the label on the left, the control and an optional hint on the right. */
-const Field = ({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) => (
-  <div className='start-field'>
-    <span className='start-field__label' id={`${id}-label`}>
-      {label}
-    </span>
-    <div className='start-field__control'>
-      {children}
-      {hint && (
-        <p className='hint-text' id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
-    </div>
-  </div>
-);
-
-/** A yes/no option: a switch with its label and a short explanation. */
-const Toggle = ({
-  label,
-  hint,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
-}) => (
-  <label className={`switch start-toggle ${disabled ? 'is-disabled' : ''}`} aria-label={label}>
-    <span className='start-toggle__text'>
-      <span className='start-toggle__title'>{label}</span>
-      <span className='hint-text'>{hint}</span>
-    </span>
-    <input type='checkbox' role='switch' aria-checked={checked} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-    <span className='switch__track' />
-  </label>
-);
-
 const StudentAvatar = ({ name, className }: { name: string; className?: string }) => (
   <img className={`student-avatar ${className ?? ''}`} src={avatarUrl(name)} alt='' width={24} height={24} loading='lazy' decoding='async' />
 );
@@ -159,6 +119,8 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const [subtitles, setSubtitles] = useState(readSubtitlesPreference);
   const [practiceLimit, setPracticeLimit] = useState(String(TEST_TIME_LIMIT_SEC));
   const [focus, setFocus] = useState<FeedbackFocus>('all');
+  const [code, setCode] = useState('');
+  const hasCode = code.length === 8;
   const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : Number(practiceLimit);
   const level: Level = mode === 'test' ? 'hard' : practiceLevel;
 
@@ -175,6 +137,17 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
     event?.preventDefault();
     markTutorialSeen();
     onStart({ block, level, mode, tutorial, subtitles: mode === 'practice' && subtitles, timeLimitSec, feedbackFocus: focus });
+  };
+
+  /** A code always starts in practice mode: the student may know the patient, so it never counts for the scoreboard. */
+  const startCode = (event: FormEvent) => {
+    event.preventDefault();
+    if (!hasCode) {
+      toast('A patient code has 8 digits.');
+      return;
+    }
+    markTutorialSeen();
+    onStart({ block, level: practiceLevel, mode: 'practice', tutorial, subtitles, timeLimitSec: Number(practiceLimit), feedbackFocus: focus, code });
   };
 
   return (
@@ -195,6 +168,11 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             Scoreboard
           </MenuItem>
         </Menu>
+        {student.role === 'creator' && (
+          <Menu label='Settings'>
+            <MenuItem onSelect={() => navigate({ name: 'creator' })}>Patient creator…</MenuItem>
+          </Menu>
+        )}
         <Menu label='Help' className='menubar__optional'>
           <MenuItem onSelect={() => toast('Practice: soft timer, transcript and hints. Test: Hard only, hard stop at 8 minutes.')}>
             Practice and test mode
@@ -427,8 +405,9 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 {BLOCK_LABEL[block]} · {LEVEL_LABEL[level]} · {MODE_LABEL[mode]} · {timeLimitSec / 60} min
               </p>
               <p className='hint-text'>
-                A random patient from this block. {mode === 'test' ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check
-                the microphone before the patient enters.
+                A random patient from this block.{' '}
+                {countsForScoreboard({ mode, viaCode: false }) ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check the
+                microphone before the patient enters.
               </p>
             </div>
 
@@ -438,6 +417,35 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 <Icon name='arrowRight' size='sm' />
               </button>
             </div>
+          </form>
+
+          <form className='code-start' onSubmit={startCode} aria-labelledby='code-start-title'>
+            <span className='code-start__icon' aria-hidden='true'>
+              <Icon name='keys' size='sm' />
+            </span>
+            <div className='code-start__text'>
+              <h3 className='code-start__title' id='code-start-title'>
+                Start a specific patient
+              </h3>
+              <p className='hint-text' id='code-start-hint'>
+                Enter the 8-digit code from your teacher. Practice mode, any block. Does not count for the scoreboard.
+              </p>
+            </div>
+            <input
+              className='input code-start__input'
+              inputMode='numeric'
+              autoComplete='off'
+              placeholder='00000000'
+              aria-label='Patient code'
+              aria-describedby='code-start-hint'
+              aria-invalid={code.length > 0 && !hasCode}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            />
+            <button className='btn code-start__go' type='submit' disabled={!hasCode}>
+              Start
+              <Icon name='arrowRight' size='sm' />
+            </button>
           </form>
         </section>
       </main>

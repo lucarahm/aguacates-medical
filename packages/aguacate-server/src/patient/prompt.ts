@@ -1,4 +1,4 @@
-import { activeVagueAnswerCount, type CaseAggregate, type DisclosureTier, type Fact, type Mask } from '@aguacate/shared';
+import { activeVagueAnswerCount, type CaseSnapshot, type DisclosureTier, type Fact, type Mask } from '@aguacate/shared';
 
 const TIER_HEADINGS: Record<DisclosureTier, string> = {
   volunteer: 'Say these early, without being asked (your reason for coming):',
@@ -43,7 +43,7 @@ const REPLY_LENGTH: Record<Mask['verbosity'], string> = {
 
 // TODO: remove stub
 // Minimal prompt builder until WS3 ships the reviewed patient prompt.
-export const buildInstructions = (item: CaseAggregate, mask: Mask): string => {
+export const buildInstructions = (item: CaseSnapshot, mask: Mask): string => {
   const { name, age, sex, job, country } = item.demographics;
   const withVague = item.facts.filter((f) => f.vagueAnswer);
   const activeVague = new Set(withVague.slice(0, activeVagueAnswerCount(mask.difficulty, withVague.length)).map((f) => f.id));
@@ -78,6 +78,7 @@ export const buildInstructions = (item: CaseAggregate, mask: Mask): string => {
     'Use plain lay words, never medical jargon. If the doctor uses jargon, ask what it means.',
     '',
     '# Your story',
+    `"The patient" in this story is you, ${name}. Fit your job and your life to it, but never change a fact below.`,
     item.backstory,
     '',
     `If the doctor is silent at the start, say: "${item.openingLine}"`,

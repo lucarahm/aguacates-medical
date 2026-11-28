@@ -5,6 +5,7 @@ import { ApiError, postJson } from '@/app/api';
 import { navigate } from '@/app/router';
 import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
+import { useToast } from '@/components/Toast';
 import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labels';
 import { PatientScene, preloadScene } from '@/scene';
 
@@ -31,6 +32,10 @@ export interface SessionFlowProps {
   student: Student;
   onIdentify: (displayName: string, birthDate: string) => Promise<Student>;
   onSignOut: () => void;
+  /** Starts at the briefing with this choice, for a shared patient link. */
+  initialChoice?: StationChoice;
+  /** Replaces the way back to the select screen, for a shared patient link. */
+  onExit?: () => void;
 }
 
 /** Null starts demo mode: the voice service is not configured or did not answer. */
@@ -53,14 +58,19 @@ const sendTranscript = (record: SessionRecord) => {
 
 const timeLimitOf = (choice: StationChoice) => (choice.mode === 'test' ? TEST_TIME_LIMIT_SEC : (choice.timeLimitSec ?? TEST_TIME_LIMIT_SEC));
 
-const requestStart = (studentId: string, { block, level, mode }: StationChoice) => {
-  const body: StartSessionRequest = { studentId, block, level, mode };
+const requestStart = (studentId: string, { block, level, mode, code }: StationChoice) => {
+  const body: StartSessionRequest = { studentId, block, level, mode, ...(code ? { code } : {}) };
   return postJson('/sessions', body, StartSessionResponseSchema);
 };
+
+const isUnknownCode = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('no patient with this code');
 
 const isUnknownStudent = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('student not found');
 
 const noop = () => {};
+
+/** A code start takes the block of the patient's case, so the screens show that block. */
+const withServerBlock = (choice: StationChoice, start: Start | undefined): StationChoice => (start ? { ...choice, block: start.block } : choice);
 
 const OverScene = ({ choice, room = false, children }: { choice: StationChoice; room?: boolean; children: ReactNode }) => (
   <div className='screen sheet-screen'>
@@ -82,8 +92,10 @@ const OverScene = ({ choice, room = false, children }: { choice: StationChoice; 
   </div>
 );
 
-export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps) => {
-  const [step, setStep] = useState<Step>({ name: 'select' });
+export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onExit }: SessionFlowProps) => {
+  const toast = useToast();
+  const [step, setStep] = useState<Step>(() => (initialChoice ? { name: 'briefing', choice: initialChoice, start: undefined } : { name: 'select' }));
+  const exit = useRef(onExit);
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
 
   // Fetch the room and patient models while the student checks the microphone.
@@ -105,10 +117,14 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
     }
     let active = true;
     const current = identity.current;
-    const load = async (): Promise<Start> => {
+    const load = async (): Promise<Start | 'unknown-code'> => {
       try {
         return await requestStart(current.student.id, briefingChoice);
       } catch (error) {
+        // A wrong code must not fall back to the demo patient: the student asked for one exact patient.
+        if (isUnknownCode(error)) {
+          return 'unknown-code';
+        }
         // An id from an older database: identify again with the same name and birth date, then retry once.
         if (!isUnknownStudent(error)) {
           return null;
@@ -122,14 +138,24 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
       }
     };
     void load().then((start) => {
-      if (active) {
-        setStep((s) => (s.name === 'briefing' && s.choice === briefingChoice ? { ...s, start } : s));
+      if (!active) {
+        return;
       }
+      if (start === 'unknown-code') {
+        toast(`No patient has the code ${briefingChoice.code}.`);
+        if (exit.current) {
+          exit.current();
+        } else {
+          setStep({ name: 'select' });
+        }
+        return;
+      }
+      setStep((s) => (s.name === 'briefing' && s.choice === briefingChoice ? { ...s, start } : s));
     });
     return () => {
       active = false;
     };
-  }, [briefingChoice]);
+  }, [briefingChoice, toast]);
 
   const submit = async (record: SessionRecord | null, report: StudentReport) => {
     if (!record) {
@@ -151,7 +177,8 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
     case 'select':
       return <SelectScreen student={student} onSignOut={onSignOut} onStart={(choice) => setStep({ name: 'briefing', choice, start: undefined })} />;
     case 'briefing': {
-      const { choice, start } = step;
+      const { start } = step;
+      const choice = withServerBlock(step.choice, start);
       const script = DEMO_SCRIPTS[choice.block];
       return (
         <OverScene choice={choice} room>
@@ -162,7 +189,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
             timeLimitSec={timeLimitOf(choice)}
             loading={start === undefined}
             note={start === null ? DEMO_NOTE : undefined}
-            onBack={() => setStep({ name: 'select' })}
+            onBack={() => (onExit ? onExit() : setStep({ name: 'select' }))}
             onEnter={() => {
               if (start !== undefined) {
                 setStep({ name: 'live', choice, start });

@@ -1,0 +1,96 @@
+/* Glassmorphism theme: one desaturated blue-green hue at many values, red only for the patient and the brand. */
+:root {
+  --mint-50: #f3f8f7;
+  --mint-100: #e4efed;
+  --slate-300: #9db1ba;
+  --slate-500: #5c788a;
+  --slate-700: #395467;
+  --ink: #1d2a33;
+  --ink-2: #4a5f6c;
+  --ink-3: #566a76;
+  --warn: #c9753d;
+  --red: #e83c2e;
+  --live: #4fd1bb;
+
+  /* Result bands: never numbers, only pass, borderline and fail. */
+  --pass: #3d8a7a;
+  --borderline: #c9893d;
+  --fail: #b8382d;
+
+  --glass: rgba(220, 235, 232, 0.6);
+  --glass-strong: rgba(232, 242, 240, 0.88);
+  --glass-blur: blur(20px) saturate(1.5);
+  --edge: rgba(255, 255, 255, 0.85);
+  --hair: rgba(57, 84, 103, 0.16);
+  --hair-soft: rgba(57, 84, 103, 0.08);
+  --hover: rgba(57, 84, 103, 0.09);
+  --shadow: 0 24px 60px -18px rgba(29, 52, 64, 0.34), 0 2px 8px rgba(29, 52, 64, 0.08);
+  --shadow-sm: 0 8px 24px -10px rgba(29, 52, 64, 0.3);
+
+  --light-close: #ff5f57;
+  --light-min: #febc2e;
+  --light-zoom: #28c840;
+  --light-off: rgba(57, 84, 103, 0.2);
+
+  --font-body: 'Inter', -apple-system, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-window: 14px;
+  --r-panel: 20px;
+  --r-control: 8px;
+  --menubar-h: 34px;
+  --gap: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-slate-brand: var(--slate-700);
+  --color-mint: var(--mint-50);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--mint-50);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.45;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--slate-700);
+    outline-offset: 2px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

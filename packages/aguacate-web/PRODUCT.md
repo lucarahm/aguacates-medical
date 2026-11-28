@@ -68,7 +68,7 @@ A test is a simulation, not a real exam. Both modes are saved to history.
 
 ### Use environment
 
-- Desktop browsers only: Chrome, Firefox, Safari on laptops. Phones and tablets are out of scope.
+- Desktop first: Chrome, Firefox, Safari on laptops. The interface also works on phones from 390 px wide: one window at a time, the dock at the bottom, inputs at 16 px. The demo and the judges use laptops.
 - Headset or laptop microphone. The demo room is loud.
 - The student looks at the patient most of the time. Text on screen during the session competes with the conversation.
 
@@ -151,7 +151,8 @@ Each surface lists its job, its content and its states. The data shapes come fro
 
 ## Brand Commitments
 
-- **Name:** CATE AI. CATE stands for Clinical Anamnesis Training Environment. The team is called Aguacate. No logo, colours or fonts exist yet.
+- **Name:** CATE AI. CATE stands for Clinical Anamnesis Training Environment. The team is called Aguacate.
+- **Visual system (glassmorphism, from the inspiration book demo):** frosted mint-tinted glass windows in a macOS desktop metaphor: a menu bar, a dock and windows that minimize into it. One desaturated blue-green hue (`#395467` and its tints) for the interface, red (`#e83c2e`) only for the patient and the brand. Logo: a low-poly avocado half with a red pit (`src/components/Logo.tsx`). Fonts: Inter for all text, JetBrains Mono only for the timer and timestamps. Tokens: `src/styles/theme.css`.
 - **Binding scene constraints set by the team:**
   - A pure white room with little to no texture. The patient and the interaction are the only focus.
   - A flat-shaded low-poly mannequin, inspired by the look of the game Superhot. Do not copy its characters or assets.

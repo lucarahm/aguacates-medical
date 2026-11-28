@@ -4,6 +4,7 @@ One folder per screen. Each folder exports its screen from `index.ts`. `App.tsx`
 
 | Folder | Owner | Content |
 |---|---|---|
+| `identify/` | WS0 | sign-in with display name and birth date (`dd-mm-yyyy`) |
 | `session/` | WS0 | `SessionFlow`: select, briefing, live session, report, then `navigate` to feedback |
 | `select/` | WS0 | block, level and mode selection |
 | `briefing/` | WS0 | briefing card, microphone permission, `POST /api/sessions` |

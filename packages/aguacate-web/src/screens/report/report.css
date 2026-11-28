@@ -1,0 +1,13 @@
+.report__lead {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.report__area {
+  height: auto;
+  min-height: 76px;
+  padding: 9px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}

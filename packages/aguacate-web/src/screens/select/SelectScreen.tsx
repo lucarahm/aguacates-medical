@@ -40,19 +40,19 @@ const Row = ({ row, as: Tag = 'li' }: { row: BoardRow; as?: 'li' | 'div' }) => {
     .map((r) => RESULT_TEXT[r])
     .join(', ');
   return (
-    <Tag className={`row ${row.rank <= 3 ? 'is-top' : ''} ${row.isYou ? 'is-you' : ''}`}>
-      <span className='row__rank'>{row.rank}</span>
-      <span className='row__who'>
+    <Tag className={`board-row ${row.rank <= 3 ? 'is-top' : ''} ${row.isYou ? 'is-you' : ''}`}>
+      <span className='board-row__rank'>{row.rank}</span>
+      <span className='board-row__who'>
         <span className='avatar-initial' aria-hidden='true'>
           {initialOf(row.name)}
         </span>
-        <span className='row__name'>{row.isYou ? `${row.name} (you)` : row.name}</span>
+        <span className='board-row__name'>{row.isYou ? `${row.name} (you)` : row.name}</span>
       </span>
-      <span className='row__num row__tests'>
+      <span className='board-row__num board-row__tests'>
         {row.tests}
         <span className='sr-only'> test sessions</span>
       </span>
-      <span className='row__num row__passed'>
+      <span className='board-row__num board-row__passed'>
         {row.passed}
         <span className='sr-only'> stations passed</span>
       </span>
@@ -199,11 +199,11 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               <Icon name='lock' size='xs' />
               Test mode only. Practice sessions do not count.
             </p>
-            <div className='board__head row' aria-hidden='true'>
+            <div className='board__head board-row' aria-hidden='true'>
               <span>#</span>
               <span>Student</span>
-              <span className='row__num row__tests'>Tests</span>
-              <span className='row__num'>Passed</span>
+              <span className='board-row__num board-row__tests'>Tests</span>
+              <span className='board-row__num'>Passed</span>
               <span>Last 8</span>
             </div>
             <ol className='board' aria-label='Students ranked by passed test stations'>
@@ -240,23 +240,23 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             </h2>
           </div>
           <form className='start' onSubmit={start}>
-            <fieldset className='group'>
+            <fieldset className='field-group'>
               <legend className='label'>Block</legend>
               <div className='blocks'>
                 {BLOCKS.map((b) => (
-                  <label key={b.value} className='block'>
+                  <label key={b.value} className='block-card'>
                     <input type='radio' name='block' value={b.value} checked={block === b.value} onChange={() => setBlock(b.value)} />
-                    <span className='block__icon'>
+                    <span className='block-card__icon'>
                       <Icon name={b.icon} />
                     </span>
-                    <span className='block__name'>{BLOCK_LABEL[b.value]}</span>
-                    <span className='block__desc'>{BLOCK_DESCRIPTION[b.value]}</span>
+                    <span className='block-card__name'>{BLOCK_LABEL[b.value]}</span>
+                    <span className='block-card__desc'>{BLOCK_DESCRIPTION[b.value]}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
 
-            <fieldset className='group'>
+            <fieldset className='field-group'>
               <legend className='label'>Mode</legend>
               <div className='seg' role='radiogroup' aria-label='Mode'>
                 {MODES.map((m) => (
@@ -269,7 +269,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               <p className='hint-text'>{MODE_NOTE[mode]}</p>
             </fieldset>
 
-            <fieldset className='group'>
+            <fieldset className='field-group'>
               <legend className='label'>Difficulty</legend>
               <div className='seg' role='radiogroup' aria-label='Difficulty'>
                 {LEVELS.map((l) => (

@@ -51,6 +51,18 @@ export const nameKey = (displayName: string, birthDate: string): string => `${di
 
 export const initialOf = (name: string): string => name.replace(/[^\p{L}]/gu, '').slice(0, 1) || '?';
 
+// `crypto.randomUUID` exists only in secure contexts; a phone on the LAN dev server has plain http.
+const newId = (): string => {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = [...bytes].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
 // TODO: remove stub
 // Replace with POST /api/students/identify once the route exists. Until then, ids are kept per browser.
 const identifyLocally = (displayName: string, birthDate: string): Student => {
@@ -61,7 +73,7 @@ const identifyLocally = (displayName: string, birthDate: string): Student => {
   } catch {
     ids = {};
   }
-  const id = ids[key] ?? crypto.randomUUID();
+  const id = ids[key] ?? newId();
   write(IDS_KEY, JSON.stringify({ ...ids, [key]: id }));
   return { id, displayName: displayName.trim(), birthDate };
 };

@@ -445,15 +445,15 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
       {practice && (
         <FloatingWindow {...windowProps('hint')}>
           <div className='win__body'>
-            <p className='hint'>{script.hint}</p>
-            <p className='note'>Hints are available in practice mode only.</p>
+            <p className='hint-copy'>{script.hint}</p>
+            <p className='win-note'>Hints are available in practice mode only.</p>
           </div>
         </FloatingWindow>
       )}
 
       {practice && (
         <FloatingWindow {...windowProps('type')}>
-          <form className='win__body type' onSubmit={send}>
+          <form className='win__body type-form' onSubmit={send}>
             <label className='sr-only' htmlFor='type-input'>
               Question for the patient
             </label>
@@ -469,7 +469,7 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
             <button className='btn btn--primary' type='submit'>
               Send
             </button>
-            <p className='note'>Use this when the room is too loud for speech.</p>
+            <p className='win-note'>Use this when the room is too loud for speech.</p>
           </form>
         </FloatingWindow>
       )}
@@ -478,7 +478,7 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
         <div className='win__body'>
           <label className='field'>
             <span className='label'>Input</span>
-            <span className='select'>
+            <span className='select-wrap'>
               <select className='input'>
                 <option>Default microphone</option>
               </select>
@@ -488,12 +488,12 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
           <div className='meter' aria-hidden='true'>
             <span />
           </div>
-          <label className='toggle'>
+          <label className='switch'>
             <span>Push to talk</span>
             <input type='checkbox' role='switch' aria-checked={pushToTalk} checked={pushToTalk} onChange={(e) => setPushToTalk(e.target.checked)} />
-            <span className='toggle__track' />
+            <span className='switch__track' />
           </label>
-          <p className='note'>The patient hears you while the timer runs.</p>
+          <p className='win-note'>The patient hears you while the timer runs.</p>
         </div>
       </FloatingWindow>
 

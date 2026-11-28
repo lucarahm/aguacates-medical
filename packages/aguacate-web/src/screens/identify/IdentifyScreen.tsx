@@ -10,7 +10,13 @@ export interface IdentifyScreenProps {
   onIdentify: (displayName: string, birthDate: string) => Promise<unknown>;
 }
 
-type ErrorField = 'name' | 'date' | null;
+type ErrorField = 'name' | 'date' | 'failed' | null;
+
+const ERROR_TEXT = {
+  name: 'Enter your name.',
+  date: 'Enter your birth date as dd-mm-yyyy, for example 07-03-2001.',
+  failed: 'Sign-in failed. Check the connection and try again.',
+} as const;
 
 export const IdentifyScreen = ({ onIdentify }: IdentifyScreenProps) => {
   const [name, setName] = useState('');
@@ -36,7 +42,12 @@ export const IdentifyScreen = ({ onIdentify }: IdentifyScreenProps) => {
     }
     setError(null);
     setLeaving(true);
-    window.setTimeout(() => void onIdentify(name, birthDate), 260);
+    window.setTimeout(() => {
+      onIdentify(name, birthDate).catch(() => {
+        setLeaving(false);
+        setError('failed');
+      });
+    }, 260);
   };
 
   return (
@@ -111,7 +122,7 @@ export const IdentifyScreen = ({ onIdentify }: IdentifyScreenProps) => {
           </label>
           {error && (
             <p className='error-text' id='identify-error' role='alert'>
-              {error === 'name' ? 'Enter your name.' : 'Enter your birth date as dd-mm-yyyy, for example 07-03-2001.'}
+              {ERROR_TEXT[error]}
             </p>
           )}
           <button className='btn btn--primary btn--wide identify__submit' type='submit'>

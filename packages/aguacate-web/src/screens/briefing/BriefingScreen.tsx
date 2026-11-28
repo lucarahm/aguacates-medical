@@ -23,6 +23,8 @@ const MIC_TEXT = {
   unsupported: 'This browser cannot use a microphone here. Use a current Chrome, Firefox or Safari over https or localhost.',
 } as const;
 
+const TEST_NEEDS_MIC = 'Test mode needs the microphone.';
+
 export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, onBack }: BriefingScreenProps) => {
   const mic = useMicLevel();
   const canEnter = mic.status === 'granted' || (choice.mode === 'practice' && (mic.status === 'denied' || mic.status === 'unsupported'));
@@ -58,6 +60,7 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, o
             <p className='mic-check__title'>Microphone</p>
             <p className='hint-text' role={mic.status === 'denied' ? 'alert' : undefined}>
               {MIC_TEXT[mic.status]}
+              {choice.mode === 'test' && (mic.status === 'denied' || mic.status === 'unsupported') ? ` ${TEST_NEEDS_MIC}` : ''}
             </p>
             {mic.status === 'granted' && (
               <div className='meter meter--live' aria-hidden='true'>
@@ -73,12 +76,12 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, o
         </div>
 
         <div className='sheet__actions'>
-          <button className='btn' type='button' onClick={onBack}>
+          <button className='btn btn--lg' type='button' onClick={onBack}>
             <Icon name='arrowLeft' size='sm' />
             Back
           </button>
           <button className='btn btn--primary btn--lg' type='button' disabled={!canEnter} onClick={onEnter}>
-            {mic.status === 'granted' ? 'Enter the room' : 'Enter without voice'}
+            {mic.status === 'denied' || mic.status === 'unsupported' ? 'Enter without voice' : 'Enter the room'}
             <Icon name='arrowRight' size='sm' />
           </button>
         </div>

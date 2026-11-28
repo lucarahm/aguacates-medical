@@ -16,14 +16,17 @@ import type { EndReason, SessionRecord, StartSessionResponse } from '@aguacate/s
 
 import { PatientAvatar, StudentAvatar } from './avatars';
 import { DEMO_SCRIPTS } from './demo';
+import { ExamPanel } from './ExamPanel';
 import { FloatingWindow, type Point, type WindowState } from './FloatingWindow';
 import { Tour, type TourStep } from './Tour';
 import { useDemoSource, useRealSource, type LiveSource } from './useLiveSource';
 
+import type { RequestedExam } from './examinations';
+
 import './live.css';
 import './stage.css';
 
-type WinName = 'transcript' | 'station' | 'notes' | 'hint' | 'type' | 'mic' | 'keys';
+type WinName = 'transcript' | 'station' | 'notes' | 'exams' | 'hint' | 'type' | 'mic' | 'keys';
 
 export interface LiveSessionProps {
   choice: StationChoice;
@@ -36,6 +39,10 @@ export interface LiveSessionProps {
   /** The notetaker text, kept by the session flow so the report screen shows it too. */
   notes: string;
   onNotesChange: (notes: string) => void;
+  /** The requested examination results and the points left, kept by the session flow so the report screen shows them too. */
+  exams: RequestedExam[];
+  examsLeft: number;
+  onExamResult: (result: RequestedExam) => void;
 }
 
 interface LiveViewProps {
@@ -52,6 +59,11 @@ interface LiveViewProps {
   /** The notetaker text, kept by the session flow so the report screen shows it too. */
   notes: string;
   onNotesChange: (notes: string) => void;
+  /** Null in demo mode, which has no server session to examine. */
+  sessionId: string | null;
+  exams: RequestedExam[];
+  examsLeft: number;
+  onExamResult: (result: RequestedExam) => void;
 }
 
 /** The patient is seated after the entrance; this caps the wait if the scene loads slowly. */
@@ -63,6 +75,7 @@ const TITLES: Record<WinName, string> = {
   transcript: 'Transcript',
   station: 'Station card',
   notes: 'Notes',
+  exams: 'Examinations',
   hint: 'Hint',
   type: 'Type instead',
   mic: 'Microphone',
@@ -72,6 +85,7 @@ const TITLES: Record<WinName, string> = {
 const DOCK: { name: WinName; icon: IconName; practiceOnly: boolean }[] = [
   { name: 'station', icon: 'card', practiceOnly: false },
   { name: 'notes', icon: 'note', practiceOnly: false },
+  { name: 'exams', icon: 'flask', practiceOnly: false },
   { name: 'transcript', icon: 'lines', practiceOnly: true },
   { name: 'hint', icon: 'bulb', practiceOnly: true },
   { name: 'type', icon: 'keys', practiceOnly: true },
@@ -80,7 +94,15 @@ const DOCK: { name: WinName; icon: IconName; practiceOnly: boolean }[] = [
 const PRACTICE_ONLY = new Set<WinName>(['transcript', 'hint', 'type']);
 
 /** Keys pressed with Alt (⌥). ⌘ and Ctrl shortcuts such as ⌘T or ⌘P belong to the browser and cannot all be intercepted. */
-const WINDOW_KEYS: Record<string, WinName> = { KeyT: 'transcript', KeyH: 'hint', KeyI: 'station', KeyN: 'notes', KeyK: 'type', Slash: 'keys' };
+const WINDOW_KEYS: Record<string, WinName> = {
+  KeyT: 'transcript',
+  KeyH: 'hint',
+  KeyI: 'station',
+  KeyN: 'notes',
+  KeyX: 'exams',
+  KeyK: 'type',
+  Slash: 'keys',
+};
 
 const TOUR_STEPS: TourStep[] = [
   {
@@ -110,7 +132,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     target: '.dock',
     title: 'Your tools',
-    text: 'Each icon opens a window: station card, notes, transcript, hint, type instead and microphone. Click an open window icon again to minimise it.',
+    text: 'Each icon opens a window: station card, notes, examinations, transcript, hint, type instead and microphone. Click an open window icon again to minimise it.',
   },
   {
     target: '[data-dock="transcript"]',
@@ -163,7 +185,18 @@ const RealLive = ({ start, onFailed, ...props }: HostProps & { start: StartSessi
   return <LiveView {...props} session={session} />;
 };
 
-export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultationEnd, notes, onNotesChange }: LiveSessionProps) => {
+export const LiveSession = ({
+  choice,
+  timeLimitSec,
+  start,
+  onEnd,
+  onConsultationEnd,
+  notes,
+  onNotesChange,
+  exams,
+  examsLeft,
+  onExamResult,
+}: LiveSessionProps) => {
   const toast = useToast();
   const [touring, setTouring] = useState(Boolean(choice.tutorial));
   const [demo, setDemo] = useState(start === null);
@@ -200,6 +233,9 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
     onTourDone: () => setTouring(false),
     notes,
     onNotesChange,
+    exams,
+    examsLeft,
+    onExamResult,
     leaving: ended !== null,
     angryExit: ended?.reason === 'walkout',
     onLeft: left,
@@ -217,11 +253,12 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
   };
 
   if (demo || !start) {
-    return <DemoLive {...host} start={start} />;
+    return <DemoLive {...host} sessionId={null} start={start} />;
   }
   return (
     <RealLive
       {...host}
+      sessionId={start.sessionId}
       start={start}
       onFailed={() => {
         setDemo(true);
@@ -231,7 +268,22 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
   );
 };
 
-const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving, angryExit, onLeft, notes, onNotesChange }: LiveViewProps) => {
+const LiveView = ({
+  choice,
+  timeLimitSec,
+  session,
+  touring,
+  onTourDone,
+  leaving,
+  angryExit,
+  onLeft,
+  notes,
+  onNotesChange,
+  sessionId,
+  exams,
+  examsLeft,
+  onExamResult,
+}: LiveViewProps) => {
   const toast = useToast();
   const practice = choice.mode === 'practice';
   const [ending, setEnding] = useState(false);
@@ -264,6 +316,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
     transcript: 'closed',
     station: practice ? 'closed' : 'open',
     notes: 'closed',
+    exams: 'closed',
     hint: 'closed',
     type: 'closed',
     mic: 'closed',
@@ -398,7 +451,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
         }
         let y = top;
         if (name !== 'keys') {
-          for (const other of ['station', 'notes', 'mic', 'hint'] as const) {
+          for (const other of ['station', 'notes', 'exams', 'mic', 'hint'] as const) {
             const r = other === name ? null : rectOf(other);
             if (r && r.right > col - w && r.left < col) {
               y = Math.max(y, r.bottom + 12);
@@ -569,6 +622,9 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
           )}
           <MenuItem checked={windows.station === 'open'} kbd={shortcut('I')} onSelect={() => viewToggle('station')}>
             Station card
+          </MenuItem>
+          <MenuItem checked={windows.exams === 'open'} kbd={shortcut('X')} onSelect={() => viewToggle('exams')}>
+            Examinations
           </MenuItem>
           {practice && (
             <MenuItem checked={windows.type === 'open'} kbd={shortcut('K')} onSelect={() => viewToggle('type')}>
@@ -763,6 +819,17 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
         </div>
       </FloatingWindow>
 
+      <FloatingWindow {...windowProps('exams')} footer={session.demo ? undefined : 'Choose with care: the examination points are limited.'}>
+        <ExamPanel
+          sessionId={session.demo ? null : sessionId}
+          results={exams}
+          remaining={examsLeft}
+          elapsedSec={session.elapsedSec}
+          locked={leaving}
+          onResult={onExamResult}
+        />
+      </FloatingWindow>
+
       {practice && (
         <FloatingWindow {...windowProps('hint')}>
           <div className='win__body'>
@@ -849,6 +916,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
               ...(practice ? ([['Hint', 'H']] as const) : []),
               ['Station card', 'I'],
               ['Notes', 'N'],
+              ['Examinations', 'X'],
               ...(practice ? ([['Type instead', 'K']] as const) : []),
               ['Zoom on patient', 'J'],
               ...(practice ? ([['Pause timer', 'P']] as const) : []),

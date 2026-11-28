@@ -2,10 +2,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { ApiError } from '@/app/api';
 import { navigate, patientLink } from '@/app/router';
+import { BrandHome } from '@/components/BrandHome';
 import { DashBackdrop } from '@/components/DashBackdrop';
 import { ConfirmDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
-import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 
@@ -133,10 +133,7 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
     <div className='screen dash-screen creator-screen'>
       <DashBackdrop />
       <MenuBar label='Patient creator menu bar'>
-        <span className='menubar__brand'>
-          <Logo className='menubar__logo' />
-          CATE AI
-        </span>
+        <BrandHome />
         <button className='menu__trigger' type='button' onClick={() => navigate({ name: 'session' })}>
           <Icon name='arrowLeft' size='xs' />
           Dashboard

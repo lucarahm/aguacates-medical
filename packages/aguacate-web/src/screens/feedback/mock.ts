@@ -263,6 +263,30 @@ const draft: MockDraft = {
     differentials: ['Musculoskeletal pain', 'Reflux'],
     nextSteps: ['12-lead ECG', 'Troponin', 'Review blood-pressure medication'],
   },
+  examinations: [
+    {
+      examinationId: 'blood_pressure',
+      name: 'Blood pressure',
+      result: '158/94 mmHg in both arms.',
+      indicated: true,
+      at: 312,
+    },
+    {
+      examinationId: 'ecg_12_lead',
+      name: '12-lead ECG',
+      result: 'Sinus rhythm, 88 per minute. No ST elevation. Flat T waves in V4 to V6.',
+      indicated: true,
+      at: 365,
+    },
+    {
+      examinationId: 'urine_dipstick',
+      name: 'Urine dipstick',
+      result: 'No blood, protein, glucose, leukocytes or nitrites.',
+      indicated: false,
+      at: 401,
+    },
+  ],
+  missedIndicated: ['High-sensitivity troponin T', 'Chest X-ray'],
   expected: {
     workingDiagnosis: 'Unstable angina',
     differentials: ['Myocardial infarction', 'Aortic dissection', 'Musculoskeletal pain'],
@@ -323,6 +347,8 @@ export const mockFeedback: FeedbackData = {
       transcript: draft.transcript,
       report: draft.studentReport,
       expected: draft.expected,
+      examinations: draft.examinations,
+      missedIndicated: draft.missedIndicated,
     },
   },
 };

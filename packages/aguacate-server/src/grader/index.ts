@@ -5,6 +5,7 @@ import { FinishSessionRequestSchema, SessionRecordSchema, type Session } from '@
 import { finishSession, getGradeReport, getSession } from '../db';
 import { getDb } from '../db/instance';
 import { env } from '../env';
+import { examinationNames } from '../examinations';
 import { toStudentFeedback } from './bands';
 import { GradeError, gradeSession, labelTranscript, type TranscriptStage } from './grade';
 import { createFeedbackLabRoutes } from './lab';
@@ -83,7 +84,7 @@ export const createGradeRoutes = (resolve: () => GradeDeps) =>
           if (!grade) {
             return c.json({ status: 'failed', error: 'grade missing' }, 500);
           }
-          return c.json(toStudentFeedback(grade, session), 200);
+          return c.json(toStudentFeedback(grade, session, examinationNames(deps.db)), 200);
         }
       }
     });
@@ -105,7 +106,8 @@ export const defaultDeps = (): GradeDeps => {
         return { apiKey: env.OPENAI_API_KEY, model: env.GRADER_MODEL };
       };
       return {
-        grade: async (session: Session, early?: Promise<TranscriptStage>) => gradeSession({ session, guard, llm: llm(), early }),
+        grade: async (session: Session, early?: Promise<TranscriptStage>) =>
+          gradeSession({ session, guard, llm: llm(), early, examNames: examinationNames(getDb()) }),
         labelTranscript: async (session: Session) => labelTranscript({ session, guard, llm: llm() }),
       };
     })(),

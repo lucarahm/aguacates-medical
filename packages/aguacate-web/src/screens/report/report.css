@@ -128,18 +128,63 @@
   contain: size;
 }
 
-.report-notes__text {
+.report-notes__scroll {
   flex: 1;
   min-height: 0;
-  margin: 0;
   padding: 12px 20px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.report-notes__text {
+  margin: 0;
   font-size: 14px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+}
+
+.report-exams__title {
+  margin: 16px 0 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.report-exams__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-exams__head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 13px;
+}
+
+.report-exams__head time {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-exams__result {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 860px) {

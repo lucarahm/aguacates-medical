@@ -1,4 +1,4 @@
-import type { Domain, Session } from '@aguacate/shared';
+import { EXAM_BUDGET, type Domain, type Session } from '@aguacate/shared';
 
 import { expectedResult } from './expected';
 import { RATING_MAX, type GradeLabels } from './labels';
@@ -177,12 +177,28 @@ export const reportCoverage = (session: Session, labels: GradeLabels): ReportMat
   };
 };
 
+/**
+ * The examinations the student requested against the ones the case marks as indicated. Each indicated request is a hit, each
+ * other request takes away `lowYieldPenalty` of a hit. The budget caps how many hits are possible. Null when the case marks
+ * no examination as indicated, so cases and sessions from before examinations keep their score.
+ */
+export const investigationScore = (session: Session, lowYieldPenalty: number) => {
+  const indicated = new Set(session.caseSnapshot.examFindings.filter((f) => f.indicated).map((f) => f.examinationId));
+  const requested = session.examinations.map((e) => e.examinationId);
+  const hits = requested.filter((id) => indicated.has(id)).length;
+  const lowYield = requested.length - hits;
+  const value = indicated.size === 0 ? null : Math.min(1, Math.max(0, (hits - lowYieldPenalty * lowYield) / Math.min(EXAM_BUDGET, indicated.size)));
+  return { value, hits, lowYield };
+};
+
 const reasoning = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
-  const { weights, diagnosisScore } = rubric.reasoning;
+  const { weights, diagnosisScore, lowYieldPenalty } = rubric.reasoning;
   const expected = expectedResult(session);
+  const exams = investigationScore(session, lowYieldPenalty);
+  const examParts = { investigations: exams.value ?? 0, examHits: exams.hits, examLowYield: exams.lowYield };
 
   if (!session.report) {
-    return { value: 0, parts: { diagnosis: 0, differentials: 0, nextSteps: 0 } };
+    return { value: 0, parts: { diagnosis: 0, differentials: 0, nextSteps: 0, ...examParts } };
   }
 
   const match = reportCoverage(session, labels);
@@ -196,8 +212,9 @@ const reasoning = (session: Session, labels: GradeLabels, rubric: Rubric): Raw =
       { value: diagnosis, weight: weights.diagnosis },
       { value: differentials, weight: weights.differentials },
       { value: nextSteps, weight: weights.nextSteps },
+      { value: exams.value, weight: weights.investigations },
     ]),
-    parts: { diagnosis, differentials: differentials ?? 0, nextSteps: nextSteps ?? 0 },
+    parts: { diagnosis, differentials: differentials ?? 0, nextSteps: nextSteps ?? 0, ...examParts },
   };
 };
 

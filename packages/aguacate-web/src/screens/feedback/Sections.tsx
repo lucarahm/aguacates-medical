@@ -5,11 +5,11 @@ import { Icon } from '@/components/Icon';
 import type { Band, ReportMatch, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
-import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS } from './format';
+import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS, formatTime } from './format';
 import { useReveal } from './reveal';
 import { Stamp } from './Stamp';
 
-import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackFact, FeedbackFinding } from './types';
+import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackExam, FeedbackFact, FeedbackFinding } from './types';
 
 /** A window like the panes of the dashboard: a title bar with an optional note or control on the right, then the content. */
 export const Pane = ({
@@ -272,6 +272,40 @@ export const TeacherFeedback = ({ feedback }: { feedback: FeedbackData['feedback
           </li>
         ))}
       </ol>
+    )}
+  </div>
+);
+
+/** The examinations the student requested, each marked as indicated or low yield, then the indicated ones that were missed. */
+export const ExamReview = ({ exams, missed }: { exams: FeedbackExam[]; missed: string[] }) => (
+  <div className='feedback-exams'>
+    {exams.length > 0 ? (
+      <ol className='feedback-quotes'>
+        {exams.map((e) => (
+          <li key={e.examinationId} className='feedback-quote feedback-exam'>
+            <p className='feedback-exam__head'>
+              <span className='feedback-stamp feedback-stamp--plain'>{formatTime(e.at * 1000)}</span>
+              <b className='feedback-exam__name'>{e.name}</b>
+              <span className={`tag ${e.indicated ? 'tag--pass' : 'tag--borderline'}`}>{e.indicated ? 'Indicated' : 'Low yield'}</span>
+            </p>
+            <p className='feedback-quote__why'>{e.result}</p>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p className='feedback-muted'>You did not request an examination.</p>
+    )}
+    {missed.length > 0 && (
+      <div className='feedback-breakdown__part'>
+        <p className='feedback-eyebrow'>Indicated but not requested: {missed.length}</p>
+        <ul>
+          {missed.map((name) => (
+            <li key={name} className='is-missed'>
+              {name}
+            </li>
+          ))}
+        </ul>
+      </div>
     )}
   </div>
 );

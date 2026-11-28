@@ -522,6 +522,23 @@
     white-space: nowrap;
   }
 
+  .menubar__brand--link {
+    margin-left: -6px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .menubar__brand--link:hover {
+    background: rgba(29, 42, 51, 0.06);
+  }
+
+  .menubar__brand--link:focus-visible {
+    outline: 2px solid var(--slate-700);
+    outline-offset: 1px;
+  }
+
   .menubar__logo {
     width: 15px;
     height: 18px;

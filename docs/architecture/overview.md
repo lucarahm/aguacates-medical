@@ -72,7 +72,6 @@ The full tree is in [structure.md](structure.md).
 
 - Latency optimisation for the voice pipeline. Check whether `set_state` adds a round trip (see `TODO.md`).
 - UI for the report form and note taking.
-- Findings on request (vitals and examination findings).
 - Import of the Turnusärzte script into the case schema.
 
 ## Decisions

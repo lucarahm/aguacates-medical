@@ -26,6 +26,7 @@ A **diagnosis** in the catalogue lists its typical **clinical features** in clin
 - A differential is a catalogue diagnosis too, but it may have no clinical features: a name and an id are enough. The session's `diagnosisSnapshot` holds the primary diagnosis, the comorbidities and the differentials.
 - A fact copies `category`, `topic`, `tier` and `redFlag` from its clinical feature when the teacher adds it. After that, the fact wins.
 - The **overall band** of a session is the band of its `global` domain.
+- An **examination** is a catalogue entry that the student can request in the live session (see `patient-model.md`). It has a slug id, a category, a cost and a normal result for each sex. A **case finding** links a case to an examination with a case-specific `result` (or `null` for the normal value) and `indicated`. The case snapshot carries the findings as `examFindings`. `sessions.examinations` logs each request as `{ examinationId, at, result }`, with `at` in seconds on the session timer. The client sends it with the request; without it, the server counts from `liveAt`, or from `startedAt` while `liveAt` is not set. `at` is for display only.
 
 A session stores a **snapshot** of its case and mask. If an author edits a case later, the grade and the feedback of old sessions still refer to the version the student talked to. The snapshot includes the diagnoses the case referred to at that time.
 
@@ -272,6 +273,7 @@ classDiagram
       transcript: TranscriptEntry[]
       stateLog: StateLogEntry[]
       report: StudentReport?
+      examinations: ExamRequest[]
     }
     class TranscriptEntry {
       at: int
@@ -283,6 +285,11 @@ classDiagram
       at: int
       state: EmotionalState
       mood: Mood
+    }
+    class ExamRequest {
+      examinationId: string
+      at: int
+      result: string
     }
     class StudentReport {
       workingDiagnosis: string
@@ -497,6 +504,7 @@ All data lives in one SQLite file at `DATABASE_PATH`, in WAL mode with foreign k
 |---|---|---|
 | Diagnoses, clinical features | tables `diagnoses`, `clinical_features` | WS3 (content, reviewed), WS0 (creator) |
 | Cases, facts, emotional cues | tables `cases`, `facts`, `emotional_cues` | WS3 (content), WS0 (creator writes) |
+| Examination catalogue, case findings | tables `examinations`, `case_findings` | WS3 (content) |
 | Masks | table `masks` | WS3 (content), WS0 (creator writes) |
 | Students, sessions, grade reports | tables `students`, `sessions`, `grade_reports` | WS4 |
 | Seed content | `data/seed/*.json`, loaded by an idempotent seed script | WS3 |
@@ -516,6 +524,8 @@ erDiagram
   diagnoses ||--o{ cases : "primary of"
   cases ||--o{ facts : has
   cases ||--o{ emotional_cues : has
+  cases ||--o{ case_findings : has
+  examinations ||--o{ case_findings : "result of"
   demographics ||--o{ patients : "person of"
   cases ||--o{ patients : "condition of"
   masks ||--o{ patients : "behaviour of"
@@ -592,6 +602,21 @@ erDiagram
     text statement
     text expected_response
   }
+  examinations {
+    text id PK "slug, for example blood_pressure"
+    text name
+    text category "vitals, physical, bedside, lab or imaging"
+    integer cost "2 for imaging, else 1"
+    text normal_male
+    text normal_female
+  }
+  case_findings {
+    text id PK "uuid v5 of examination id in the case id namespace"
+    text case_id FK
+    text examination_id FK
+    text result "null: normal value for the sex"
+    integer indicated
+  }
   demographics {
     text id PK
     text name
@@ -615,7 +640,7 @@ erDiagram
     text name_key UK "lower(trim(display_name)) + birth_date"
     text birth_date "dd-mm-yyyy"
     text created_at
-    text role "student, creator or guest"
+    text role "student, creator, guest or admin"
   }
   sessions {
     text id PK
@@ -641,6 +666,7 @@ erDiagram
     json transcript
     json state_log
     json report
+    json examinations "requested examinations, default []"
   }
   grade_reports {
     text id PK
@@ -683,5 +709,6 @@ erDiagram
 | A session started with a patient code never counts for the scoreboard (`countsForScoreboard`) | a student could practise a known patient, share its code and then score it in test mode | codes in practice mode only; no codes at all |
 | Shared patient links start as an anonymous `guest` student that the browser does not keep | a link works without sign-in, and the session still has a student row for grading and feedback | links that need a sign-in; sessions without a student |
 | `role` on `students`, set by hand in the database | the creator needs a gate, and the demo has no accounts | an admin password; a separate users table |
+| A seeded demo account `demo_user` (birth date `11-11-2001`, role `admin`) that always gets generated history and scoreboard data (`history/demo.ts`) and never appears on the real scoreboard | a demo shows a full history and a lively scoreboard on any database, and real students see only real data | seeding fake sessions and classmates into the real tables |
 | Every id is a UUID | one id format; the creator generates them | readable slugs |
 | `channel` on `TranscriptEntry` | text fallback lines must be visible in feedback and admin | a separate text log |

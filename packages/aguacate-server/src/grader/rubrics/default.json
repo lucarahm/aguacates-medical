@@ -1,6 +1,6 @@
 {
   "id": "default",
-  "version": 4,
+  "version": 5,
   "name": "CATE default: Calgary-Cambridge and NURSE",
   "reviewedBy": null,
   "history": {
@@ -26,8 +26,9 @@
     "dismissedCueCap": 6
   },
   "reasoning": {
-    "weights": { "diagnosis": 0.5, "differentials": 0.25, "nextSteps": 0.25 },
-    "diagnosisScore": { "match": 1, "related": 0.5, "wrong": 0, "missing": 0 }
+    "weights": { "diagnosis": 0.45, "differentials": 0.2, "nextSteps": 0.2, "investigations": 0.15 },
+    "diagnosisScore": { "match": 1, "related": 0.5, "wrong": 0, "missing": 0 },
+    "lowYieldPenalty": 0.5
   },
   "global": {
     "weights": { "history": 0.3, "communication": 0.25, "empathy": 0.25, "reasoning": 0.2 }

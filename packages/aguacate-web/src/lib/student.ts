@@ -57,7 +57,7 @@ const load = (): Student | null => {
   try {
     const value = JSON.parse(read(STORAGE_KEY) ?? 'null') as Student | null;
     return value && typeof value.id === 'string' && typeof value.displayName === 'string' && typeof value.birthDate === 'string'
-      ? { ...value, role: value.role === 'creator' ? 'creator' : 'student' }
+      ? { ...value, role: value.role === 'creator' || value.role === 'admin' ? value.role : 'student' }
       : null;
   } catch {
     return null;

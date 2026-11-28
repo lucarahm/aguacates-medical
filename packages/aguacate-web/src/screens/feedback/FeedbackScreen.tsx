@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { navigate } from '@/app/router';
+import { BrandHome } from '@/components/BrandHome';
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuBar, MenuItem } from '@/components/Menu';
@@ -13,7 +14,7 @@ import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
 import { BAND_LABELS } from './format';
 import { MoreDetails } from './MoreDetails';
-import { ConsistencyNotes, DomainEvidence, KeyMoments, Pane, ReasoningCompare, ScoreRows, Section, TeacherFeedback } from './Sections';
+import { ConsistencyNotes, DomainEvidence, ExamReview, KeyMoments, Pane, ReasoningCompare, ScoreRows, Section, TeacherFeedback } from './Sections';
 import { TranscriptViewer } from './TranscriptViewer';
 import { DEMO_SESSION_ID, useFeedback, type FailReason, type FeedbackState } from './useFeedback';
 
@@ -104,6 +105,8 @@ const Failed = ({ reason, onRetry }: { reason: FailReason; onRetry: () => void }
     </section>
   );
 };
+
+const hasExams = (data: FeedbackData) => (data.examinations?.length ?? 0) > 0 || (data.missedIndicated?.length ?? 0) > 0;
 
 const hasTeacherFeedback = (feedback: FeedbackData['feedback']) =>
   feedback.teacherFeedback !== '' || feedback.hints.length > 0 || feedback.strengths.length > 0 || feedback.improvements.length > 0;
@@ -226,6 +229,12 @@ const Report = ({ data }: { data: FeedbackData }) => {
           </Section>
         )}
 
+        {hasExams(data) && (
+          <Section id='examinations' title='Examinations' hint='What you requested, and the indicated examinations you missed'>
+            <ExamReview exams={data.examinations ?? []} missed={data.missedIndicated ?? []} />
+          </Section>
+        )}
+
         {transcript && transcript.length > 0 && (
           <Section id='transcript' title='Transcript' hint='Your consultation with the feedback on the lines it refers to'>
             <TranscriptViewer transcript={transcript} feedback={feedback} facts={facts} />
@@ -243,6 +252,7 @@ const detailsContents = (data: FeedbackData): string =>
     keyMoments(data.feedback.domains, data.feedback.findings).length > 0 && 'key moments',
     data.feedback.patientConsistency.length > 0 && 'patient slips',
     data.studentReport !== undefined && data.expected !== undefined && 'your reasoning',
+    hasExams(data) && 'examinations',
     (data.transcript?.length ?? 0) > 0 && 'the transcript',
   ]
     .filter((x): x is string => typeof x === 'string')
@@ -258,6 +268,7 @@ const sectionsOf = (data: FeedbackData) =>
     { id: 'moments', label: 'Key moments', shown: keyMoments(data.feedback.domains, data.feedback.findings).length > 0 },
     { id: 'slips', label: 'Where the patient slipped', shown: data.feedback.patientConsistency.length > 0 },
     { id: 'reasoning', label: 'Reasoning', shown: data.studentReport !== undefined && data.expected !== undefined },
+    { id: 'examinations', label: 'Examinations', shown: hasExams(data) },
     { id: 'transcript', label: 'Transcript', shown: (data.transcript?.length ?? 0) > 0 },
   ].filter((s) => s.shown);
 
@@ -286,10 +297,7 @@ export const FeedbackPage = ({ state, onRetry, note, toolbar }: FeedbackPageProp
         </div>
       )}
       <MenuBar label='Feedback menu bar'>
-        <span className='menubar__brand'>
-          <Logo className='menubar__logo' />
-          CATE AI
-        </span>
+        <BrandHome />
         {data && (
           <Menu label='Sections' className='feedback-menubar__optional'>
             {sectionsOf(data).map((s) => (

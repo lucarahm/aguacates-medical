@@ -190,6 +190,8 @@ describe('history', () => {
     const history = listHistory(db, student.id);
     expect(history.map((h) => h.sessionId)).toEqual([newer.id, older.id]);
     expect(history.map((h) => h.overallBand)).toEqual([null, 'pass']);
+    expect(history.map((h) => h.scores)).toEqual([null, { history: 6, communication: 6, empathy: 6, reasoning: 6, overall: 6 }]);
+    expect(history[0]!.title).toBe('Truck driver with flank pain');
     expect(history.some((h) => h.sessionId === unfinished.id)).toBe(false);
   });
 });
@@ -220,6 +222,7 @@ describe('scoreboard', () => {
     graded(ben.id, 10, { mode: 'practice' });
     graded(ben.id, 10, { viaCode: true });
     graded(guest.id, 10);
+    graded(identifyStudent(db, { displayName: 'demo_user', birthDate: '11-11-2001' }).id, 10);
     insertSession(db, { ...buildSession(student.id), mode: 'test' });
 
     const board = listScoreboard(db, 'all', student.id);

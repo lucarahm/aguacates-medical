@@ -13,7 +13,7 @@ import { IdentifyScreen } from '@/screens/identify';
 import { SessionFlow } from '@/screens/session';
 import { VoiceLabScreen } from '@/screens/voice-lab';
 
-import { StudentSchema } from '@aguacate/shared';
+import { hasCreatorRights, StudentSchema } from '@aguacate/shared';
 
 /** A shared patient link: a signed-in student starts it as themselves, anybody else as an anonymous guest. */
 const SharedPatient = ({
@@ -92,7 +92,7 @@ const Routes = () => {
       if (!student) {
         return <IdentifyScreen onIdentify={identify} />;
       }
-      return student.role === 'creator' ? (
+      return hasCreatorRights(student.role) ? (
         <CreatorScreen student={student} />
       ) : (
         <SessionFlow student={student} onIdentify={identify} onSignOut={signOut} />
@@ -102,7 +102,7 @@ const Routes = () => {
     case 'feedback':
       return <FeedbackScreen sessionId={route.sessionId} />;
     case 'history':
-      return student ? <HistoryScreen /> : <IdentifyScreen onIdentify={identify} />;
+      return student ? <HistoryScreen student={student} /> : <IdentifyScreen onIdentify={identify} />;
     case 'voice-lab':
       return import.meta.env.DEV ? <VoiceLabScreen /> : <IdentifyScreen onIdentify={identify} />;
     case 'feedback-lab':

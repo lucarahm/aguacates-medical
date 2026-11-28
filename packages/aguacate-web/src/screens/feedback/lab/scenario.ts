@@ -161,6 +161,8 @@ export const buildState = (scenario: Scenario): FeedbackState => {
     studentReport: scenario.report ? sample.studentReport : undefined,
     stateLog: scenario.timeline ? sample.stateLog : undefined,
     transcript: sample.transcript,
+    examinations: scenario.caseFile ? sample.examinations : undefined,
+    missedIndicated: scenario.caseFile ? sample.missedIndicated : undefined,
   };
   return { status: 'ready', data };
 };

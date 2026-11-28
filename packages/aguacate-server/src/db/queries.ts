@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, isNotNull } from 'drizzle-orm';
 import {
   bandForScore,
   countsForScoreboard,
+  isDemoStudent,
   OVERALL_WEIGHTS,
   GradePayloadSchema,
   GradeReportSchema,
@@ -131,24 +132,6 @@ export const getGradeReport = (db: Db, sessionId: string): GradeReport | undefin
   return row && GradeReportSchema.parse(row);
 };
 
-/** Finished sessions of one student, newest first. `overallBand` is null until graded. */
-export const listHistory = (db: Db, studentId: string): HistoryItem[] =>
-  db
-    .select({
-      sessionId: sessions.id,
-      block: sessions.block,
-      level: sessions.level,
-      mode: sessions.mode,
-      endedAt: sessions.endedAt,
-      overallBand: gradeReports.overallBand,
-    })
-    .from(sessions)
-    .leftJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
-    .where(eq(sessions.studentId, studentId))
-    .orderBy(desc(sessions.startedAt))
-    .all()
-    .filter((r) => r.endedAt !== null);
-
 const PERIOD_DAYS: Record<ScoreboardPeriod, number | null> = { week: 7, month: 30, all: null };
 const ANCHORS = ['history', 'communication', 'empathy', 'reasoning'] as const;
 
@@ -169,6 +152,7 @@ export const listScoreboard = (db: Db, period: ScoreboardPeriod, studentId?: str
     .select({
       studentId: sessions.studentId,
       displayName: students.displayName,
+      birthDate: students.birthDate,
       role: students.role,
       mode: sessions.mode,
       viaCode: sessions.viaCode,
@@ -179,7 +163,7 @@ export const listScoreboard = (db: Db, period: ScoreboardPeriod, studentId?: str
     .innerJoin(students, eq(students.id, sessions.studentId))
     .where(and(isNotNull(sessions.endedAt), since ? gte(sessions.endedAt, since) : undefined))
     .all()
-    .filter((r) => countsForScoreboard(r, r));
+    .filter((r) => countsForScoreboard(r, r) && !isDemoStudent(r));
 
   const byStudent = new Map<string, { name: string; tests: number; sums: Record<(typeof ANCHORS)[number], number> }>();
   for (const row of rows) {
@@ -220,6 +204,49 @@ export const listScoreboard = (db: Db, period: ScoreboardPeriod, studentId?: str
     .sort((a, b) => b.overall - a.overall || b.tests - a.tests || a.name.localeCompare(b.name))
     .map((row, index) => Object.assign(row, { rank: index + 1 }));
 };
+
+/** Finished sessions of one student, newest first. `overallBand` and `scores` are null until graded. */
+export const listHistory = (db: Db, studentId: string): HistoryItem[] =>
+  db
+    .select({
+      sessionId: sessions.id,
+      block: sessions.block,
+      level: sessions.level,
+      mode: sessions.mode,
+      caseSnapshot: sessions.caseSnapshot,
+      endedAt: sessions.endedAt,
+      overallBand: gradeReports.overallBand,
+      payload: gradeReports.payload,
+    })
+    .from(sessions)
+    .leftJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
+    .where(eq(sessions.studentId, studentId))
+    .orderBy(desc(sessions.startedAt))
+    .all()
+    .filter((r) => r.endedAt !== null)
+    .map((row) => {
+      const { payload } = row;
+      const score = (anchor: (typeof ANCHORS)[number]) => payload?.domains.find((d) => d.domain === anchor)?.score ?? 0;
+      const scores = payload
+        ? {
+            history: score('history'),
+            communication: score('communication'),
+            empathy: score('empathy'),
+            reasoning: score('reasoning'),
+            overall: round1(ANCHORS.reduce((sum, a) => sum + score(a) * OVERALL_WEIGHTS[a], 0)),
+          }
+        : null;
+      return {
+        sessionId: row.sessionId,
+        block: row.block,
+        level: row.level,
+        mode: row.mode,
+        title: row.caseSnapshot.title,
+        endedAt: row.endedAt,
+        overallBand: row.overallBand,
+        scores,
+      };
+    });
 
 /** Every session with its grade, for the admin view. */
 export const listAdminSessions = (db: Db) =>

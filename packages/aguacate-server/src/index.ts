@@ -4,6 +4,7 @@ import { adminRoutes } from './admin';
 import { creatorRoutes } from './creator';
 import { getDb } from './db/instance';
 import { env } from './env';
+import { examinationRoutes } from './examinations';
 import { feedbackLabRoutes, gradeRoutes } from './grader';
 import { historyRoutes } from './history';
 import { patientRoutes, seedDatabase } from './patient';
@@ -13,7 +14,7 @@ import { voiceLabRoutes } from './voice-lab';
 
 const seeded = seedDatabase(getDb());
 console.log(
-  `seed: ${seeded.diagnoses} diagnoses, ${seeded.masks} masks, ${seeded.cases} cases, ${seeded.demographics} demographics, ${seeded.patients} patients`,
+  `seed: ${seeded.diagnoses} diagnoses, ${seeded.masks} masks, ${seeded.cases} cases, ${seeded.examinations} examinations, ${seeded.demographics} demographics, ${seeded.patients} patients`,
 );
 
 void getVoiceQuota().then((quota) =>
@@ -24,6 +25,7 @@ const app = new Hono()
   .get('/api/health', (c) => c.json({ ok: true, voice: peekVoiceQuota() ?? { status: 'unknown' } }))
   .route('/api', studentRoutes)
   .route('/api', patientRoutes)
+  .route('/api', examinationRoutes)
   .route('/api', creatorRoutes)
   .route('/api', gradeRoutes)
   .route('/api', historyRoutes)

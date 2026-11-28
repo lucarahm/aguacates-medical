@@ -194,6 +194,17 @@ Walkout mechanics in the client (`session/useSession.ts`):
 
 The speech rules also limit repetition: the patient asks a worried question like "Is this bad?" at most twice per consultation, in different words each time.
 
+## Examinations on request
+
+During the live session the student can request examinations in the "Examinations" window (Alt+X). The results are plain text.
+
+- **Catalogue.** `data/seed/examinations.json` lists every examination in one of five categories: vital signs, physical examination, bedside tests, laboratory and imaging. Each entry has a slug id, a cost and a normal result for an adult male and for an adult female. The seed writes it to the `examinations` table.
+- **Case findings.** Each case file has an `examFindings` list. An entry names a catalogue id, a case-specific `result` (or `null` for the normal value) and `indicated`. `indicated` marks an examination a good clinician orders for this presentation, also when its result is normal. Each catalogue item that the case does not list returns the normal value for the sex of the patient and counts as not indicated. The case snapshot freezes the findings at session start.
+- **Budget.** The student has `EXAM_BUDGET` = 3 points per session. Imaging costs 2 points, every other examination 1 point. The server refuses an examination that costs more than the points left with 409 `budget_exhausted`. A repeated request returns the stored result and costs nothing. After the session ends, the server refuses all requests with 409.
+- **No early results.** `GET /api/examinations` returns only id, name, category and cost. The browser gets a result only in the response to `POST /api/sessions/:id/examinations`. The patient prompt does not contain the findings.
+- **Demo mode.** The demo patient has no server session, so the window only shows a note.
+- **Log.** `sessions.examinations` stores each request with its result. The report screen shows the results next to the notes. The feedback page shows each request as "Indicated" or "Low yield" and lists the indicated examinations the student did not request. The grader uses the log in the clinical reasoning score (see `feedback.md`) and as context for the written feedback.
+
 ## Decisions
 
 | Decision | Why | Rejected |
@@ -213,6 +224,7 @@ The speech rules also limit repetition: the patient asks a worried question like
 | Demographics, case and mask as three separate tables, combined as explicit rows in `patients` | authors build each axis on its own; the exact combination is reproducible through its code | demographics in the case; demographics in the mask; any demographic with any linked mask (two link sets) |
 | Case `eligibility` by sex and age range | blocks impossible patients (for example erectile dysfunction in a woman) and keeps all other combinations free | sex only; free condition tags |
 | Case text without identity | one case fits many demographics without contradicting facts | placeholders such as `{name}` in the text; override text per combination |
+| Examinations on request from a catalogue with a normal result per sex; the case lists only abnormal or indicated findings; budget of 3 points, imaging 2 | one catalogue serves every case; authors write only what differs; the budget makes the student choose; results stay on the server until requested | free-text examination questions to the patient; a full result table per case; unlimited requests; results in the start response |
 
 ## Assumed defaults, not yet confirmed by the team
 

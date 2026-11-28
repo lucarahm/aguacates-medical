@@ -19,16 +19,21 @@ import { tables } from '@aguacate/shared/db';
 
 import type { Db } from '../db';
 
-const { diagnoses, clinicalFeatures, masks, cases, facts, emotionalCues, demographics, patients } = tables;
+const { diagnoses, clinicalFeatures, masks, cases, facts, emotionalCues, demographics, patients, caseFindings } = tables;
 
 const aggregate = (db: Db, item: typeof cases.$inferSelect): CaseAggregate =>
   CaseAggregateSchema.parse({
     ...item,
     facts: db.select().from(facts).where(eq(facts.caseId, item.id)).all(),
     emotionalCues: db.select().from(emotionalCues).where(eq(emotionalCues.caseId, item.id)).all(),
+    examFindings: db
+      .select({ examinationId: caseFindings.examinationId, result: caseFindings.result, indicated: caseFindings.indicated })
+      .from(caseFindings)
+      .where(eq(caseFindings.caseId, item.id))
+      .all(),
   });
 
-/** Cases whose primary diagnosis belongs to the block, with their facts and emotional cues. */
+/** Cases whose primary diagnosis belongs to the block, with their facts, emotional cues and examination findings. */
 export const listCasesForBlock = (db: Db, block: Block): CaseAggregate[] =>
   db
     .select({ item: cases })

@@ -7,6 +7,8 @@ import {
   DemographicSchema,
   DiagnosisSchema,
   EmotionalCueInsertSchema,
+  ExaminationIdSchema,
+  ExaminationSchema,
   FactInsertSchema,
   MaskInsertSchema,
   MaskSchema,
@@ -47,6 +49,8 @@ import { SessionRecordSchema } from './session';
  * POST /api/sessions/:id/transcript  SessionRecord        -> 202 (report null: grading of the transcript starts early)
  * POST /api/sessions/:id/finish      SessionRecord        -> 202
  * GET  /api/sessions/:id/feedback    -                    -> StudentFeedback (202 while grading)
+ * GET  /api/examinations             -                    -> ExaminationOption[]
+ * POST /api/sessions/:id/examinations RequestExamination  -> ExamResult (400 unknown examination, 404 unknown session, 409 budget exhausted or session ended)
  * GET  /api/history?studentId=       -                    -> HistoryItem[]
  * GET  /api/scoreboard?period=&studentId= -              -> ScoreboardRow[]
  * GET  /api/admin/sessions           admin password       -> Session[] with GradeReport
@@ -92,6 +96,30 @@ export const StartSessionResponseSchema = z.object({
 });
 export type StartSessionResponse = z.infer<typeof StartSessionResponseSchema>;
 
+/** A catalogue entry as the student sees it before the request: no normal values and no case data. */
+export const ExaminationOptionSchema = ExaminationSchema.pick({ id: true, name: true, category: true, cost: true });
+export type ExaminationOption = z.infer<typeof ExaminationOptionSchema>;
+
+export const RequestExaminationSchema = z.object({
+  examinationId: ExaminationIdSchema,
+  /** Seconds since the consultation went live, as the client's timer shows it. For display only. */
+  at: z.number().int().min(0).max(7200).optional(),
+});
+export type RequestExamination = z.infer<typeof RequestExaminationSchema>;
+
+/** The result of one requested examination. A repeated request returns the stored result and costs nothing. */
+export const ExamResultSchema = z.object({
+  examinationId: ExaminationIdSchema,
+  name: z.string(),
+  result: z.string(),
+  /** Examination points left after this request. */
+  remaining: z.number().int().nonnegative(),
+});
+export type ExamResult = z.infer<typeof ExamResultSchema>;
+
+/** The body of a 409 response when the examination costs more than the points left. */
+export const EXAM_BUDGET_EXHAUSTED = 'budget_exhausted';
+
 export const FinishSessionRequestSchema = SessionRecordSchema;
 export type FinishSessionRequest = z.infer<typeof FinishSessionRequestSchema>;
 
@@ -113,6 +141,18 @@ export const FeedbackContextSchema = z.object({
     differentials: z.array(z.string()),
     nextSteps: z.array(z.string()),
   }),
+  /** The examinations the student requested, in order. `indicated` marks the ones a good clinician would order. */
+  examinations: z.array(
+    z.object({
+      examinationId: ExaminationIdSchema,
+      name: z.string(),
+      result: z.string(),
+      indicated: z.boolean(),
+      at: z.number().int().nonnegative(),
+    }),
+  ),
+  /** Names of the indicated examinations the student did not request. */
+  missedIndicated: z.array(z.string()),
 });
 export type FeedbackContext = z.infer<typeof FeedbackContextSchema>;
 
@@ -144,8 +184,14 @@ export const HistoryItemSchema = z.object({
   block: z.enum(BLOCKS),
   level: z.enum(LEVELS),
   mode: z.enum(MODES),
+  /** The case title the student saw on the feedback page. */
+  title: z.string(),
   endedAt: IsoDateTimeSchema.nullable(),
   overallBand: BandSchema.nullable(),
+  /** Domain scores 0 to 10 and the overall score weighted with `OVERALL_WEIGHTS`. Null until graded. */
+  scores: z.object({ history: z.number(), communication: z.number(), empathy: z.number(), reasoning: z.number(), overall: z.number() }).nullable(),
+  /** True for the generated rows of the demo account. Their feedback link opens the demo feedback page. */
+  demo: z.boolean().optional(),
 });
 export type HistoryItem = z.infer<typeof HistoryItemSchema>;
 

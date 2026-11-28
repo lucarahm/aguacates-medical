@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getJson } from '@/app/api';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
+import { noteStamp } from '@/lib/notes';
 
 import type { EndReason, StudentReport } from '@aguacate/shared';
 
@@ -17,7 +18,11 @@ export interface ReportScreenProps {
   onSubmit: (report: StudentReport) => Promise<void>;
   /** Notes from the live session, shown next to the form. */
   notes?: string;
+  /** Examination results from the live session, shown under the notes. `at` is the session time in seconds. */
+  exams?: { examinationId: string; name: string; result: string; at: number }[];
 }
+
+const NO_EXAMS: NonNullable<ReportScreenProps['exams']> = [];
 
 const lines = (text: string) =>
   text
@@ -25,7 +30,7 @@ const lines = (text: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
-export const ReportScreen = ({ endReason, onSubmit, notes = '' }: ReportScreenProps) => {
+export const ReportScreen = ({ endReason, onSubmit, notes = '', exams = NO_EXAMS }: ReportScreenProps) => {
   const [diagnosis, setDiagnosis] = useState('');
   const [differentials, setDifferentials] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -34,6 +39,8 @@ export const ReportScreen = ({ endReason, onSubmit, notes = '' }: ReportScreenPr
   const [error, setError] = useState(false);
   const [failed, setFailed] = useState(false);
   const diagnosisRef = useRef<HTMLInputElement>(null);
+  const hasNotes = notes.trim() !== '';
+  const hasSide = hasNotes || exams.length > 0;
 
   useEffect(() => diagnosisRef.current?.focus(), []);
 
@@ -62,7 +69,7 @@ export const ReportScreen = ({ endReason, onSubmit, notes = '' }: ReportScreenPr
   };
 
   return (
-    <div className={`report-layout ${notes.trim() !== '' ? 'has-notes' : ''}`}>
+    <div className={`report-layout ${hasSide ? 'has-notes' : ''}`}>
       <Sheet title='Report' titleId='report-title' className='report'>
         <form className='sheet__body' onSubmit={(e) => void submit(e)} noValidate>
           <p className='report__lead'>
@@ -113,9 +120,27 @@ export const ReportScreen = ({ endReason, onSubmit, notes = '' }: ReportScreenPr
           </div>
         </form>
       </Sheet>
-      {notes.trim() !== '' && (
-        <Sheet title='Your notes' titleId='report-notes-title' className='report-notes'>
-          <p className='report-notes__text'>{notes}</p>
+      {hasSide && (
+        <Sheet title={hasNotes ? 'Your notes' : 'Examinations'} titleId='report-notes-title' className='report-notes'>
+          <div className='report-notes__scroll'>
+            {hasNotes && <p className='report-notes__text'>{notes}</p>}
+            {exams.length > 0 && (
+              <section className='report-exams' aria-label='Examination results'>
+                {hasNotes && <h2 className='report-exams__title'>Examinations</h2>}
+                <ol className='report-exams__list'>
+                  {exams.map((e) => (
+                    <li key={e.examinationId}>
+                      <p className='report-exams__head'>
+                        <time>{noteStamp(e.at)}</time>
+                        <b>{e.name}</b>
+                      </p>
+                      <p className='report-exams__result'>{e.result}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+          </div>
         </Sheet>
       )}
     </div>

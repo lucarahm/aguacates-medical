@@ -26,7 +26,7 @@ The stage 1a result lives in server memory for 30 minutes. If it is missing, fai
 | History coverage | transcript, report | checklist from the case facts; each fact is elicited or missed; a red flag weighs 1.5 times an ordinary fact; when the working diagnosis is right, missed ordinary facts earn part of their weight (red flags never do), because expert clinicians gather less data than novices but reach the diagnosis more often |
 | Communication | transcript, verbal closing | Calgary-Cambridge domains: initiate, gather information, give structure, build the relationship, explain and plan, close |
 | Empathy | transcript, state log | NURSE (Name, Understand, Respect, Support, Explore) against the scripted emotional cues; exit state compared with the start state |
-| Clinical reasoning | form | working diagnosis, differentials and next steps compared with the expected result: primary diagnosis, `differentialIds`, `nextSteps` |
+| Clinical reasoning | form, examination log | working diagnosis, differentials and next steps compared with the expected result: primary diagnosis, `differentialIds`, `nextSteps`; plus the requested examinations against the ones the case marks as indicated |
 | Global rating | all | one overall score, as an OSCE examiner gives |
 
 The form is scored for factual correctness. The verbal closing is scored for communication and empathy.
@@ -56,6 +56,12 @@ The grader compares each patient statement with the case and creates a `PatientC
 
 After scoring, a second, short model call writes a summary per domain, up to five improvement hints and a teacher feedback paragraph. It sees the findings and the bands, never the transcript and never numbers, so the text cannot contradict the result. The student sees the hints and the teacher feedback; the tone label of each student turn drives the timeline markers and the highlights of the transcript viewer, and the rubric version stays in the stored grade. Details: `packages/aguacate-server/src/grader/README.md`.
 
+## Examinations
+
+The feedback page has an "Examinations" section under More details. It lists each requested examination with its time, result and an "Indicated" or "Low yield" tag. Below that, it lists the indicated examinations the student did not request (`StudentFeedback.context.examinations` and `missedIndicated`). The written feedback prompt gets the same log as context.
+
+The log also feeds the clinical reasoning score (rubric version 5). The part `investigations` counts each requested examination that the case marks as indicated as one hit. Each other request takes away `lowYieldPenalty` (0.5) of a hit. The result is divided by the smaller of the budget (3) and the number of indicated examinations, and kept between 0 and 1. It weighs 0.15 within clinical reasoning; diagnosis weighs 0.45, differentials and next steps 0.2 each. A case that marks no examination as indicated gives no value, so the other parts carry the score as before. These numbers are defaults until the medical reviewer confirms them.
+
 ## Admin view
 
 One route behind a shared password. It lists all sessions, the raw 0 to 10 scores, the debug logs, the prompts and the state traces.
@@ -64,6 +70,7 @@ One route behind a shared password. It lists all sessions, the raw 0 to 10 score
 
 | Decision | Why | Rejected |
 |---|---|---|
+| Score examination choices inside clinical reasoning: indicated hits up to the budget, half a hit off per low-yield request, weight 0.15 | rewards targeted ordering as real stations do; shotgun ordering and no ordering both cost points | a separate domain; recall only (rewards ordering everything); no score at all |
 | Calgary-Cambridge for communication | standard communication model in European OSCE teaching | free-form sentiment analysis |
 | NURSE against scripted cues | empathy is measured against defined cues, not guessed | a sentiment score only |
 | 0 to 10 for the student, next to the band | finer than three bands, so progress between sessions shows; consistent with the scoreboard (changed 2026-11-28) | bands only |

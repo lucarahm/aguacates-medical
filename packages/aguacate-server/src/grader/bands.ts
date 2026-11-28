@@ -8,8 +8,30 @@ interface StoredGrade {
   payload: GradePayload;
 }
 
-/** What the screen shows next to the grade, taken from the session and its case snapshot. */
-export const feedbackContext = (session: Session): FeedbackContext => {
+/** A readable name when the catalogue does not know the id. */
+export const examinationLabel = (id: string, names: Record<string, string>) => {
+  const words = id.replaceAll('_', ' ');
+  return names[id] ?? words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The requested examinations with their indicated flag, and the names of the indicated ones the student did not request. */
+export const examinationLog = (session: Session, names: Record<string, string> = {}) => {
+  const findings = session.caseSnapshot.examFindings;
+  const requested = new Set(session.examinations.map((e) => e.examinationId));
+  return {
+    examinations: session.examinations.map((e) => ({
+      examinationId: e.examinationId,
+      name: examinationLabel(e.examinationId, names),
+      result: e.result,
+      indicated: findings.some((f) => f.examinationId === e.examinationId && f.indicated),
+      at: e.at,
+    })),
+    missedIndicated: findings.filter((f) => f.indicated && !requested.has(f.examinationId)).map((f) => examinationLabel(f.examinationId, names)),
+  };
+};
+
+/** What the screen shows next to the grade, taken from the session and its case snapshot. `names` maps examination ids to catalogue names. */
+export const feedbackContext = (session: Session, names: Record<string, string> = {}): FeedbackContext => {
   const { caseSnapshot } = session;
   const expected = expectedResult(session);
   const { name, age, sex, job } = caseSnapshot.demographics;
@@ -24,11 +46,12 @@ export const feedbackContext = (session: Session): FeedbackContext => {
     transcript: session.transcript,
     report: session.report,
     expected: { workingDiagnosis: expected.diagnosis, differentials: expected.differentials, nextSteps: expected.nextSteps },
+    ...examinationLog(session, names),
   };
 };
 
 /** The student view of a grade: scores with their bands, only the patient slips that affected the student, and the session context. */
-export const toStudentFeedback = (grade: StoredGrade, session: Session): StudentFeedback =>
+export const toStudentFeedback = (grade: StoredGrade, session: Session, names: Record<string, string> = {}): StudentFeedback =>
   StudentFeedbackSchema.parse({
     sessionId: grade.sessionId,
     overallBand: grade.overallBand,
@@ -46,7 +69,7 @@ export const toStudentFeedback = (grade: StoredGrade, session: Session): Student
     teacherFeedback: grade.payload.teacherFeedback,
     strengths: grade.payload.strengths,
     improvements: grade.payload.improvements,
-    context: feedbackContext(session),
+    context: feedbackContext(session, names),
     profile: grade.payload.profile,
     tones: grade.payload.tones,
     reportMatch: grade.payload.reportMatch,

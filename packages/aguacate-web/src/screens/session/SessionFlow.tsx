@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ApiError, postJson } from '@/app/api';
 import { navigate } from '@/app/router';
+import { BrandHome } from '@/components/BrandHome';
 import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
@@ -10,6 +11,7 @@ import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labe
 import { PatientScene, preloadScene } from '@/scene';
 
 import {
+  EXAM_BUDGET,
   StartSessionResponseSchema,
   type EndReason,
   type SessionRecord,
@@ -25,6 +27,8 @@ import { ReportScreen } from '../report/ReportScreen';
 import { SelectScreen } from '../select/SelectScreen';
 import { DEMO_SCRIPTS } from './demo';
 import { LiveSession } from './LiveSession';
+
+import type { RequestedExam } from './examinations';
 
 import './stage.css';
 
@@ -72,7 +76,17 @@ const noop = () => {};
 /** A code start takes the block of the patient's case, so the screens show that block. */
 const withServerBlock = (choice: StationChoice, start: Start | undefined): StationChoice => (start ? { ...choice, block: start.block } : choice);
 
-const OverScene = ({ choice, room = false, children }: { choice: StationChoice; room?: boolean; children: ReactNode }) => (
+const OverScene = ({
+  choice,
+  room = false,
+  onHome,
+  children,
+}: {
+  choice: StationChoice;
+  room?: boolean;
+  onHome?: () => void;
+  children: ReactNode;
+}) => (
   <div className='screen sheet-screen'>
     {room ? (
       <div className='sheet-room' aria-hidden='true'>
@@ -82,10 +96,14 @@ const OverScene = ({ choice, room = false, children }: { choice: StationChoice; 
       <div className='sheet-bg' aria-hidden='true' />
     )}
     <MenuBar label='Session menu bar'>
-      <span className='menubar__brand'>
-        <Logo className='menubar__logo' />
-        CATE AI
-      </span>
+      {onHome ? (
+        <BrandHome onHome={onHome} />
+      ) : (
+        <span className='menubar__brand'>
+          <Logo className='menubar__logo' />
+          CATE AI
+        </span>
+      )}
       <span className='menubar__end live__station'>{stationLine(choice)}</span>
     </MenuBar>
     {children}
@@ -98,6 +116,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
   const exit = useRef(onExit);
   // Lives here so the report screen shows the notes from the live session.
   const [notes, setNotes] = useState('');
+  const [exams, setExams] = useState<{ results: RequestedExam[]; left: number }>({ results: [], left: EXAM_BUDGET });
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
 
   // Fetch the room and patient models while the student checks the microphone.
@@ -183,7 +202,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
       const choice = withServerBlock(step.choice, start);
       const script = DEMO_SCRIPTS[choice.block];
       return (
-        <OverScene choice={choice} room>
+        <OverScene choice={choice} room onHome={() => (onExit ? onExit() : setStep({ name: 'select' }))}>
           <BriefingScreen
             choice={choice}
             station={start?.briefing.station ?? script.station}
@@ -195,6 +214,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
             onEnter={() => {
               if (start !== undefined) {
                 setNotes('');
+                setExams({ results: [], left: EXAM_BUDGET });
                 setStep({ name: 'live', choice, start });
               }
             }}
@@ -211,13 +231,21 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
           onConsultationEnd={sendTranscript}
           notes={notes}
           onNotesChange={setNotes}
+          exams={exams.results}
+          examsLeft={exams.left}
+          onExamResult={(result) =>
+            setExams((e) => ({
+              results: e.results.some((r) => r.examinationId === result.examinationId) ? e.results : [...e.results, result],
+              left: result.remaining,
+            }))
+          }
           onEnd={(endReason, record) => setStep({ name: 'report', choice: step.choice, endReason, record })}
         />
       );
     case 'report':
       return (
         <OverScene choice={step.choice} room>
-          <ReportScreen endReason={step.endReason} notes={notes} onSubmit={(report) => submit(step.record, report)} />
+          <ReportScreen endReason={step.endReason} notes={notes} exams={exams.results} onSubmit={(report) => submit(step.record, report)} />
         </OverScene>
       );
   }

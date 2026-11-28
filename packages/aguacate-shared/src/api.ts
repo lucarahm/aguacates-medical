@@ -55,7 +55,7 @@ export const StartSessionRequestSchema = z.object({
   block: z.enum(BLOCKS),
   level: z.enum(LEVELS),
   mode: z.enum(MODES),
-  /** Starts exactly this patient. The block then comes from the patient's case, not from the request. */
+  /** Starts exactly this patient. The block then comes from the patient's case. The session never counts for the scoreboard. */
   code: PatientCodeSchema.optional(),
 });
 export type StartSessionRequest = z.infer<typeof StartSessionRequestSchema>;

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { StartSessionResponseSchema, type Student } from '@aguacate/shared';
+import { countsForScoreboard, StartSessionResponseSchema, type Student } from '@aguacate/shared';
 import { tables } from '@aguacate/shared/db';
 
 import { getSession, identifyStudent, openDatabase } from '../db';
@@ -193,6 +193,7 @@ describe('POST /api/sessions', () => {
     expect(session?.level).toBe('hard');
     expect(session?.diagnosisSnapshot.map((d) => d.id)).toContain(session!.caseSnapshot.primaryDiagnosisId);
     expect(session?.patientId).not.toBeNull();
+    expect(session?.viaCode).toBe(false);
   });
 
   test('a code starts exactly that patient and takes the block from its case', async () => {
@@ -212,6 +213,16 @@ describe('POST /api/sessions', () => {
     expect(session.block).toBe('emergency');
     expect(session.caseSnapshot.demographics.sex).toBe('female');
     expect(session.caseSnapshot.voice).toBe('marin');
+  });
+
+  test('a code session in test mode never counts for the scoreboard', async () => {
+    const { db, app, student } = setup();
+    const [first] = listPatientsForBlock(db, 'urology');
+    const res = await post(app, '/api/sessions', { studentId: student.id, block: 'urology', level: 'hard', mode: 'test', code: first!.patient.code });
+    const session = getSession(db, StartSessionResponseSchema.parse(await res.json()).sessionId)!;
+    expect(session.viaCode).toBe(true);
+    expect(countsForScoreboard(session)).toBe(false);
+    expect(countsForScoreboard({ mode: 'test', viaCode: false })).toBe(true);
   });
 
   test('an unknown code returns 404', async () => {

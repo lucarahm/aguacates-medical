@@ -70,6 +70,7 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
       maskId: mask.id,
       demographicId: patient.demographicId,
       patientId: patient.id,
+      viaCode: request.code !== undefined,
       block,
       level: request.level,
       mode: request.mode,

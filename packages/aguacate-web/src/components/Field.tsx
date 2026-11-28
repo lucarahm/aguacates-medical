@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import './field.css';
+
 /** One setting row: the label on the left, the control and an optional hint on the right. */
 export const Field = ({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) => (
   <div className='start-field'>

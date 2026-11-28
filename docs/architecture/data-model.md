@@ -255,6 +255,7 @@ classDiagram
       maskId: uuid
       demographicId: uuid?
       patientId: uuid?
+      viaCode: boolean
       block: Block
       level: Level
       mode: Mode
@@ -612,6 +613,7 @@ erDiagram
     text mask_id
     text demographic_id
     text patient_id
+    integer via_code "started with a patient code"
     text block
     text level
     text mode
@@ -667,6 +669,7 @@ erDiagram
 | `DomainScore.score` is an integer | every score maps to exactly one band | decimals |
 | `liveAt` and `schemaVersion` on the session | `at` needs a clear zero; old snapshots must stay readable | `startedAt` as zero; validating old rows with the newest schema |
 | Patients as explicit rows with an 8-digit code | one exact combination is reproducible and shareable; the random pool is the table | links from demographics to cases and from cases to masks, combined at random |
+| A session started with a patient code never counts for the scoreboard (`countsForScoreboard`) | a student could practise a known patient, share its code and then score it in test mode | codes in practice mode only; no codes at all |
 | `role` on `students`, set by hand in the database | the creator needs a gate, and the demo has no accounts | an admin password; a separate users table |
 | Every id is a UUID | one id format; the creator generates them | readable slugs |
 | `channel` on `TranscriptEntry` | text fallback lines must be visible in feedback and admin | a separate text log |

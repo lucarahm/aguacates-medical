@@ -17,7 +17,14 @@ const Routes = () => {
     case 'admin':
       return <AdminScreen />;
     case 'creator':
-      return <CreatorScreen />;
+      if (!student) {
+        return <IdentifyScreen onIdentify={identify} />;
+      }
+      return student.role === 'creator' ? (
+        <CreatorScreen student={student} />
+      ) : (
+        <SessionFlow student={student} onIdentify={identify} onSignOut={signOut} />
+      );
     case 'feedback':
       return <FeedbackScreen sessionId={route.sessionId} />;
     case 'history':

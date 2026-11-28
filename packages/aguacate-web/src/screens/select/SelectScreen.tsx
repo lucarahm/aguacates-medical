@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from
 
 import { navigate } from '@/app/router';
 import { ChoiceTiles } from '@/components/ChoiceTiles';
+import { DashBackdrop } from '@/components/DashBackdrop';
 import { Field, Toggle } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
@@ -22,11 +23,10 @@ import {
 import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { preloadScene } from '@/scene';
 
-import type { Block, Level, Mode } from '@aguacate/shared';
+import { countsForScoreboard, type Block, type Level, type Mode } from '@aguacate/shared';
 
 import type { Student } from '@/lib/student';
 
-import { DashBackdrop } from './DashBackdrop';
 import { ANCHORS, boardRows, type BoardRow, type Period } from './scoreboard';
 
 import './select.css';
@@ -332,7 +332,10 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               />
             </Field>
 
-            <Field id='f-code' label='Patient code' hint='Optional. Eight digits start exactly one patient. The block then comes from that patient.'>
+            <Field
+              id='f-code'
+              label='Patient code'
+              hint='Optional. Eight digits start exactly one patient, and the block comes from that patient. A session with a code never counts for the scoreboard.'>
               <input
                 id='f-code'
                 className='input start-code'
@@ -419,8 +422,8 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               </p>
               <p className='hint-text'>
                 {hasCode ? 'Exactly the patient with this code.' : 'A random patient from this block.'}{' '}
-                {mode === 'test' ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check the microphone before the patient
-                enters.
+                {countsForScoreboard({ mode, viaCode: hasCode }) ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check the
+                microphone before the patient enters.
               </p>
             </div>
 

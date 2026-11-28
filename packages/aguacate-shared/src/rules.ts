@@ -1,4 +1,4 @@
-import type { Band, Level, Sex } from './enums';
+import type { Band, Level, Mode, Sex } from './enums';
 import type { Eligibility } from './json';
 
 /** `score = 2 × case.difficulty + mask.difficulty`, see docs/architecture/patient-model.md. */
@@ -40,3 +40,9 @@ export const isEligible = (eligibility: Eligibility, person: { sex: Sex; age: nu
   eligibility.sexes.includes(person.sex) &&
   (eligibility.minAge === null || person.age >= eligibility.minAge) &&
   (eligibility.maxAge === null || person.age <= eligibility.maxAge);
+
+/**
+ * Only test sessions with a random patient count for the scoreboard.
+ * A code starts a known patient, so a student could practise it first and then score it.
+ */
+export const countsForScoreboard = (session: { mode: Mode; viaCode: boolean }): boolean => session.mode === 'test' && !session.viaCode;

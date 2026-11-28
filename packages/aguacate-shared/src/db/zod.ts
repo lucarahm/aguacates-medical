@@ -140,6 +140,10 @@ const sessionRefine = {
   schemaVersion: z.number().int().positive(),
   demographicId: UuidSchema.nullish().transform((v) => v ?? null),
   patientId: UuidSchema.nullish().transform((v) => v ?? null),
+  viaCode: z
+    .boolean()
+    .optional()
+    .transform((v) => v ?? false),
   caseSnapshot: CaseSnapshotSchema,
   maskSnapshot: MaskSchema,
   diagnosisSnapshot: z.array(DiagnosisAggregateSchema),

@@ -1,3 +1,5 @@
+import './dash-backdrop.css';
+
 // Glossy low-poly red shapes behind the dashboard windows, so the frosted glass has something to blur.
 export const DashBackdrop = () => (
   <div className='dash-bg' aria-hidden='true'>

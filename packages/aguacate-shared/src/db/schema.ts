@@ -177,6 +177,8 @@ export const sessions = sqliteTable('sessions', {
   maskId: text('mask_id').notNull(),
   demographicId: text('demographic_id'),
   patientId: text('patient_id'),
+  /** Started with an 8-digit patient code. Such a session never counts for the scoreboard. */
+  viaCode: flag('via_code').notNull().default(false),
   block: text('block', { enum: BLOCKS }).notNull(),
   level: text('level', { enum: LEVELS }).notNull(),
   mode: text('mode', { enum: MODES }).notNull(),

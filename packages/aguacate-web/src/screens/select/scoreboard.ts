@@ -1,5 +1,6 @@
 // TODO: remove stub
 // Mock scoreboard. No route, table or contract exists yet; see the PR notes.
+// The real one must filter sessions with `countsForScoreboard` from @aguacate/shared: test mode only, never a session started with a patient code.
 
 export type Period = 'week' | 'month' | 'all';
 export type Anchor = 'history' | 'communication' | 'empathy' | 'reasoning';

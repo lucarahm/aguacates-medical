@@ -76,7 +76,7 @@ classDiagram
     }
     class Voice {
       <<enumeration>>
-      OpenAI Realtime voice names
+      Stored patient voice choices
     }
     class Sex {
       <<enumeration>>
@@ -348,7 +348,7 @@ classDiagram
 | `string`, `number`, `int`, `boolean` | JSON primitives; `int` is a whole number |
 | `uuid` | UUID v4 string. Every id is a UUID. The server or the patient creator creates it; hand-written JSON uses `bun run script:uuid` |
 | `CountryCode` | ISO 3166-1 alpha-2, pattern `^[A-Z]{2}$`, for example `AT`, `IE`, `US`. The prompt uses it for dialect and phrasing; the patient still speaks English |
-| `Voice` | one of the OpenAI Realtime voice names; WS2 confirms the current list before the spec lists the values. Optional on a case: the server picks a default by age and sex |
+| `Voice` | optional stored patient voice choice. The server picks a default and maps the choice to an ElevenLabs voice ID |
 | `datetime` | ISO 8601 string in UTC, for example `2026-11-28T14:30:00Z` |
 | `Difficulty` | `1`, `2` or `3` |
 | `X[]` | array of `X` |
@@ -396,7 +396,8 @@ sequenceDiagram
   participant RT as realtime/ (WS2)
   participant DB as db/ (WS4)
   participant GR as grader/ (WS4)
-  participant OA as OpenAI
+  participant EL as ElevenLabs
+  participant OA as OpenAI grader
 
   S->>UI: display name + birth date (first visit)
   UI->>API: POST /api/students/identify
@@ -406,19 +407,22 @@ sequenceDiagram
   UI->>API: POST /api/sessions
   API->>PT: pick case and mask, build instructions
   PT->>RT: mintEphemeralKey(voice, instructions)
-  RT->>OA: create client secret
-  OA-->>RT: ephemeral key
+  RT->>EL: create client secret with the case and mask instructions
+  EL-->>RT: provider client secret
   PT->>DB: insert Session (status started, snapshots)
   API-->>UI: StartSessionResponse
   UI->>SC: phase = entering
   UI->>VS: connect(start)
-  VS->>OA: WebRTC with ephemeral key
+  VS->>RT: open WebSocket with session ticket
+  RT->>EL: open Realtime connection
   SC-->>UI: onSeated
   UI->>VS: goLive()
   loop each turn
     S->>VS: speech or text
-    VS->>OA: audio
-    OA-->>VS: audio + set_state(mood, state)
+    VS->>RT: audio or text
+    RT->>EL: conversation input
+    EL-->>RT: audio, transcript and set_state
+    RT-->>VS: audio, transcript and set_state
     VS-->>SC: mood, speaking
     VS->>VS: log transcript and state
   end

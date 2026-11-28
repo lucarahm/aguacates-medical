@@ -1,23 +1,15 @@
-# realtime
+# Realtime voice
 
-**Owner:** WS2 (Alan). Brief: `docs/streams/WS2-voice.md`.
+**Owner** WS2 (Alan)
 
-**Contract:** `index.ts` exports `mintEphemeralKey({ voice, instructions })`. WS3 calls it from `POST /api/sessions` and returns the key to the browser in `StartSessionResponse`. The server reads the OpenAI API key from `env.OPENAI_API_KEY` in `src/env.ts`. The key never reaches the browser.
+`POST /api/sessions` builds patient instructions from the selected case and mask. `mintEphemeralKey` sends those instructions and the `set_state` tool schema to ElevenLabs and returns a single-use CATE ticket in `StartSessionResponse.ephemeralKey`. The same-origin `/api/realtime` WebSocket exchanges that ticket for a voice session and forwards the audio, transcript, and emotion events the browser uses. The upstream credential and private patient instructions stay behind the relay.
 
-Put `OPENAI_API_KEY` in `packages/aguacate-server/.env`. Do not commit this file.
+Set `ELEVENLABS_API_KEY` in the server environment or `packages/aguacate-server/.env`. It authorizes requests to create Eleven Realtime client secrets. `OPENAI_API_KEY` still authorizes the separate grader.
 
-`mintEphemeralKey` throws a `RealtimeError` with a `code`:
+| Variable | Default |
+|---|---|
+| `ELEVENLABS_REALTIME_MODEL` | `eleven_realtime_v1_max`; also accepts `eleven_realtime_v1_mini` |
+| `ELEVENLABS_VOICE_MARIN` | ElevenLabs voice ID for Talia |
+| `ELEVENLABS_VOICE_CEDAR` | ElevenLabs voice ID for Sawyer |
 
-| Code | Cause | Suggested HTTP status |
-|---|---|---|
-| `missing_api_key` | `OPENAI_API_KEY` is empty | 503 |
-| `invalid_input` | `voice` or `instructions` is empty | 500 |
-| `upstream_failed` | OpenAI rejected the request; `status` holds the upstream status | 502 |
-
-## Model
-
-`REALTIME_MODEL` in `packages/aguacate-server/.env` selects the realtime model. The default is `gpt-realtime-2.1-mini`. Set `gpt-realtime-2.1` for the full model. The voice comes from each case file (`voice`).
-
-## Voice delivery
-
-Each mask can set `delivery` (how the voice should sound) and `sampleLines` (lines to imitate). The prompt builder adds both to the instructions. The voice speed is always 1.0 for every patient (`VOICE_SPEED` in `index.ts`); `speechSpeed` on the mask is ignored.
+The stored case voice choice maps to the configured ID. The mask still supplies delivery instructions and sample lines. Playback uses the provider's default voice speed.

@@ -25,14 +25,14 @@ const STATIONS: Record<Block, string> = {
 export interface PatientDeps {
   db: Db;
   apiKey: string;
-  mint: (input: { voice: Voice; instructions: string }) => Promise<{ key: string; model: string }>;
+  mint: (input: { voice: Voice; instructions: string; openingLine: string }) => Promise<{ key: string; model: string }>;
 }
 
 // TODO: remove stub
-// marin and cedar are the most natural-sounding realtime voices.
+// Keep the stored case voice choices independent of the provider's voice IDs.
 const voiceFor = (item: CaseAggregate): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'marin' : 'cedar');
 
-/** Builds the routes on top of injected dependencies, so tests run with an in-memory database and no OpenAI call. */
+/** Builds the routes on top of injected dependencies, so tests can run without a voice provider. */
 export const createPatientRoutes = (resolve: () => PatientDeps) =>
   new Hono().post('/sessions', async (c) => {
     const deps = resolve();
@@ -53,11 +53,11 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
     const instructions = buildInstructions(item, mask);
 
     if (!deps.apiKey) {
-      return c.json({ error: 'voice_unavailable', message: 'OPENAI_API_KEY is not configured on the server' }, 503);
+      return c.json({ error: 'voice_unavailable', message: 'ELEVENLABS_API_KEY is not configured on the server' }, 503);
     }
     let key: { key: string; model: string };
     try {
-      key = await deps.mint({ voice, instructions });
+      key = await deps.mint({ voice, instructions, openingLine: item.openingLine });
     } catch (error) {
       return c.json({ error: 'voice_unavailable', message: error instanceof Error ? error.message : 'minting the ephemeral key failed' }, 503);
     }
@@ -88,7 +88,7 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
       model: key.model,
       voice,
       // TODO: remove stub
-      // The browser must not see the case. The key already carries the prompt; drop the field from the contract.
+      // The relay keeps the case prompt server-side. Drop this empty field in a future contract revision.
       instructions: '',
       startState: mask.startState,
       openingLine: item.openingLine,
@@ -104,6 +104,6 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
 
 export const patientRoutes = createPatientRoutes(() => ({
   db: getDb(),
-  apiKey: env.OPENAI_API_KEY,
+  apiKey: env.ELEVENLABS_API_KEY,
   mint: mintEphemeralKey,
 }));

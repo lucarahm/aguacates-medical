@@ -6,7 +6,7 @@
 
 ## Flow
 
-1. Call `POST /api/sessions` and pass the `StartSessionResponse` to `connect(start)`. The hook asks for the microphone, opens a WebRTC connection to the OpenAI Realtime API with the ephemeral key, and sets `phase` to `entering`. The microphone stays muted. If `end()` runs or the screen closes while `connect` waits, the hook releases the microphone and the connection and `connect` rejects with an `AbortError`. If the connection fails, `phase` goes back to `briefing` and `connect` rejects with the error.
+1. Call `POST /api/sessions` and pass the `StartSessionResponse` to `connect(start)`. The hook asks for the microphone, opens a same-origin WebSocket with the short-lived session ticket, and sets `phase` to `entering`. The microphone stays muted. If `end()` runs or the screen closes while `connect` waits, the hook releases the microphone and the connection and `connect` rejects with an `AbortError`. If the connection fails, `phase` goes back to `briefing` and `connect` rejects with the error.
 2. Call `goLive()` when the student enters the room. The microphone opens and the countdown starts from `timeLimitSec`. If the student says nothing for 10 seconds, the patient says `openingLine`. A second call does nothing.
 3. Call `end(reason)` to close the connection. It returns a `SessionRecord` that is validated with `SessionRecordSchema`. Send it to `POST /api/sessions/:id/finish`.
 
@@ -23,7 +23,7 @@
 | `timeLeftSec` | Seconds left on the countdown. In test mode the hook mutes the microphone at zero and sets `closing`. In practice mode the countdown stays at zero and the session continues. |
 | `paused`, `togglePause()` | Practice mode only: mutes the microphone and stops the countdown. In test mode `togglePause` does nothing. |
 | `extend(seconds)` | Adds time to a running countdown |
-| `connection` | `connecting`, `live` or `lost`, from the `RTCPeerConnection` connection state |
+| `connection` | `connecting`, `live` or `lost`, from the WebSocket connection state |
 | `sendText(text)` | Text fallback while `phase` is `live` |
 
 Response latency (end of student speech to first audible patient audio) is debug data. The controller exposes the samples as `latency`. The `SessionRecord` does not contain them.

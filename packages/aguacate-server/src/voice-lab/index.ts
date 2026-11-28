@@ -6,15 +6,13 @@ import { BLOCKS, VOICES } from '@aguacate/shared';
 import { getDb } from '../db/instance';
 import { listCasesForBlock, listMasks } from '../patient/loader';
 import { buildInstructions } from '../patient/prompt';
-import { mintEphemeralKey, RealtimeError } from '../realtime';
-
-export const VOICE_LAB_MODELS = ['gpt-realtime-2.1-mini', 'gpt-realtime-2.1'] as const;
+import { mintEphemeralKey, RealtimeError, VOICE_MODELS } from '../realtime';
 
 const SampleRequestSchema = z.object({
   caseId: z.uuid(),
   maskId: z.uuid().optional(),
   voice: z.enum(VOICES),
-  model: z.enum(VOICE_LAB_MODELS),
+  model: z.enum(VOICE_MODELS),
 });
 
 /**
@@ -38,7 +36,7 @@ export const voiceLabRoutes = new Hono()
       cases,
       masks: masks.map((m) => ({ id: m.id, name: m.name })),
       voices: VOICES,
-      models: VOICE_LAB_MODELS,
+      models: VOICE_MODELS,
     });
   })
   .post('/voice-lab/session', async (c) => {

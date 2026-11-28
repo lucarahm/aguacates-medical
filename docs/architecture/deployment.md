@@ -2,7 +2,7 @@
 
 ## Development
 
-The team develops on localhost only. Browsers treat `localhost` as a secure context, so the microphone and WebRTC work without HTTPS.
+The team develops on localhost only. Browsers treat `localhost` as a secure context, so the microphone and audio worklet work without HTTPS.
 
 ## Production
 
@@ -20,9 +20,9 @@ The demo browser runs on the team's laptop or on a judge's laptop. It opens the 
 Before the pitch:
 
 1. Test the domain in Chrome, Firefox and Safari with the microphone.
-2. Set a spending cap on the OpenAI API key.
+2. Set spending limits for ElevenLabs voice and OpenAI grading.
 3. Protect the admin route with the shared password.
-4. Prepare a phone hotspot in case the venue network blocks WebRTC (UDP).
+4. Prepare a phone hotspot in case the venue network blocks secure WebSocket connections.
 5. Record a backup video of one full session.
 6. Use a headset or a directional microphone. Room noise and the patient voice from the speakers break turn detection.
 
@@ -31,5 +31,5 @@ Before the pitch:
 | Decision | Why | Rejected |
 |---|---|---|
 | VPS with own domain | judges can open the app on any laptop | local-only demo |
-| Caddy for HTTPS | automatic certificates; WebRTC and the microphone need a secure context | manual certificates |
+| Caddy for HTTPS | automatic certificates; the microphone and audio worklet need a secure context | manual certificates |
 | One Bun process for API and frontend | one service to deploy and monitor | separate frontend hosting |

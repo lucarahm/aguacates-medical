@@ -6,7 +6,7 @@
 
 **Risk:** the design has the patient model call `set_state` with every reply (`docs/architecture/patient-model.md`). The call sets the emotional state, drives RoboEyes and unlocks `on_rapport` facts. The design assumes that the call adds no delay. This is not verified.
 
-**Why:** in the OpenAI Realtime API, a tool call can end the model's turn. The client must then send the tool result back and request a new response. That is an extra round trip before the patient speaks. Voice latency is a graded criterion.
+**Why:** in the Realtime event protocol, a tool call can end the model's turn. The client must then send the tool result back and request a new response. That is an extra round trip before the patient speaks. Voice latency is a graded criterion.
 
 **Check:**
 

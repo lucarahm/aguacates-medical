@@ -25,7 +25,7 @@ A case is one patient: the character and the whole story. It is a row in the `ca
 |---|---|
 | `id`, `title`, `difficulty` | UUID, label for authors, difficulty 1, 2 or 3 |
 | `demographics` | name, age, sex, job, country (ISO code, for dialect and phrasing; the patient speaks English) |
-| `voice` | optional OpenAI voice; the server picks a default by age and sex |
+| `voice` | optional stored voice choice; the server picks a default for the case and maps it to an ElevenLabs voice ID |
 | `backstory` | the life story: family, work, why the patient came today |
 | `openingLine` | what the patient says if the student is silent |
 | `primaryDiagnosisId` | the diagnosis to find; it also sets the block |
@@ -175,8 +175,8 @@ The patient prompt contains these rules, in order of priority:
 
 | Decision | Why | Rejected |
 |---|---|---|
-| Patient voices: only `marin` and `cedar` (`VOICES` in `@aguacate/shared`) | the other realtime voices sound synthetic in team tests | the full OpenAI voice list |
-| Voice speed always 1.0 for every patient (`VOICE_SPEED` in the realtime module) | any other speed sounds unnatural in team tests | per-mask speeds; the API range 0.25 to 1.5 |
+| Store `marin` and `cedar` as case voice choices and map them to ElevenLabs voice IDs on the server | existing case data and creator choices stay compatible with the new provider | storing provider-specific IDs in the case |
+| Use the provider default speech speed for every patient | any other speed sounds unnatural in team tests | per-mask speeds; the API range 0.25 to 1.5 |
 | Tiered record in the prompt | no extra latency; the tiers feed the feedback | plain record (the model leaks facts); retrieval through a tool call (one round trip per question) |
 | Vague answers on facts, never lies | teaches students to probe; the reviewer approves each vague answer | framing only; free improvisation; a separate `Misreport` type |
 | Diagnosis catalogue; cases select and adapt clinical features | fast patient creator; one review per diagnosis; comparable grading | facts written from scratch per case |

@@ -43,7 +43,7 @@ export const VoiceLabScreen = () => {
   const [caseId, setCaseId] = useState('');
   const [maskId, setMaskId] = useState('');
   const [voice, setVoice] = useState('cedar');
-  const [model, setModel] = useState('gpt-realtime-2.1-mini');
+  const [model, setModel] = useState('');
   const [roomSound, setRoomSound] = useState(readRoomSoundPreference);
   const [line, setLine] = useState(DOCTOR_LINES[0]!);
   const [status, setStatus] = useState<'idle' | 'connecting' | 'speaking' | 'done'>('idle');
@@ -54,6 +54,7 @@ export const VoiceLabScreen = () => {
     getJson('/voice-lab/options', OptionsSchema)
       .then((o) => {
         setOptions(o);
+        setModel(o.models[0] ?? '');
         const first = o.cases[0];
         if (first) {
           setCaseId(first.id);
@@ -93,7 +94,9 @@ export const VoiceLabScreen = () => {
     } catch (err) {
       setStatus('idle');
       setError(
-        err instanceof ApiError && err.status === 503 ? 'Set OPENAI_API_KEY in packages/aguacate-server/.env and restart the server.' : String(err),
+        err instanceof ApiError && err.status === 503
+          ? 'Set ELEVENLABS_API_KEY in packages/aguacate-server/.env and restart the server.'
+          : String(err),
       );
     }
   };
@@ -222,7 +225,7 @@ export const VoiceLabScreen = () => {
           )}
           <p className='hint-text'>
             When you like a voice, set <code>voice</code> in the case file in <code>data/seed/cases/</code> and the model in{' '}
-            <code>REALTIME_MODEL</code>.
+            <code>ELEVENLABS_REALTIME_MODEL</code>.
           </p>
         </section>
       </main>

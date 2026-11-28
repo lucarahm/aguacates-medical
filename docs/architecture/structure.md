@@ -1,0 +1,73 @@
+# Folder structure
+
+Every folder that a stream owns has a `README.md` with the owner, the content and the contract. Read it before you add a file. Each seam between streams already exists as a typed stub, so the code compiles from the start and each stream replaces its own stubs.
+
+```text
+.
+├── AGENTS.md                 agent guide (integrator)
+├── PLAN.md                   streams, ownership, milestones (integrator)
+├── TODO.md                   open checks (integrator)
+├── docs/
+│   ├── architecture/         design and decisions (integrator)
+│   └── streams/              one brief per stream; each owner fills in "Results"
+├── resources/                challenge material from Avelios
+├── data/                     WS3
+│   ├── cases/urology/        <case-id>.json, CaseSchema
+│   ├── cases/emergency/      <case-id>.json, CaseSchema
+│   ├── masks/                <mask-id>.json, MaskSchema
+│   └── eval/scenarios/       evaluation harness scenarios
+└── packages/
+    ├── aguacate-shared/src/  contracts: Zod schemas and types (integrator)
+    ├── aguacate-server/src/
+    │   ├── index.ts          mounts all routes under /api (integrator)
+    │   ├── env.ts            environment variables (integrator)
+    │   ├── realtime/         WS2: mintEphemeralKey
+    │   ├── patient/          WS3: POST /api/sessions, loader, picker, prompt builder
+    │   ├── creator/          WS3: patient creator API
+    │   ├── eval/             WS3: patient evaluation harness
+    │   ├── grader/           WS4: finish, feedback, grading
+    │   ├── db/               WS4: SQLite (WAL), schema, queries
+    │   ├── history/          WS4: GET /api/history
+    │   └── admin/            WS4: GET /api/admin/sessions
+    └── aguacate-web/
+        ├── PRODUCT.md        product context (integrator)
+        ├── public/models/    WS1: GLB models
+        └── src/
+            ├── App.tsx       routes screens (integrator)
+            ├── main.tsx      entry (integrator)
+            ├── app/          router.ts, api.ts (integrator)
+            ├── scene/        WS1: PatientScene (room, patient, eyes, camera, dev)
+            ├── session/      WS2: useSession (WebRTC, tools, latency, timer)
+            ├── screens/
+            │   ├── session/  WS1: SessionFlow
+            │   ├── select/   WS1
+            │   ├── briefing/ WS1
+            │   ├── report/   WS1
+            │   ├── creator/  WS3
+            │   ├── feedback/ WS4
+            │   ├── history/  WS4
+            │   └── admin/    WS4
+            ├── components/   WS1; ui/ holds shadcn/ui (any stream may add)
+            ├── lib/          WS1: small helpers
+            └── styles/       WS1: globals.css
+```
+
+## Seams
+
+| Seam | Producer | Consumer | Location |
+|---|---|---|---|
+| `PatientScene` | WS1 | WS1 session screen | `packages/aguacate-web/src/scene/index.ts` |
+| `useSession` | WS2 | WS1 session screen | `packages/aguacate-web/src/session/index.ts` |
+| `mintEphemeralKey` | WS2 | WS3 `POST /api/sessions` | `packages/aguacate-server/src/realtime/index.ts` |
+| `POST /api/sessions` | WS3 | WS1 briefing screen | `packages/aguacate-server/src/patient/index.ts` |
+| finish and feedback routes | WS4 | WS1 report screen, WS4 feedback screen | `packages/aguacate-server/src/grader/index.ts` |
+| database functions | WS4 | WS3 (store the chosen case and mask), WS4 | `packages/aguacate-server/src/db/` |
+| `getJson`, `postJson` | integrator | all screens | `packages/aguacate-web/src/app/api.ts` |
+| `navigate` | integrator | all screens | `packages/aguacate-web/src/app/router.ts` |
+
+## Rules
+
+- A new file goes into the folder of your stream. If no folder fits, ask the integrator.
+- Import from another stream only through its `index.ts`.
+- Web code imports with the alias `@/` (points to `src/`). Shared types come from `@aguacate/shared`.
+- Server code reads configuration only from `src/env.ts`.

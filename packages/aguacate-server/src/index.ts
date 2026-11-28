@@ -1,10 +1,21 @@
 import { Hono } from 'hono';
 
-const app = new Hono();
+import { adminRoutes } from './admin';
+import { creatorRoutes } from './creator';
+import { env } from './env';
+import { gradeRoutes } from './grader';
+import { historyRoutes } from './history';
+import { patientRoutes } from './patient';
 
-app.get('/api/health', (c) => c.json({ ok: true }));
+const app = new Hono()
+  .get('/api/health', (c) => c.json({ ok: true }))
+  .route('/api', patientRoutes)
+  .route('/api', creatorRoutes)
+  .route('/api', gradeRoutes)
+  .route('/api', historyRoutes)
+  .route('/api', adminRoutes);
 
 export default {
-  port: Number(process.env.PORT ?? 8787),
+  port: env.PORT,
   fetch: app.fetch,
 };

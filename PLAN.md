@@ -37,7 +37,7 @@ Source: `resources/Avelios_Presentation.pdf`. Every stream checks its work again
 |---|---|---|
 | WS1 Scene and app shell | Manuel, Rodri | The patient walks in, sits down and shows emotion on the visor. The app flow around the session works: selection, briefing, session screen, report form. |
 | WS2 Voice | Alan | The student talks to the patient in real time with the lowest possible latency. |
-| WS3 Patient | Manuel, Rodri | Cases and masks become a patient that tells the truth, stays in role and reveals facts in tiers. |
+| WS3 Patient and creator | Manuel, Rodri | Cases and masks become a patient that tells the truth, stays in role and reveals facts in tiers. Teachers can build new patients in the patient creator. |
 | WS4 Feedback | Luca | Grading, feedback screen, history, admin, persistence and deployment. |
 | Integrator | Claude (main session) | Contracts, merges, integration checkpoints, docs. |
 
@@ -47,11 +47,13 @@ Edit only the paths your stream owns. If you need a change outside your paths, a
 
 | Owner | Paths |
 |---|---|
-| WS1 | `packages/aguacate-web/src/scene/**`, `packages/aguacate-web/public/models/**`, `packages/aguacate-web/src/screens/select/**`, `packages/aguacate-web/src/screens/briefing/**`, `packages/aguacate-web/src/screens/session/**`, `packages/aguacate-web/src/screens/report/**`, `packages/aguacate-web/src/components/**`, `packages/aguacate-web/src/lib/**` |
+| WS1 | `packages/aguacate-web/src/scene/**`, `packages/aguacate-web/public/models/**`, `packages/aguacate-web/src/screens/{session,select,briefing,report}/**`, `packages/aguacate-web/src/components/**`, `packages/aguacate-web/src/lib/**`, `packages/aguacate-web/src/styles/**` |
 | WS2 | `packages/aguacate-web/src/session/**`, `packages/aguacate-server/src/realtime/**` |
-| WS3 | `packages/aguacate-server/src/patient/**`, `packages/aguacate-server/src/eval/**`, `data/cases/**`, `data/masks/**` |
-| WS4 | `packages/aguacate-web/src/screens/feedback/**`, `packages/aguacate-web/src/screens/history/**`, `packages/aguacate-web/src/screens/admin/**`, `packages/aguacate-server/src/grader/**`, `packages/aguacate-server/src/db/**`, `packages/aguacate-server/src/history/**`, `packages/aguacate-server/src/admin/**` |
-| Integrator | `packages/aguacate-shared/**`, `packages/aguacate-server/src/index.ts`, `packages/aguacate-web/src/App.tsx`, `packages/aguacate-web/src/main.tsx`, root config files, `docs/**`, `AGENTS.md`, `PLAN.md`, `TODO.md` |
+| WS3 | `packages/aguacate-server/src/{patient,creator,eval}/**`, `packages/aguacate-web/src/screens/creator/**`, `data/**` |
+| WS4 | `packages/aguacate-web/src/screens/{feedback,history,admin}/**`, `packages/aguacate-server/src/{grader,db,history,admin}/**` |
+| Integrator | `packages/aguacate-shared/**`, `packages/aguacate-server/src/{index,env}.ts`, `packages/aguacate-web/src/{App,main}.tsx`, `packages/aguacate-web/src/app/**`, root config files, `docs/architecture/**`, `AGENTS.md`, `PLAN.md`, `TODO.md` |
+
+The full tree with every seam is in `docs/architecture/structure.md`. Each owned folder has a `README.md`.
 
 Each stream adds dependencies only to its own package, with `bun add` inside that package folder.
 

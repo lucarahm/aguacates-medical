@@ -12,6 +12,10 @@ import { LevelSchema, ModeSchema, SessionRecordSchema } from './session';
  * GET  /api/sessions/:id/feedback    -                    -> StudentFeedback (202 while grading)
  * GET  /api/history?studentId=       -                    -> HistoryItem[]
  * GET  /api/admin/sessions           admin password       -> admin list with GradeReport
+ * GET  /api/creator/cases            -                    -> Case[]
+ * PUT  /api/creator/cases/:id        Case                 -> Case
+ * GET  /api/creator/masks            -                    -> Mask[]
+ * PUT  /api/creator/masks/:id        Mask                 -> Mask
  */
 export const StartSessionRequestSchema = z.object({
   studentId: z.string().min(1),

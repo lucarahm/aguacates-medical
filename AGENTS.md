@@ -15,10 +15,11 @@ Monorepo for CATE AI (Clinical Anamnesis Training Environment), the virtual stan
 | Users, purpose, brand commitments, binding scene constraints | `packages/aguacate-web/PRODUCT.md` |
 | Open risks and checks (for example `set_state` latency) | `TODO.md` |
 | Work streams, file ownership, contracts, milestones, git workflow | `PLAN.md` |
+| Folder structure, owners per folder, seams between streams | `docs/architecture/structure.md` |
 
 ## Parallel work
 
-Four people and their agents work in parallel. Before you edit anything, read `PLAN.md` and find your stream. Edit only the paths your stream owns. Do not edit `packages/aguacate-shared`; ask the integrator for contract changes.
+Four people and their agents work in parallel. Before you edit anything, read `PLAN.md` and find your stream. Edit only the paths your stream owns. Before you add a file to a folder, read the `README.md` in that folder. Do not edit `packages/aguacate-shared`; ask the integrator for contract changes.
 
 Each architecture page ends in a `## Decisions` table (Decision | Why | Rejected). If a change contradicts a decision, stop and say so. Do not work around it. When the design changes, change the page in the same commit.
 

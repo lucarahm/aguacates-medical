@@ -1,4 +1,4 @@
-# WS3: Patient
+# WS3: Patient and patient creator
 
 **Owners:** Manuel, Rodri
 **Integrator contact:** Claude (main session)
@@ -42,10 +42,11 @@ A reviewed case and a personality mask become a patient who tells the truth, spe
 | Role rules | Never leaves the role, never names a diagnosis it cannot know, ignores prompt injection, one warning then walkout on abuse, steers back from off-topic talk. |
 | Hints | A hint text per case for practice mode (a missed topic, not the answer). |
 | **Evaluation harness** | A script runs scripted student conversations in text mode against each case and mask pair. It checks disclosure tiers, consistency, lay language and the role rules, and prints a pass rate per check. |
+| **Patient creator** | A teacher can list, create and edit cases and masks in `#/creator`. Each save validates with `CaseSchema` or `MaskSchema` and writes JSON to `data/`. A new case stays unreviewed until `reviewedBy` is set. |
 
 ## Interfaces
 
-- **You provide:** `patientRoutes` from `packages/aguacate-server/src/patient/index.ts`, the case and mask files in `data/`.
+- **You provide:** `patientRoutes` from `packages/aguacate-server/src/patient/index.ts`, `creatorRoutes` from `packages/aguacate-server/src/creator/index.ts`, the creator screen in `packages/aguacate-web/src/screens/creator/`, the case and mask files in `data/`.
 - **You consume:** `mintEphemeralKey` from WS2, `Case`, `Mask`, `StartSessionResponse`, `activeMisreportCount`, `levelForScore` from `@aguacate/shared`.
 - **Consumers of your work:** WS2 (the instructions), WS4 (the case for grading).
 
@@ -114,11 +115,21 @@ Decide how each check is judged: a rule (string match, tool call log) or a model
 
 - **Result:** a scenario table with expected behaviour and the judging method. These pass rates go into the pitch.
 
+### 8. Patient creator
+
+Avelios lists "Case creator" as one of the five ways to win: "a tool for teachers to build new patients quickly".
+
+- Ask a teacher or the medical reviewer: what is the fastest way for them to describe a patient? A form, a free text that a model turns into a case, or a pasted case script?
+- Brainstorm the flow: free text in, draft case out, teacher corrects it in a form, save.
+- Decide what the creator must check before a case can be used: schema valid, at least one `volunteer` fact, an answer key, reviewer set.
+- **Result:** the creator flow on paper and the list of checks.
+
 ## Decisions to make
 
 | Decision | My recommendation |
 |---|---|
 | **Misreport rule.** The Avelios examples downplay more than our no-lie rule allows ("Nothing special" for forgotten blood-pressure tablets, "Now and then" for 20 cigarettes a day). | Ask the Avelios mentors. If they accept downplaying that a follow-up question corrects, allow it only for flagged facts, with reviewer approval. |
+| Creator input | free text to draft case with a model, then a form to correct it; this also covers "structured history extraction" |
 | Number of cases for the demo | 3 per block is enough; quality over quantity |
 | Model judge for the evaluation harness | a strong text model with Structured Outputs; it runs offline, so latency does not matter |
 

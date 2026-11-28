@@ -60,7 +60,9 @@ The browser connects directly to the OpenAI Realtime API over WebRTC. The server
 | `packages/aguacate-web` | `@aguacate/web` | browser app: scene, session, feedback, history, admin |
 | `packages/aguacate-server` | `@aguacate/server` | Hono API: ephemeral keys, cases, sessions, grader, admin |
 | `packages/aguacate-shared` | `@aguacate/shared` | types and Zod schemas used by both sides |
-| `data/cases`, `data/masks` | | case and mask JSON files |
+| `data/` | | case, mask and evaluation scenario JSON files |
+
+The full tree is in [structure.md](structure.md).
 
 ## Open items
 

@@ -8,6 +8,7 @@ import { noteStamp, type NoteEntry } from '@/lib/notes';
 
 import type { EndReason, StudentReport } from '@aguacate/shared';
 
+import { DiagnosisSelect } from './DiagnosisSelect';
 import { DifferentialPicker } from './DifferentialPicker';
 
 import './report.css';
@@ -72,23 +73,22 @@ export const ReportScreen = ({ endReason, onSubmit, notes = NO_NOTES }: ReportSc
             {endReason === 'walkout' ? 'The patient left the consultation because of rude or abusive language. ' : ''}Write down your clinical
             reasoning. The grading of the consultation already runs, and your report completes it.
           </p>
-          <label className='field'>
+          <div className='field'>
             <span className='label'>Working diagnosis</span>
-            <input
-              className='input'
-              value={diagnosis}
-              placeholder='One line'
-              aria-invalid={error}
-              aria-describedby={error ? 'report-error' : undefined}
-              onChange={(e) => setDiagnosis(e.target.value)}
+            <DiagnosisSelect
               ref={diagnosisRef}
+              value={diagnosis}
+              onChange={setDiagnosis}
+              suggestions={suggestions}
+              invalid={error}
+              describedBy={error ? 'report-error' : undefined}
             />
             {error && (
               <span className='error-text' id='report-error' role='alert'>
-                Enter a working diagnosis.
+                {suggestions.length > 0 ? 'Choose a working diagnosis from the list.' : 'Enter a working diagnosis.'}
               </span>
             )}
-          </label>
+          </div>
           <div className='field'>
             <span className='label'>Differentials</span>
             <DifferentialPicker value={differentials} onChange={setDifferentials} suggestions={suggestions} />

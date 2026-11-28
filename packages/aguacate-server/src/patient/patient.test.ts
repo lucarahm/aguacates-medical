@@ -103,6 +103,8 @@ describe('anxious urology patient', () => {
     expect(text).toContain('three short sentences at most');
     expect(text).toContain('No preambles of any kind');
     expect(text).toContain('Let me share this in a clear, simple way');
+    expect(text).toContain('You may ask at most ONE short question in total before you go');
+    expect(text).toContain('Do not repeat yourself.');
     expect(text.toLowerCase()).not.toContain('germ cell');
     expect(text.toLowerCase()).not.toContain('tumour');
   });

@@ -9,8 +9,6 @@ const VOICE_PROTOCOL = 'cate-realtime';
 const STOP_DEBOUNCE_MS = 300;
 /** Upper bound for a stalled stream before the turn counts as ended. */
 const STALL_TIMEOUT_MS = 1500;
-/** About +12 dB on the patient voice before the limiter. */
-const OUTPUT_GAIN = 4;
 
 export interface RealtimeEvent {
   type?: string;
@@ -87,17 +85,7 @@ export const connectRealtime = async ({
     }
   };
   resumeAudio();
-  // Eleven Realtime PCM arrives far below full scale. Boost it, and let the compressor catch the peaks.
-  const loudness = context.createGain();
-  loudness.gain.value = OUTPUT_GAIN;
-  const limiter = context.createDynamicsCompressor();
-  limiter.threshold.value = -12;
-  limiter.knee.value = 6;
-  limiter.ratio.value = 12;
-  limiter.attack.value = 0.003;
-  limiter.release.value = 0.2;
-  loudness.connect(limiter).connect(context.destination);
-  const room = createRoomSound(context, loudness, roomSound);
+  const room = createRoomSound(context, context.destination, roomSound);
   const address = new URL('/api/realtime', location.href);
   address.protocol = address.protocol === 'https:' ? 'wss:' : 'ws:';
   let socket: WebSocket;

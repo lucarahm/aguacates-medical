@@ -52,8 +52,11 @@ export interface SessionController {
   connection: ConnectionStatus;
   /** Debug data for the dev overlay; not part of the SessionRecord. */
   latency: LatencySample[];
-  /** The patient left the room in anger (`leave_consultation`, or frustration 10 twice). Its last line has finished. */
-  leaving: boolean;
+  /**
+   * The patient leaves the room and its last line has finished. `walkout`: in anger (`leave_consultation`, or frustration 10 twice).
+   * `dismissed`: the student sent the patient to the waiting room (`go_to_waiting_room`).
+   */
+  leaving: LeaveKind | null;
   connect: (start: StartSessionResponse) => Promise<void>;
   goLive: () => void;
   sendText: (text: string) => void;
@@ -66,6 +69,8 @@ export interface SessionController {
   /** Noise gate of the microphone stream, on the meter scale 0 to 1. */
   setNoiseGate: (level: number) => void;
 }
+
+export type LeaveKind = 'walkout' | 'dismissed';
 
 const defaultState: EmotionalState = {
   anxiety: 0,
@@ -116,7 +121,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const [paused, setPaused] = useState(false);
   const [connection, setConnection] = useState<ConnectionStatus>('connecting');
   const [latency, setLatency] = useState<LatencySample[]>([]);
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<LeaveKind | null>(null);
   const [patientWordsShown, setPatientWordsShown] = useState(0);
 
   const realtimeRef = useRef<RealtimeConnection | null>(null);
@@ -143,7 +148,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const playingRef = useRef(false);
   const mountedRef = useRef(true);
   const responseRunningRef = useRef(false);
-  const leaveRequestedRef = useRef(false);
+  const leaveRequestedRef = useRef<LeaveKind | null>(null);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const maxFrustrationStreakRef = useRef(0);
   const captionFrameRef = useRef(0);
@@ -201,28 +206,33 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   /** Leaves once the patient's last response is done and its audio has played out. */
   const leaveWhenQuiet = useCallback(() => {
     if (leaveRequestedRef.current && !responseRunningRef.current && !playingRef.current && mountedRef.current) {
-      setLeaving(true);
+      setLeaving(leaveRequestedRef.current);
     }
   }, []);
 
-  const requestLeave = useCallback(() => {
-    if (leaveRequestedRef.current) {
-      return;
-    }
-    leaveRequestedRef.current = true;
-    setMicEnabled(false);
-    moodRef.current = 'angry';
-    if (mountedRef.current) {
-      setMood('angry');
-    }
-    // The model can call the tool without speaking, or the audio events can go missing.
-    leaveTimerRef.current = setTimeout(() => {
-      if (mountedRef.current) {
-        setLeaving(true);
+  const requestLeave = useCallback(
+    (kind: LeaveKind) => {
+      if (leaveRequestedRef.current) {
+        return;
       }
-    }, LEAVE_FALLBACK_MS);
-    leaveWhenQuiet();
-  }, [leaveWhenQuiet, setMicEnabled]);
+      leaveRequestedRef.current = kind;
+      setMicEnabled(false);
+      if (kind === 'walkout') {
+        moodRef.current = 'angry';
+        if (mountedRef.current) {
+          setMood('angry');
+        }
+      }
+      // The model can call the tool without speaking, or the audio events can go missing.
+      leaveTimerRef.current = setTimeout(() => {
+        if (mountedRef.current) {
+          setLeaving(kind);
+        }
+      }, LEAVE_FALLBACK_MS);
+      leaveWhenQuiet();
+    },
+    [leaveWhenQuiet, setMicEnabled],
+  );
 
   const showCaption = useCallback((line: string | null, shown: number) => {
     const caption = captionRef.current;
@@ -384,12 +394,12 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           break;
         }
         case 'response.function_call_arguments.done': {
-          if (event.name === 'leave_consultation' && event.call_id) {
+          if ((event.name === 'leave_consultation' || event.name === 'go_to_waiting_room') && event.call_id) {
             sendEvent({
               type: 'conversation.item.create',
               item: { type: 'function_call_output', call_id: event.call_id, output: JSON.stringify({ ok: true }) },
             });
-            requestLeave();
+            requestLeave(event.name === 'leave_consultation' ? 'walkout' : 'dismissed');
             break;
           }
           if (event.name !== 'set_state' || !event.call_id || !event.arguments) {
@@ -403,7 +413,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
               frustration: next.frustration,
               understanding: next.understanding,
             };
-            moodRef.current = leaveRequestedRef.current ? 'angry' : next.mood;
+            moodRef.current = leaveRequestedRef.current === 'walkout' ? 'angry' : next.mood;
             if (mountedRef.current) {
               setState(stateRef.current);
               setMood(moodRef.current);
@@ -419,7 +429,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
             // Fallback if the model never calls leave_consultation: frustration 10 on two replies in a row.
             maxFrustrationStreakRef.current = next.frustration >= 10 ? maxFrustrationStreakRef.current + 1 : 0;
             if (maxFrustrationStreakRef.current >= 2) {
-              requestLeave();
+              requestLeave('walkout');
             }
           } catch (error) {
             console.warn('Ignoring invalid set_state tool arguments', error);
@@ -463,7 +473,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       pausedRef.current = false;
       playingRef.current = false;
       responseRunningRef.current = false;
-      leaveRequestedRef.current = false;
+      leaveRequestedRef.current = null;
       maxFrustrationStreakRef.current = 0;
       captionRef.current = { line: null, shown: 0 };
       studentHasSpokenRef.current = false;
@@ -476,7 +486,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       setPartial(null);
       setPatientLine(null);
       setPatientWordsShown(0);
-      setLeaving(false);
+      setLeaving(null);
       setPaused(false);
       setTimeLeftSec(start.timeLimitSec);
       setConnection('connecting');

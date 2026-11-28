@@ -192,10 +192,10 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
     }
   }, [phase, finish]);
 
-  // The patient was insulted after its warning and walks out. The session ends as a walkout.
+  // An insulted patient walks out after its warning. A patient sent to the waiting room ends the consultation as the student would.
   useEffect(() => {
     if (session.leaving) {
-      finish('walkout');
+      finish(session.leaving === 'walkout' ? 'walkout' : 'student');
     }
   }, [session.leaving, finish]);
 

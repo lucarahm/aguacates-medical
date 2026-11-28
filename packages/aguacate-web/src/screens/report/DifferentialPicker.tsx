@@ -2,6 +2,8 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
 import { Icon } from '@/components/Icon';
 
+import { fuzzyRank } from './fuzzy';
+
 export interface DifferentialPickerProps {
   value: string[];
   onChange: (value: string[]) => void;
@@ -13,7 +15,7 @@ const MAX_OPTIONS = 8;
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** Chips for the chosen differentials and an input that suggests catalogue names after two letters. Free text is allowed too. */
+/** Chips for the chosen differentials and an input that suggests catalogue names after two letters, tolerant of typos. Free text is allowed too. */
 export const DifferentialPicker = ({ value, onChange, suggestions }: DifferentialPickerProps) => {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -26,10 +28,11 @@ export const DifferentialPicker = ({ value, onChange, suggestions }: Differentia
     if (q.length < MIN_CHARS) {
       return [];
     }
-    return suggestions
-      .filter((name) => name.toLowerCase().includes(q) && !value.some((chosen) => same(chosen, name)))
-      .sort((a, b) => Number(!a.toLowerCase().startsWith(q)) - Number(!b.toLowerCase().startsWith(q)))
-      .slice(0, MAX_OPTIONS);
+    return fuzzyRank(
+      q,
+      suggestions.filter((name) => !value.some((chosen) => same(chosen, name))),
+      MAX_OPTIONS,
+    );
   }, [query, suggestions, value]);
   const expanded = open && options.length > 0;
 

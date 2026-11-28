@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { Icon, type IconName } from './Icon';
 
@@ -9,6 +9,8 @@ export interface SegmentedOption<T extends string> {
   /** A second line under the label. Any option with one makes the whole control the taller rich variant. */
   description?: string;
   disabled?: boolean;
+  /** Replaces the label on the option face, for example with an inline input. The label still names the option for screen readers. */
+  content?: ReactNode;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -34,7 +36,15 @@ export const Segmented = <T extends string>({ name, label, options, value, onCha
       <span className='seg__thumb' aria-hidden='true' />
       {options.map((o) => (
         <label key={o.value}>
-          <input type='radio' name={name} value={o.value} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
+          <input
+            type='radio'
+            name={name}
+            value={o.value}
+            aria-label={o.content ? o.label : undefined}
+            checked={value === o.value}
+            disabled={o.disabled}
+            onChange={() => onChange(o.value)}
+          />
           {rich ? (
             <span>
               {o.icon && (
@@ -50,7 +60,7 @@ export const Segmented = <T extends string>({ name, label, options, value, onCha
           ) : (
             <span>
               {o.icon && <Icon name={o.icon} size='sm' />}
-              {o.label}
+              {o.content ?? o.label}
             </span>
           )}
         </label>

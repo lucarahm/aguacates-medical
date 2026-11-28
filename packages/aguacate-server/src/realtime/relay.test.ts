@@ -27,7 +27,7 @@ test('configures Eleven Realtime from the patient instructions and returns an op
       session: {
         model: 'eleven_realtime_v1_max',
         instructions,
-        tools: [{ name: 'set_state' }, { name: 'leave_consultation' }],
+        tools: [{ name: 'set_state' }, { name: 'leave_consultation' }, { name: 'go_to_waiting_room' }],
         audio: { output: { voice: env.ELEVENLABS_VOICE_MARIN } },
       },
     });
@@ -232,4 +232,24 @@ test('forwards a walkout from a cancelled response and tracks events without a r
 
   expect(received).toEqual([ack('c1'), { type: 'response.cancel', response_id: 'r2' }]);
   expect(forwarded.at(-1)).toMatchObject({ name: 'leave_consultation', call_id: 'c2' });
+});
+
+test('relays the waiting-room tool call without arguments', () => {
+  const { forwarded, fromProvider } = relayHarness();
+  fromProvider({ type: 'response.created', response: { id: 'r1' } });
+  fromProvider({
+    type: 'response.function_call_arguments.done',
+    response_id: 'r1',
+    name: 'go_to_waiting_room',
+    call_id: 'c1',
+    arguments: JSON.stringify({ note: 'ignored' }),
+  });
+
+  expect(forwarded.at(-1)).toEqual({
+    type: 'response.function_call_arguments.done',
+    response_id: 'r1',
+    name: 'go_to_waiting_room',
+    call_id: 'c1',
+    arguments: '{}',
+  });
 });

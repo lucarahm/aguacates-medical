@@ -43,6 +43,9 @@ const BLOCKS: { value: Block; icon: IconName }[] = [
 ];
 const LEVELS: Level[] = ['easy', 'medium', 'hard'];
 const TIME_LIMITS = [5, 8, 12].map((m) => ({ value: String(m * 60), label: `${m} min` }));
+const CUSTOM_LIMIT = 'custom';
+const CUSTOM_MIN_MINUTES = 1;
+const CUSTOM_MAX_MINUTES = 60;
 const MODES: Mode[] = ['practice', 'test'];
 const pct = (weight: number) => `${Math.round(weight * 100)}%`;
 
@@ -118,10 +121,16 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const [tutorial, setTutorial] = useState(() => !readTutorialSeen());
   const [subtitles, setSubtitles] = useState(readSubtitlesPreference);
   const [practiceLimit, setPracticeLimit] = useState(String(TEST_TIME_LIMIT_SEC));
+  const [customMinutes, setCustomMinutes] = useState('');
   const [focus, setFocus] = useState<FeedbackFocus>('all');
   const [code, setCode] = useState('');
   const hasCode = code.length === 8;
-  const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : Number(practiceLimit);
+  const customLimitSec =
+    customMinutes === ''
+      ? TEST_TIME_LIMIT_SEC
+      : Math.min(CUSTOM_MAX_MINUTES, Math.max(CUSTOM_MIN_MINUTES, Math.round(Number(customMinutes) || CUSTOM_MIN_MINUTES))) * 60;
+  const practiceLimitSec = practiceLimit === CUSTOM_LIMIT ? customLimitSec : Number(practiceLimit);
+  const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : practiceLimitSec;
   const level: Level = mode === 'test' ? 'hard' : practiceLevel;
 
   // Warm the 3D room while the student picks a station, so the briefing and the live screen open without a load.
@@ -147,7 +156,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
       return;
     }
     markTutorialSeen();
-    onStart({ block, level: practiceLevel, mode: 'practice', tutorial, subtitles, timeLimitSec: Number(practiceLimit), feedbackFocus: focus, code });
+    onStart({ block, level: practiceLevel, mode: 'practice', tutorial, subtitles, timeLimitSec: practiceLimitSec, feedbackFocus: focus, code });
   };
 
   return (
@@ -351,7 +360,31 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                     label='Time limit'
                     value={practiceLimit}
                     onChange={setPracticeLimit}
-                    options={TIME_LIMITS.map((t) => ({ value: t.value, label: t.label }))}
+                    options={[
+                      ...TIME_LIMITS,
+                      {
+                        value: CUSTOM_LIMIT,
+                        label: 'Custom time limit',
+                        content: (
+                          <span className='seg__custom'>
+                            <input
+                              type='number'
+                              inputMode='numeric'
+                              min={CUSTOM_MIN_MINUTES}
+                              max={CUSTOM_MAX_MINUTES}
+                              step={1}
+                              aria-label='Custom time limit in minutes'
+                              placeholder='XX'
+                              value={customMinutes}
+                              onFocus={() => setPracticeLimit(CUSTOM_LIMIT)}
+                              onChange={(e) => setCustomMinutes(e.target.value)}
+                              onBlur={() => customMinutes !== '' && setCustomMinutes(String(customLimitSec / 60))}
+                            />
+                            min
+                          </span>
+                        ),
+                      },
+                    ]}
                   />
                 </Field>
               </>

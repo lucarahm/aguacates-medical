@@ -115,7 +115,7 @@
 
 .report-layout.has-notes {
   grid-template-columns: minmax(0, 520px) minmax(0, 320px);
-  align-items: start;
+  align-items: stretch;
   width: min(856px, 100%);
 }
 
@@ -123,13 +123,17 @@
   width: 100%;
 }
 
+/* The form sets the row height; the notes sheet fills it and scrolls instead of growing past the form. */
 .report-notes {
-  max-height: min(640px, calc(100dvh - var(--menubar-h) - 32px));
+  contain: size;
 }
 
 .report-notes__list {
   display: grid;
   gap: 2px;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
   margin: 0;
   padding: 10px 12px 14px;
   overflow-y: auto;
@@ -166,6 +170,7 @@
   }
 
   .report-notes {
+    contain: none;
     max-height: 40dvh;
   }
 }

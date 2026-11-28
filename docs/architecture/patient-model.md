@@ -190,6 +190,9 @@ Walkout mechanics in the client (`session/useSession.ts`):
 - The walkout starts when the last response is done and its audio has played out, at the latest 8 seconds after the request.
 - Fallback: if the model never calls the tool, frustration 10 on two `set_state` calls in a row also starts the walkout.
 5. If the student goes off-topic, the patient answers briefly and steers back to the complaint.
+6. If the student tells the patient to leave the room, for example to wait in the waiting room, the patient goes. It asks at most one short question, and none if the student already said what happens next or that they have everything. Then it says a short goodbye and calls `go_to_waiting_room`. The client mutes the microphone, waits until the goodbye has played, and ends the session with `endReason: 'student'`. The patient leaves with the calm exit. This rule overrides the fears and quirks of the mask. It is not a walkout and never calls `leave_consultation`.
+
+The speech rules also limit repetition: the patient asks a worried question like "Is this bad?" at most twice per consultation, in different words each time.
 
 ## Decisions
 
@@ -204,6 +207,7 @@ Walkout mechanics in the client (`session/useSession.ts`):
 | Explicit emotional state through `set_state` | consistent behaviour; one call drives RoboEyes and the gates. The latency cost is not verified (see `TODO.md`) | prompt-only state; a second scoring model per turn (latency) |
 | Four dimensions | more dimensions make self-ratings noisy | a single anxiety value |
 | Abuse walkout through a `leave_consultation` tool, with frustration 10 twice as a fallback | the model judges context ("you idiot" vs. "this pain is idiotic"); the fallback catches a missed tool call; no extra latency | a frustration threshold alone (an irritated mask starts at 7); a separate moderation classifier per student turn |
+| A separate `go_to_waiting_room` tool when the student sends the patient out; the session ends with `endReason: 'student'` | the patient leaves when told to go; the walkout logic (angry mood, frustration fallback, report text) stays for abuse only; no new end reason in the shared contract | widening `leave_consultation` with a reason; a new `dismissed` end reason; a patient who says goodbye but stays seated |
 | One warning before the abuse walkout | the student gets a fair chance to correct the tone | an instant walkout |
 | Weighted difficulty 2:1 | a hard diagnosis with a cooperative patient is still Hard | fixed table; 1:1 weights |
 | Demographics, case and mask as three separate tables, combined as explicit rows in `patients` | authors build each axis on its own; the exact combination is reproducible through its code | demographics in the case; demographics in the mask; any demographic with any linked mask (two link sets) |

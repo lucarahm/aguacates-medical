@@ -135,6 +135,9 @@ const browserEvent = (event: Event): unknown => {
         }
         return { type, response_id, name: event.name, call_id: event.call_id, arguments: JSON.stringify({ reason }) };
       }
+      if (event.name === 'go_to_waiting_room') {
+        return { type, response_id, name: event.name, call_id: event.call_id, arguments: '{}' };
+      }
       if (event.name !== 'set_state') {
         break;
       }
@@ -238,8 +241,8 @@ const trackProviderEvent = (event: Event, turn: TurnState, upstream: WebSocket):
     }
     return true;
   }
-  if (event.type === 'response.function_call_arguments.done' && event.name === 'leave_consultation') {
-    // The walkout must reach the browser even from a cancelled response. The browser acknowledges it.
+  if (event.type === 'response.function_call_arguments.done' && (event.name === 'leave_consultation' || event.name === 'go_to_waiting_room')) {
+    // Leaving the room must reach the browser even from a cancelled response. The browser acknowledges it.
     remember(turn.toolResponse, event.call_id ?? '', responseId);
     return true;
   }

@@ -233,19 +233,20 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
       if (scratch > 0) {
         const outward = new Vector3(sign, 0, 0).applyQuaternion(heading);
         const back = forward.clone().negate();
-        const crown = bonePosition(head).addScaledVector(headUp, 0.135 * patientScale);
-        const scalp = crown
-          .addScaledVector(outward, (0.085 + 0.012 * pose.scratchRub) * patientScale)
-          .addScaledVector(back, (0.035 + 0.02 * pose.scratchRub) * patientScale);
-        // The wrist swings forward and out on the way up so it clears the thigh and the chest.
+        // The wrist rests behind the head, a little to the side, so the fingers reach the back of the scalp and never cover the visor.
+        const nape = bonePosition(head)
+          .addScaledVector(headUp, (0.05 + 0.015 * pose.scratchRub) * patientScale)
+          .addScaledVector(back, 0.12 * patientScale)
+          .addScaledVector(outward, (0.07 + 0.01 * pose.scratchRub) * patientScale);
+        // On the way up the elbow leads out to the side, so the hand rises past the shoulder instead of reaching forward.
         const swing = 4 * scratch * (1 - scratch) * patientScale;
         handTarget
-          .lerp(scalp, scratch)
-          .addScaledVector(forward, 0.08 * swing)
-          .addScaledVector(outward, 0.16 * swing);
-        elbows.lerp(new Vector3(sign * 0.9, -0.1, 0.45).applyQuaternion(heading), scratch);
-        const fingers = headUp.clone().multiplyScalar(0.35).addScaledVector(outward, -1).addScaledVector(back, 0.2);
-        handRotation.slerp(palmRotation(fingers, new Vector3(-1, 0, 0).applyQuaternion(heading)), scratch);
+          .lerp(nape, scratch)
+          .addScaledVector(outward, 0.22 * swing)
+          .addScaledVector(headUp, 0.06 * swing);
+        elbows.lerp(new Vector3(sign * 1, 0.55, 0.15).applyQuaternion(heading), scratch);
+        const fingers = headUp.clone().multiplyScalar(0.3).addScaledVector(outward, -0.85).addScaledVector(forward, 0.35);
+        handRotation.slerp(palmRotation(fingers, forward.clone()), scratch);
       }
       solveChain(chain.upperArm, chain.forearm, chain.hand, handTarget, elbows, facing);
       worldRotation(chain.hand, handRotation);

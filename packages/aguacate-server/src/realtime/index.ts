@@ -117,6 +117,13 @@ export const mintEphemeralKey = async ({
                     additionalProperties: false,
                   },
                 },
+                {
+                  type: 'function',
+                  name: 'go_to_waiting_room',
+                  description:
+                    'Leave the room calmly and end the consultation. Call it right after your short goodbye, when the doctor has clearly told you to go now, for example to wait in the waiting room. Never call it for a plan for later.',
+                  parameters: { type: 'object', properties: {}, additionalProperties: false },
+                },
               ],
               tool_choice: 'auto',
             }

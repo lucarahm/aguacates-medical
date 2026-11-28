@@ -8,10 +8,10 @@ The team develops on localhost only. Browsers treat `localhost` as a secure cont
 
 - One VPS with the team's own domain.
 - Caddy terminates HTTPS with automatic certificates.
-- One Bun process serves the API and the built frontend.
-- Docker Compose runs Caddy and the Bun process: `docker compose up -d`.
+- One Bun process serves the API. Caddy serves the built frontend as static files and sends `/api/*` to the Bun process.
+- Docker Compose runs Caddy and the Bun process. The setup lives in `deploy/`: `docker compose up -d --build`. See `deploy/README.md`.
 - The SQLite database file lives on a Docker volume.
-- The bundle in `dist/` cannot find the seed files and the migrations by relative path. Set `SEED_DIR` and `MIGRATIONS_DIR` in the container, or run the server from `src/index.ts`.
+- The container runs the server from `src/index.ts`, not from the bundle in `dist/`. The bundle cannot find the seed files, the migrations and the grader rubric by relative path.
 
 ## Demo
 
@@ -32,4 +32,5 @@ Before the pitch:
 |---|---|---|
 | VPS with own domain | judges can open the app on any laptop | local-only demo |
 | Caddy for HTTPS | automatic certificates; WebRTC and the microphone need a secure context | manual certificates |
-| One Bun process for API and frontend | one service to deploy and monitor | separate frontend hosting |
+| One Bun process for the API, Caddy for the built frontend | one app service to deploy and monitor; the server has no static file route, and Caddy already runs | separate frontend hosting; static file route in the Bun server |
+| Images built from the monorepo on the VPS | no registry needed; `git pull` and `docker compose up -d --build` deploy a new version | image registry |

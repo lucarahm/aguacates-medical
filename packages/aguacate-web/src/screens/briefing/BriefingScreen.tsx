@@ -1,8 +1,9 @@
+import { useRef } from 'react';
+
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, type StationChoice } from '@/lib/labels';
-
-import { useMicLevel } from './useMicLevel';
+import { useMicrophone } from '@/lib/useMicrophone';
 
 import './briefing.css';
 
@@ -26,7 +27,8 @@ const MIC_TEXT = {
 const TEST_NEEDS_MIC = 'Test mode needs the microphone.';
 
 export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, onBack }: BriefingScreenProps) => {
-  const mic = useMicLevel();
+  const meterRef = useRef<HTMLDivElement>(null);
+  const mic = useMicrophone({ levelTarget: meterRef });
   const canEnter = mic.status === 'granted' || (choice.mode === 'practice' && (mic.status === 'denied' || mic.status === 'unsupported'));
 
   return (
@@ -63,8 +65,8 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, o
               {choice.mode === 'test' && (mic.status === 'denied' || mic.status === 'unsupported') ? ` ${TEST_NEEDS_MIC}` : ''}
             </p>
             {mic.status === 'granted' && (
-              <div className='meter meter--live' aria-hidden='true'>
-                <span style={{ transform: `scaleX(${Math.max(0.04, mic.level)})` }} />
+              <div ref={meterRef} className='meter meter--live' aria-hidden='true'>
+                <span />
               </div>
             )}
           </div>

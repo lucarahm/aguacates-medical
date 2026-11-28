@@ -105,7 +105,8 @@
   border-radius: inherit;
   background: linear-gradient(90deg, var(--slate-300), var(--slate-700));
   transform-origin: left;
-  transition: transform 80ms linear;
+  transform: scaleX(max(0.04, var(--mic, 0)));
+  transition: transform 60ms linear;
 }
 
 @media (max-width: 640px) {

@@ -1,16 +1,27 @@
 // TODO: remove stub
 // Mock scoreboard. No route, table or contract exists yet; see the PR notes.
 
-export type Result = 'pass' | 'borderline' | 'fail' | 'none';
 export type Period = 'week' | 'month' | 'all';
+export type Anchor = 'history' | 'communication' | 'empathy' | 'reasoning';
+
+export const ANCHORS: { key: Anchor; label: string; short: string }[] = [
+  { key: 'history', label: 'History', short: 'Hist.' },
+  { key: 'communication', label: 'Communication', short: 'Comm.' },
+  { key: 'empathy', label: 'Empathy', short: 'Emp.' },
+  { key: 'reasoning', label: 'Clinical reasoning', short: 'Reas.' },
+];
+
+// TODO: the medical reviewer confirms the weights. Equal until then.
+const WEIGHTS: Record<Anchor, number> = { history: 0.25, communication: 0.25, empathy: 0.25, reasoning: 0.25 };
 
 export interface BoardRow {
   key: string;
   name: string;
   isYou: boolean;
   tests: number;
-  passed: number;
-  results: Result[];
+  /** Mean test score per anchor over the selected period, 0 to 10. */
+  scores: Record<Anchor, number>;
+  metric: number;
   rank: number;
 }
 
@@ -56,33 +67,22 @@ const rng = (seed: number) => {
   };
 };
 
+const weighted = (scores: Record<Anchor, number>) => ANCHORS.reduce((sum, a) => sum + scores[a.key] * WEIGHTS[a.key], 0);
+
 export const boardRows = (period: Period, you: string): BoardRow[] => {
   const rand = rng(SEED[period]);
   const scale = SCALE[period];
-  const list = STUDENTS.map((name) => {
+  const score = (skill: number) => Math.round(Math.min(10, Math.max(1, skill * 7 + 2 + (rand() - 0.5) * 4)) * 10) / 10;
+  const list: BoardRow[] = STUDENTS.map((name) => {
     const skill = rand();
-    const results = Array.from({ length: 8 }, (): Result => {
-      const r = rand();
-      return r < skill * 0.8 ? 'pass' : r < skill * 0.8 + 0.25 ? 'borderline' : 'fail';
-    });
-    const passed = Math.round((skill * 6 + rand() * 2) * scale);
-    const tests = passed + Math.round((1 + rand() * 3) * scale);
-    return { key: name, name, isYou: false, results, passed, tests, rank: 0 };
+    const scores = { history: score(skill), communication: score(skill), empathy: score(skill), reasoning: score(skill) };
+    return { key: name, name, isYou: false, tests: Math.round((2 + rand() * 6) * scale), scores, metric: weighted(scores), rank: 0 };
   });
-  list.push({
-    key: '__you',
-    name: you,
-    isYou: true,
-    results: ['borderline', 'pass', 'fail', 'pass', 'borderline', 'none', 'none', 'none'],
-    passed: 2 * scale,
-    tests: 5 * scale,
-    rank: 0,
-  });
-  list.sort((a, b) => b.passed - a.passed || a.name.localeCompare(b.name));
+  const yours = { history: 6.4, communication: 7.6, empathy: 5.2, reasoning: 4.8 };
+  list.push({ key: '__you', name: you, isYou: true, tests: 5 * scale, scores: yours, metric: weighted(yours), rank: 0 });
+  list.sort((a, b) => b.metric - a.metric || a.name.localeCompare(b.name));
   list.forEach((row, index) => {
     row.rank = index + 1;
   });
   return list;
 };
-
-export const LAST_SESSION = { block: 'emergency', level: 'medium', mode: 'practice', band: 'borderline' } as const;

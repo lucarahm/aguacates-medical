@@ -60,7 +60,7 @@ Success means:
 |---|---|---|
 | Patient | random pair at the chosen difficulty | random pair at Hard |
 | Timer | soft: pause and extend | hard stop at 8 minutes |
-| Live transcript | visible by default, can be hidden | hidden |
+| Live transcript | hidden by default, opens from the dock | none |
 | Hint button | available | none |
 | Feedback | full | full |
 
@@ -79,7 +79,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 ### 1. Select (`#/`)
 
 - **Job:** start a session in under 10 seconds.
-- **Content:** block choice (urology, emergency care), difficulty (Easy, Medium, Hard), mode (practice, test), a start action, a link to history.
+- **Content:** block choice (urology, emergency care), difficulty (Easy, Medium, Hard), mode (practice, test), time limit (practice only: 5, 8 or 12 minutes; test is always 8), feedback focus (one domain the feedback explains in more depth; grading does not change), a tutorial switch (a guided tour of the session controls before the timer starts), a start action, a link to history.
 - **States:** default; test mode chosen (difficulty is fixed to Hard).
 - **Data:** `StartSessionRequest` (`block`, `level`, `mode`, `studentId`).
 
@@ -143,7 +143,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 
 - English only, for speech and for the interface.
 - Voice runs through the OpenAI Realtime API over WebRTC. Low latency is graded. Nothing in the interface may delay the voice.
-- Numeric scores never reach the student.
+- The scoreboard shows each student's average test scores (0 to 10) per domain over the chosen period. The feedback for a single session shows bands only.
 - The patient's emotion is shown only through the visor eyes and the voice. The interface does not show the live emotion values to the student during the session.
 - Terminology, used the same way everywhere: **case**, **mask**, **block**, **station**, **difficulty** (Easy, Medium, Hard), **mode** (practice, test), **disclosure tier**, **misreport**, **emotional state**, **pass / borderline / fail**, **patient creator**.
 - Undecided: findings on request (vitals and examination results during the session), note taking during the session.

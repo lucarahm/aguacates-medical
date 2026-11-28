@@ -27,7 +27,7 @@ Each score cites the transcript lines that justify it, with quote and timestamp.
 ## Scores
 
 - Each domain gets a score from 0 to 10.
-- The numeric scores are visible only in the admin view and in the debug logs.
+- The numeric scores are visible in the admin view and the debug logs. The scoreboard shows averages over a period (week, month, all time) per domain, test mode only.
 - The student sees a band per domain: 0 to 4 is fail, 5 to 6 is borderline, 7 to 10 is pass. These cut-offs are a default until the medical reviewer confirms them.
 
 ## Charts
@@ -51,5 +51,6 @@ One route behind a shared password. It lists all sessions, the raw 0 to 10 score
 | NURSE against scripted cues | empathy is measured against defined cues, not guessed | a sentiment score only |
 | 0 to 10 internally, bands for the student | the student sees an OSCE-style result; the team keeps the detail | numbers for the student |
 | Radar chart without axis numbers | axis numbers would expose the hidden scores | numeric axes |
+| Scoreboard shows period averages as numbers | the team wants a visible ranking across domains; averages over many sessions say less about one attempt than a single score | bands on the scoreboard |
 | Grader after the session | no live latency | live scoring per turn |
 | Evidence quotes per score | the student and the judges can check each score | scores without evidence |

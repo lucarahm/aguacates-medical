@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { navigate } from '@/app/router';
 import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
-import { stationLine, type StationChoice } from '@/lib/labels';
+import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labels';
 
 import type { Student } from '@/lib/student';
 
@@ -25,7 +25,7 @@ type Step =
   | { name: 'live'; choice: StationChoice }
   | { name: 'report'; choice: StationChoice; endReason: 'student' | 'timeout' };
 
-const TIME_LIMIT_SEC = 8 * 60;
+const timeLimitOf = (choice: StationChoice) => (choice.mode === 'test' ? TEST_TIME_LIMIT_SEC : (choice.timeLimitSec ?? TEST_TIME_LIMIT_SEC));
 
 const OverScene = ({ choice, children }: { choice: StationChoice; children: ReactNode }) => (
   <div className='screen sheet-screen'>
@@ -55,7 +55,7 @@ export const SessionFlow = ({ student, onSignOut }: SessionFlowProps) => {
             choice={step.choice}
             station={script.station}
             task={script.task}
-            timeLimitSec={TIME_LIMIT_SEC}
+            timeLimitSec={timeLimitOf(step.choice)}
             onBack={() => setStep({ name: 'select' })}
             onEnter={() => setStep({ name: 'live', choice: step.choice })}
           />
@@ -66,7 +66,7 @@ export const SessionFlow = ({ student, onSignOut }: SessionFlowProps) => {
       return (
         <LiveSession
           choice={step.choice}
-          timeLimitSec={TIME_LIMIT_SEC}
+          timeLimitSec={timeLimitOf(step.choice)}
           onEnd={(endReason) => setStep({ name: 'report', choice: step.choice, endReason })}
         />
       );

@@ -131,7 +131,7 @@ export const IdentifyScreen = ({ onIdentify }: IdentifyScreenProps) => {
           </button>
         </form>
 
-        <p className='identify__foot'>Built by Aguacate for the Avelios challenge at hackaTUM 2026.</p>
+        <p className='identify__foot'>Built by Aguacate for the Avelios Medical challenge at hackaTUM 2026.</p>
       </main>
     </div>
   );

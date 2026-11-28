@@ -5,10 +5,12 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Menu, MenuBar, MenuItem, MenuSeparator, SubMenu } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, shortcut, stationLine, type StationChoice } from '@/lib/labels';
+import { useMicrophone } from '@/lib/useMicrophone';
 
 import { PatientAvatar, StudentAvatar } from './avatars';
 import { FloatingWindow, type Point, type WindowState } from './FloatingWindow';
 import { SceneBackdrop } from './SceneBackdrop';
+import { Tour, type TourStep } from './Tour';
 import { useDemoSession } from './useDemoSession';
 
 import './live.css';
@@ -42,6 +44,53 @@ const PRACTICE_ONLY = new Set<WinName>(['transcript', 'hint', 'type']);
 /** Keys pressed with Alt (⌥). ⌘ and Ctrl shortcuts such as ⌘T or ⌘P belong to the browser and cannot all be intercepted. */
 const WINDOW_KEYS: Record<string, WinName> = { KeyT: 'transcript', KeyH: 'hint', KeyI: 'station', KeyK: 'type', Slash: 'keys' };
 
+const TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Before the patient enters',
+    text: 'This short tour shows each control. The timer and the patient wait until you finish or skip it.',
+  },
+  {
+    target: '.live__stage',
+    title: 'The patient',
+    text: 'The patient sits across the desk. Talk by voice, as with a real patient. The eyes on the visor show how the patient feels.',
+  },
+  {
+    target: '.speaking',
+    title: 'Who is talking',
+    text: 'The indicator shows when the patient speaks and when the microphone hears you. The wave follows your voice.',
+  },
+  {
+    target: '.live__mic',
+    title: 'Microphone',
+    text: 'The bars show your live input level. Click the icon to choose another microphone or to turn on push to talk.',
+  },
+  {
+    target: '.timer',
+    title: 'Timer',
+    text: 'Each station lasts 8 minutes. The timer turns orange in the last minute. In practice mode you can pause and extend it in the Session menu.',
+  },
+  {
+    target: '.dock',
+    title: 'Your tools',
+    text: 'Each icon opens a window: station card, transcript, hint, type instead and microphone. Click an open window icon again to minimise it.',
+  },
+  {
+    target: '[data-dock="transcript"]',
+    title: 'Transcript',
+    text: 'Opens live captions of the conversation. It starts hidden, so your attention stays on the patient. Test mode has no transcript.',
+  },
+  {
+    target: '.menubar [role="menuitem"]',
+    title: 'Menus',
+    text: 'The Session, View and Help menus hold every action and its keyboard shortcut.',
+  },
+  {
+    target: '.live__end',
+    title: 'Finish',
+    text: 'Explain the likely problem and the next steps to the patient, then end the consultation here. You write a short report next.',
+  },
+];
+
 const stamp = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
 const rectOf = (name: WinName) => {
@@ -53,18 +102,25 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
   const toast = useToast();
   const practice = choice.mode === 'practice';
   const [ending, setEnding] = useState(false);
-  const session = useDemoSession({ block: choice.block, mode: choice.mode, timeLimitSec, onTimeout: () => onEnd('timeout') });
+  const [touring, setTouring] = useState(Boolean(choice.tutorial));
+  const session = useDemoSession({
+    block: choice.block,
+    mode: choice.mode,
+    timeLimitSec,
+    ready: !touring,
+    onTimeout: () => onEnd('timeout'),
+  });
   const { script } = session;
 
   const [windows, setWindows] = useState<Record<WinName, WindowState>>({
-    transcript: practice ? 'open' : 'closed',
+    transcript: 'closed',
     station: practice ? 'closed' : 'open',
     hint: 'closed',
     type: 'closed',
     mic: 'closed',
     keys: 'closed',
   });
-  const [order, setOrder] = useState<WinName[]>(practice ? ['transcript'] : ['station']);
+  const [order, setOrder] = useState<WinName[]>(practice ? [] : ['station']);
   const focused = order.findLast((name) => windows[name] === 'open') ?? null;
 
   const [subtitles, setSubtitles] = useState(practice);
@@ -75,9 +131,41 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
   const [pushToTalk, setPushToTalk] = useState(false);
   const [typed, setTyped] = useState('');
   const transcriptRef = useRef<HTMLOListElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const mic = useMicrophone({ levelTarget: rootRef, auto: true, open: !pushToTalk || spaceHeld });
+  const micOff = mic.status === 'denied' || mic.status === 'unsupported';
+
+  useEffect(() => {
+    if (!pushToTalk) {
+      return;
+    }
+    const typing = (e: KeyboardEvent) => (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]');
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !e.repeat && !typing(e)) {
+        e.preventDefault();
+        setSpaceHeld(true);
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        setSpaceHeld(false);
+      }
+    };
+    const blur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  }, [pushToTalk]);
 
   const lastMinute = session.timeLeftSec < 60;
   const state = session.lost ? 'lost' : session.speaking === 'patient' ? 'patient' : lastMinute ? 'warning' : 'live';
+  const studentTalking = mic.talking && state !== 'patient' && state !== 'lost';
 
   const focus = useCallback((name: WinName) => setOrder((o) => [...o.filter((n) => n !== name), name]), []);
   const setWin = useCallback((name: WinName, value: WindowState) => setWindows((w) => ({ ...w, [name]: value })), []);
@@ -162,7 +250,7 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (ending) {
+      if (ending || touring) {
         return;
       }
       if (event.key === 'Escape') {
@@ -194,7 +282,7 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ending, focused, toggle, practice, session, hideAll, setWin]);
+  }, [ending, touring, focused, toggle, practice, session, hideAll, setWin]);
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -205,15 +293,21 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
     }
   };
 
-  const speakingLabel = session.paused
-    ? 'Timer paused'
-    : state === 'lost'
-      ? 'Connection lost. Reconnecting…'
-      : state === 'patient'
-        ? 'Patient speaking'
-        : pushToTalk
-          ? 'Hold Space to talk'
-          : 'Listening';
+  const speakingLabel = touring
+    ? 'The patient enters after the tour'
+    : session.paused
+      ? 'Timer paused'
+      : state === 'lost'
+        ? 'Connection lost. Reconnecting…'
+        : state === 'patient'
+          ? 'Patient speaking'
+          : micOff
+            ? 'Microphone off. Type instead or allow the microphone.'
+            : studentTalking
+              ? 'You are speaking'
+              : pushToTalk
+                ? 'Hold Space to talk'
+                : 'Listening';
 
   const windowProps = (name: WinName) => ({
     name,
@@ -229,6 +323,8 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
 
   return (
     <div
+      ref={rootRef}
+      data-talking={studentTalking}
       className={`screen live ${largeText ? 'large-text' : ''} ${session.paused ? 'is-paused' : ''} ${lastMinute ? 'is-last-minute' : ''}`}
       data-state={state}
       data-mode={choice.mode}>
@@ -236,7 +332,7 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
         <SceneBackdrop
           phase='live'
           mood={session.mood}
-          speaking={session.speaking}
+          speaking={session.speaking ?? (studentTalking ? 'student' : null)}
           onSeated={() => {}}
           zoomed={zoomManual || (autoZoom && state === 'patient')}
           pan={pan}
@@ -260,7 +356,13 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
               </MenuItem>
             </>
           )}
-          <MenuItem onSelect={() => toast('Microphone restarted.')}>Restart microphone</MenuItem>
+          <MenuItem
+            onSelect={() => {
+              mic.restart();
+              toast('Microphone restarted.');
+            }}>
+            Restart microphone
+          </MenuItem>
           <MenuSeparator />
           <MenuItem kbd={shortcut('E')} onSelect={() => setEnding(true)}>
             End consultation…
@@ -346,8 +448,12 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
 
         <div className='menubar__end'>
           <span className='live__station'>{stationLine(choice)}</span>
-          <button className='live__mic' type='button' aria-label='Microphone settings' onClick={() => toggle('mic')}>
-            <Icon name='mic' size='sm' />
+          <button
+            className={`live__mic ${micOff ? 'is-off' : ''}`}
+            type='button'
+            aria-label={micOff ? 'Microphone off, open microphone settings' : 'Microphone settings'}
+            onClick={() => toggle('mic')}>
+            <Icon name={micOff ? 'micOff' : 'mic'} size='sm' />
             <span className='level' aria-hidden='true'>
               <i />
               <i />
@@ -479,21 +585,38 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
           <label className='field'>
             <span className='label'>Input</span>
             <span className='select-wrap'>
-              <select className='input'>
-                <option>Default microphone</option>
+              <select className='input' value={mic.deviceId} disabled={mic.devices.length === 0} onChange={(e) => mic.selectDevice(e.target.value)}>
+                {mic.devices.length === 0 && <option value=''>Default microphone</option>}
+                {mic.devices.map((d, i) => (
+                  <option key={d.deviceId || i} value={d.deviceId}>
+                    {d.label || `Microphone ${i + 1}`}
+                  </option>
+                ))}
               </select>
               <Icon name='chevDown' size='sm' />
             </span>
           </label>
-          <div className='meter' aria-hidden='true'>
+          <div className='meter meter--mic' aria-hidden='true'>
             <span />
           </div>
+          {micOff && (
+            <p className='error-text mic-error' role='alert'>
+              {mic.status === 'denied'
+                ? 'The browser blocked the microphone. Allow it next to the address bar.'
+                : 'This browser cannot use a microphone here.'}{' '}
+              <button className='btn' type='button' onClick={() => void mic.request()}>
+                Try again
+              </button>
+            </p>
+          )}
           <label className='switch'>
             <span>Push to talk</span>
             <input type='checkbox' role='switch' aria-checked={pushToTalk} checked={pushToTalk} onChange={(e) => setPushToTalk(e.target.checked)} />
             <span className='switch__track' />
           </label>
-          <p className='win-note'>The patient hears you while the timer runs.</p>
+          <p className='win-note'>
+            {pushToTalk ? 'Hold Space to talk. The patient hears you only while you hold it.' : 'The patient hears you while the timer runs.'}
+          </p>
         </div>
       </FloatingWindow>
 
@@ -553,6 +676,8 @@ export const LiveSession = ({ choice, timeLimitSec, onEnd }: LiveSessionProps) =
           <i />
         </span>
       </div>
+
+      {touring && <Tour steps={TOUR_STEPS} onDone={() => setTouring(false)} />}
 
       <ConfirmDialog
         open={ending}

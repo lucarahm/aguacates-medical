@@ -1,17 +1,29 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 
 import { navigate } from '@/app/router';
 import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuBar, MenuGroup, MenuItem, MenuSeparator } from '@/components/Menu';
+import { Segmented } from '@/components/Segmented';
 import { useToast } from '@/components/Toast';
-import { BLOCK_DESCRIPTION, BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, stationLine, type StationChoice } from '@/lib/labels';
-import { initialOf, type Student } from '@/lib/student';
+import { avatarUrl } from '@/lib/avatar';
+import {
+  BLOCK_DESCRIPTION,
+  BLOCK_LABEL,
+  FEEDBACK_FOCUS_LABEL,
+  LEVEL_LABEL,
+  MODE_LABEL,
+  TEST_TIME_LIMIT_SEC,
+  type FeedbackFocus,
+  type StationChoice,
+} from '@/lib/labels';
 
 import type { Block, Level, Mode } from '@aguacate/shared';
 
+import type { Student } from '@/lib/student';
+
 import { DashBackdrop } from './DashBackdrop';
-import { boardRows, LAST_SESSION, type BoardRow, type Period, type Result } from './scoreboard';
+import { ANCHORS, boardRows, type BoardRow, type Period } from './scoreboard';
 
 import './select.css';
 
@@ -26,45 +38,41 @@ const BLOCKS: { value: Block; icon: IconName }[] = [
   { value: 'urology', icon: 'flask' },
 ];
 const LEVELS: Level[] = ['easy', 'medium', 'hard'];
+const TIME_LIMITS = [5, 8, 12].map((m) => ({ value: String(m * 60), label: `${m} min` }));
 const MODES: Mode[] = ['practice', 'test'];
 const PERIOD_LABEL: Record<Period, string> = { week: 'This week', month: 'This month', all: 'All time' };
-const RESULT_TEXT: Record<Result, string> = { pass: 'pass', borderline: 'borderline', fail: 'fail', none: 'no result' };
+const fmt = (score: number) => score.toFixed(1);
 const MODE_NOTE: Record<Mode, string> = {
   practice: 'Soft timer that you can pause and extend. Live transcript and hints are available.',
   test: 'Hard difficulty only. The session stops at 8 minutes. No transcript and no hints.',
 };
 
-const Row = ({ row, as: Tag = 'li' }: { row: BoardRow; as?: 'li' | 'div' }) => {
-  const said = row.results
-    .filter((r) => r !== 'none')
-    .map((r) => RESULT_TEXT[r])
-    .join(', ');
-  return (
-    <Tag className={`board-row ${row.rank <= 3 ? 'is-top' : ''} ${row.isYou ? 'is-you' : ''}`}>
-      <span className='board-row__rank'>{row.rank}</span>
-      <span className='board-row__who'>
-        <span className='avatar-initial' aria-hidden='true'>
-          {initialOf(row.name)}
+const StudentAvatar = ({ name, className }: { name: string; className?: string }) => (
+  <img className={`student-avatar ${className ?? ''}`} src={avatarUrl(name)} alt='' width={24} height={24} loading='lazy' decoding='async' />
+);
+
+const Row = ({ row, as: Tag = 'li' }: { row: BoardRow; as?: 'li' | 'div' }) => (
+  <Tag className={`board-row ${row.rank <= 3 ? 'is-top' : ''} ${row.isYou ? 'is-you' : ''}`}>
+    <span className='board-row__rank'>{row.rank}</span>
+    <span className='board-row__who'>
+      <StudentAvatar name={row.name} />
+      <span className='board-row__name'>{row.isYou ? `${row.name} (you)` : row.name}</span>
+    </span>
+    {ANCHORS.map((a) => (
+      <span key={a.key} className='board-row__score'>
+        <span className='sr-only'>{a.label}: </span>
+        {fmt(row.scores[a.key])}
+        <span className='score-bar' aria-hidden='true'>
+          <i style={{ width: `${row.scores[a.key] * 10}%` }} />
         </span>
-        <span className='board-row__name'>{row.isYou ? `${row.name} (you)` : row.name}</span>
       </span>
-      <span className='board-row__num board-row__tests'>
-        {row.tests}
-        <span className='sr-only'> test sessions</span>
-      </span>
-      <span className='board-row__num board-row__passed'>
-        {row.passed}
-        <span className='sr-only'> stations passed</span>
-      </span>
-      <span className='strip' role='img' aria-label={`Last results: ${said || 'none'}`}>
-        {row.results.map((r, i) => (
-          // oxlint-disable-next-line react/no-array-index-key
-          <i key={i} className={`band ${r === 'none' ? '' : `band--${r}`}`} />
-        ))}
-      </span>
-    </Tag>
-  );
-};
+    ))}
+    <span className='board-row__score board-row__overall'>
+      <span className='sr-only'>Overall: </span>
+      {fmt(row.metric)}
+    </span>
+  </Tag>
+);
 
 export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps) => {
   const toast = useToast();
@@ -74,6 +82,10 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const [block, setBlock] = useState<Block>('urology');
   const [mode, setMode] = useState<Mode>('practice');
   const [practiceLevel, setPracticeLevel] = useState<Level>('medium');
+  const [tutorial, setTutorial] = useState(false);
+  const [practiceLimit, setPracticeLimit] = useState(String(TEST_TIME_LIMIT_SEC));
+  const [focus, setFocus] = useState<FeedbackFocus>('all');
+  const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : Number(practiceLimit);
   const level: Level = mode === 'test' ? 'hard' : practiceLevel;
 
   const rows = useMemo(() => boardRows(period, student.displayName), [period, student.displayName]);
@@ -81,7 +93,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
 
   const start = (event?: FormEvent) => {
     event?.preventDefault();
-    onStart({ block, level, mode });
+    onStart({ block, level, mode, tutorial, timeLimitSec, feedbackFocus: focus });
   };
 
   return (
@@ -106,7 +118,12 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
           <MenuItem onSelect={() => toast('Practice: soft timer, transcript and hints. Test: Hard only, hard stop at 8 minutes.')}>
             Practice and test mode
           </MenuItem>
-          <MenuItem onSelect={() => toast('Ranked by passed test stations. Practice sessions do not count. No scores are shown.')}>
+          <MenuItem
+            onSelect={() =>
+              toast(
+                'Average test scores over the chosen period. Ranked by the weighted mean of history, communication, empathy and clinical reasoning.',
+              )
+            }>
             How the scoreboard works
           </MenuItem>
         </Menu>
@@ -117,9 +134,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             ariaLabel={`Account: ${student.displayName}`}
             label={
               <>
-                <span className='user__avatar' aria-hidden='true'>
-                  {initialOf(student.displayName)}
-                </span>
+                <StudentAvatar name={student.displayName} className='user__avatar' />
                 <span className='user__name'>{student.displayName}</span>
                 <Icon name='chevDown' size='xs' />
               </>
@@ -144,9 +159,6 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 <b>{you.tests}</b> test sessions
               </span>
               <span>
-                <b>{you.passed}</b> passed
-              </span>
-              <span>
                 Rank <b>{you.rank}</b>
               </span>
             </p>
@@ -154,7 +166,12 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
         </div>
 
         {showBoard && (
-          <div className='tabs glass glass--frost' role='tablist' aria-label='Dashboard'>
+          <div
+            className='tabs glass glass--frost'
+            role='tablist'
+            aria-label='Dashboard'
+            style={{ '--count': 2, '--index': tab === 'start' ? 0 : 1 } as CSSProperties}>
+            <span className='seg__thumb' aria-hidden='true' />
             {(['start', 'board'] as const).map((t) => (
               <button
                 key={t}
@@ -202,11 +219,17 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             <div className='board__head board-row' aria-hidden='true'>
               <span>#</span>
               <span>Student</span>
-              <span className='board-row__num board-row__tests'>Tests</span>
-              <span className='board-row__num'>Passed</span>
-              <span>Last 8</span>
+              {ANCHORS.map((a) => (
+                <span key={a.key} className='board-row__score' title={a.label}>
+                  <span className='anchor-label anchor-label--long'>{a.label}</span>
+                  <span className='anchor-label anchor-label--short'>{a.short}</span>
+                </span>
+              ))}
+              <span className='board-row__score board-row__overall' title='Weighted mean of the four domains'>
+                Overall
+              </span>
             </div>
-            <ol className='board' aria-label='Students ranked by passed test stations'>
+            <ol className='board' aria-label='Students ranked by their weighted result in history, communication, empathy and clinical reasoning'>
               {rows.map((row) => (
                 <Row key={row.key} row={row} />
               ))}
@@ -216,19 +239,8 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 <Row row={you} as='div' />
               </div>
             )}
-            <p className='pane__foot legend'>
-              <span>
-                <i className='band band--pass' />
-                Pass
-              </span>
-              <span>
-                <i className='band band--borderline' />
-                Borderline
-              </span>
-              <span>
-                <i className='band band--fail' />
-                Fail
-              </span>
+            <p className='pane__foot'>
+              Average score per domain, 0 to 10, over {PERIOD_LABEL[period].toLowerCase()}. Overall weights the four domains equally.
             </p>
           </section>
         )}
@@ -258,41 +270,66 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
 
             <fieldset className='field-group'>
               <legend className='label'>Mode</legend>
-              <div className='seg' role='radiogroup' aria-label='Mode'>
-                {MODES.map((m) => (
-                  <label key={m}>
-                    <input type='radio' name='mode' value={m} checked={mode === m} onChange={() => setMode(m)} />
-                    <span>{MODE_LABEL[m]}</span>
-                  </label>
-                ))}
-              </div>
+              <Segmented name='mode' label='Mode' value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))} />
               <p className='hint-text'>{MODE_NOTE[mode]}</p>
             </fieldset>
 
             <fieldset className='field-group'>
               <legend className='label'>Difficulty</legend>
-              <div className='seg' role='radiogroup' aria-label='Difficulty'>
-                {LEVELS.map((l) => (
-                  <label key={l}>
-                    <input
-                      type='radio'
-                      name='level'
-                      value={l}
-                      checked={level === l}
-                      disabled={mode === 'test' && l !== 'hard'}
-                      onChange={() => setPracticeLevel(l)}
-                    />
-                    <span>{LEVEL_LABEL[l]}</span>
-                  </label>
-                ))}
-              </div>
+              <Segmented
+                name='level'
+                label='Difficulty'
+                value={level}
+                onChange={setPracticeLevel}
+                options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l], disabled: mode === 'test' && l !== 'hard' }))}
+              />
             </fieldset>
 
+            <div className='start__pair'>
+              <fieldset className='field-group'>
+                <legend className='label'>Time limit</legend>
+                <Segmented
+                  name='time'
+                  label='Time limit'
+                  value={String(timeLimitSec)}
+                  onChange={setPracticeLimit}
+                  options={TIME_LIMITS.map((t) => ({
+                    value: t.value,
+                    label: t.label,
+                    disabled: mode === 'test' && Number(t.value) !== TEST_TIME_LIMIT_SEC,
+                  }))}
+                />
+              </fieldset>
+              <label className='field'>
+                <span className='label'>Feedback focus</span>
+                <span className='select-wrap'>
+                  <select className='input' value={focus} onChange={(e) => setFocus(e.target.value as FeedbackFocus)}>
+                    {(Object.keys(FEEDBACK_FOCUS_LABEL) as FeedbackFocus[]).map((f) => (
+                      <option key={f} value={f}>
+                        {FEEDBACK_FOCUS_LABEL[f]}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name='chevDown' size='sm' />
+                </span>
+              </label>
+            </div>
+            <p className='hint-text start__pair-note'>
+              {mode === 'test'
+                ? 'Test mode always lasts 8 minutes, as in the exam.'
+                : 'The feedback explains the chosen domain in more depth. The grading does not change.'}
+            </p>
+
+            <label className='switch tutorial-toggle' aria-label='Tutorial'>
+              <span className='tutorial-toggle__text'>
+                <span className='tutorial-toggle__title'>Tutorial</span>
+                <span className='hint-text'>A short tour of the controls before the timer starts and the patient enters.</span>
+              </span>
+              <input type='checkbox' role='switch' aria-checked={tutorial} checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} />
+              <span className='switch__track' />
+            </label>
+
             <dl className='summary'>
-              <div>
-                <dt>Time limit</dt>
-                <dd>8 minutes</dd>
-              </div>
               <div>
                 <dt>Patient</dt>
                 <dd>Random case and mask</dd>
@@ -301,15 +338,20 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 <dt>Scoreboard</dt>
                 <dd>{mode === 'test' ? 'Counts' : 'Does not count'}</dd>
               </div>
+              {tutorial && (
+                <div>
+                  <dt>Tutorial</dt>
+                  <dd>Before the timer starts</dd>
+                </div>
+              )}
             </dl>
 
-            <button className='btn btn--primary btn--wide btn--lg' type='submit'>
-              Start session
-              <Icon name='arrowRight' size='sm' />
-            </button>
-            <p className='start__last'>
-              Last: {stationLine(LAST_SESSION)} <span className={`tag tag--${LAST_SESSION.band}`}>Borderline</span>
-            </p>
+            <div className='start__go'>
+              <button className='btn btn--primary btn--wide btn--lg' type='submit'>
+                Start session
+                <Icon name='arrowRight' size='sm' />
+              </button>
+            </div>
           </form>
         </section>
       </main>

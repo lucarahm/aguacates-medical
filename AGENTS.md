@@ -36,6 +36,6 @@ bun run script:format       # oxfmt write
 
 - The patient never lies. A misreport is a bounded imprecision that the case file states explicitly. See `docs/architecture/patient-model.md`.
 - The OpenAI API key stays on the server. The browser gets ephemeral keys only.
-- Numeric scores (0 to 10) appear only in the admin view and the debug logs. The student sees pass, borderline or fail.
+- Numeric scores (0 to 10) appear in the admin view, the debug logs and, as period averages, on the scoreboard. The feedback screen shows the student pass, borderline or fail per domain.
 - Case and mask files are validated with the Zod schemas in `@aguacate/shared`. A broken file fails at startup.
 - Do not hand-edit generated shadcn/ui components in `packages/aguacate-web/src/components/ui/` unless the change is deliberate.

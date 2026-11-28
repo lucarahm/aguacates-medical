@@ -16,6 +16,8 @@ export interface DemoSessionOptions {
   block: Block;
   mode: Mode;
   timeLimitSec: number;
+  /** False while the tutorial runs: the timer and the patient wait. */
+  ready?: boolean;
   onTimeout: () => void;
 }
 
@@ -39,7 +41,7 @@ const chunks = (line: string): string[] => {
 /** Roughly the pace of calm speech, with a pause after punctuation. */
 const wordTime = (word: string) => 120 + word.length * 42 + (/[.,!?]$/.test(word) ? 260 : 0);
 
-export const useDemoSession = ({ block, mode, timeLimitSec, onTimeout }: DemoSessionOptions) => {
+export const useDemoSession = ({ block, mode, timeLimitSec, ready = true, onTimeout }: DemoSessionOptions) => {
   const script = DEMO_SCRIPTS[block];
   const startAt = script.transcript.at(-1)?.at ?? 0;
   const [transcript, setTranscript] = useState<DemoLine[]>(script.transcript);
@@ -62,12 +64,12 @@ export const useDemoSession = ({ block, mode, timeLimitSec, onTimeout }: DemoSes
   const mood: Mood = 'worried';
 
   useEffect(() => {
-    if (paused || lost || timeLeftSec === 0) {
+    if (!ready || paused || lost || timeLeftSec === 0) {
       return;
     }
     const id = window.setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => window.clearInterval(id);
-  }, [paused, lost, timeLeftSec]);
+  }, [ready, paused, lost, timeLeftSec]);
 
   useEffect(() => {
     if (timeLeftSec === 0 && mode === 'test') {
@@ -133,9 +135,12 @@ export const useDemoSession = ({ block, mode, timeLimitSec, onTimeout }: DemoSes
   }, [speech]);
 
   useEffect(() => {
+    if (!ready) {
+      return;
+    }
     const id = window.setTimeout(speakNext, 1800);
     return () => window.clearTimeout(id);
-  }, [speakNext]);
+  }, [ready, speakNext]);
 
   const sendText = useCallback(
     (text: string) => {

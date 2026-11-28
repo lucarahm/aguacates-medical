@@ -22,6 +22,8 @@ export interface PatientPose {
   torsoRoll: number;
   headYaw: number;
   headPitch: number;
+  scratch: number;
+  scratchRub: number;
 }
 
 const up = new Vector3(0, 1, 0);
@@ -181,6 +183,7 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
     }
     const gaze = new Quaternion().setFromEuler(new Euler(pose.headPitch + pose.lean * 0.18, pose.headYaw + pose.torsoYaw, pose.torsoRoll * 0.32));
     worldRotation(head, orientedBind(head, heading.clone().multiply(gaze).multiply(rigUpright)));
+    const headUp = new Vector3(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new Quaternion()));
 
     for (const [side, chain] of chains.entries()) {
       const step = pose.feet[side]!;
@@ -221,11 +224,31 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
       // Keep the palm above the rising knee until the pelvis has settled.
       handTarget.y += patientScale * (0.05 * Math.sin(Math.PI * pose.seated) + pose.lapLift);
       const elbows = new Vector3(sign * (0.42 + 0.98 * reach), -0.21, -0.8 + 0.44 * reach).applyQuaternion(heading);
-      solveChain(chain.upperArm, chain.forearm, chain.hand, handTarget, elbows, facing);
 
       const hanging = palmRotation(new Vector3(0, -1, 0.15), new Vector3(-1, 0, 0)).premultiply(heading);
       const palmDown = palmRotation(thighDirection.add(new Vector3(-sign * 0.15, 0.08, 0)), new Vector3(-sign * 0.12, -sign, 0));
-      worldRotation(chain.hand, hanging.slerp(palmDown, reach));
+      const handRotation = hanging.slerp(palmDown, reach);
+
+      const scratch = side === 1 ? pose.scratch : 0;
+      if (scratch > 0) {
+        const outward = new Vector3(sign, 0, 0).applyQuaternion(heading);
+        const back = forward.clone().negate();
+        const crown = bonePosition(head).addScaledVector(headUp, 0.135 * patientScale);
+        const scalp = crown
+          .addScaledVector(outward, (0.085 + 0.012 * pose.scratchRub) * patientScale)
+          .addScaledVector(back, (0.035 + 0.02 * pose.scratchRub) * patientScale);
+        // The wrist swings forward and out on the way up so it clears the thigh and the chest.
+        const swing = 4 * scratch * (1 - scratch) * patientScale;
+        handTarget
+          .lerp(scalp, scratch)
+          .addScaledVector(forward, 0.08 * swing)
+          .addScaledVector(outward, 0.16 * swing);
+        elbows.lerp(new Vector3(sign * 0.9, -0.1, 0.45).applyQuaternion(heading), scratch);
+        const fingers = headUp.clone().multiplyScalar(0.35).addScaledVector(outward, -1).addScaledVector(back, 0.2);
+        handRotation.slerp(palmRotation(fingers, new Vector3(-1, 0, 0).applyQuaternion(heading)), scratch);
+      }
+      solveChain(chain.upperArm, chain.forearm, chain.hand, handTarget, elbows, facing);
+      worldRotation(chain.hand, handRotation);
     }
     model.updateMatrixWorld(true);
   };

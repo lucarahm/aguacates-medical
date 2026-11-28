@@ -11,7 +11,6 @@ import type { FeedbackData } from './types';
 
 export const DEMO_SESSION_ID = 'demo';
 const POLL_MS = 1000;
-const DEMO_DELAY_MS = 800;
 
 // The route answers 202 with this body while the grader runs.
 const FeedbackResponseSchema = z.union([StudentFeedbackSchema, z.object({ status: z.literal('grading') })]);
@@ -64,10 +63,7 @@ export const useFeedback = (sessionId: string) => {
       }
     };
 
-    if (sessionId === DEMO_SESSION_ID) {
-      // TODO: remove stub
-      timer = setTimeout(() => put({ status: 'ready', data: mockFeedback }), DEMO_DELAY_MS);
-    } else {
+    if (sessionId !== DEMO_SESSION_ID) {
       const poll = async () => {
         try {
           const result = await getJson(`/sessions/${encodeURIComponent(sessionId)}/feedback`, FeedbackResponseSchema, { signal: controller.signal });
@@ -93,6 +89,9 @@ export const useFeedback = (sessionId: string) => {
     };
   }, [sessionId, key]);
 
-  const state: FeedbackState = loaded?.key === key ? loaded.state : { status: 'grading' };
+  // TODO: remove stub
+  // The demo session shows the mock at once: no fake grading wait.
+  const demo: FeedbackState | null = sessionId === DEMO_SESSION_ID ? { status: 'ready', data: mockFeedback } : null;
+  const state: FeedbackState = demo ?? (loaded?.key === key ? loaded.state : { status: 'grading' });
   return { state, retry: () => setAttempt((n) => n + 1) };
 };

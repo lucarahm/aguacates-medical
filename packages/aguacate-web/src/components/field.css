@@ -1,0 +1,132 @@
+/* Form rows shared by the New session form and the patient creator. */
+
+/* Every setting is one row: label column, then the control with an optional hint below it. */
+.start-field {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.start-field:first-child {
+  padding-top: 0;
+}
+
+.start-field__label {
+  padding-top: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+
+.start-field__control {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.start-field__control .hint-text {
+  margin: 0;
+}
+
+/* Options: a collapsed row that shows its current values, open to change them. */
+.start-options {
+  border-bottom: 1px solid var(--hair);
+}
+
+.start-options__summary {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.start-options__summary::-webkit-details-marker {
+  display: none;
+}
+
+.start-options__summary .start-field__label {
+  padding-top: 0;
+}
+
+.start-options__summary:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--slate-700);
+  outline-offset: 2px;
+}
+
+.start-options__values {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.start-options__summary > .icon {
+  color: var(--ink-3);
+  transition: transform 200ms var(--ease);
+}
+
+.start-options[open] .start-options__summary > .icon {
+  transform: rotate(180deg);
+}
+
+.start-options__body .start-field:last-child {
+  border-bottom: 0;
+}
+
+.start-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 4px 0 14px 128px;
+}
+
+.start-toggle {
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(57, 84, 103, 0.06);
+}
+
+.start-toggle.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.start-toggle__text {
+  display: grid;
+  gap: 2px;
+}
+
+.start-toggle__title {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .start-field {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .start-field__label {
+    padding-top: 0;
+  }
+
+  .start-options__summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .start-toggles {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+}

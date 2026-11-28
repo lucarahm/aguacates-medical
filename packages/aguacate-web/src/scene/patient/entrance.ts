@@ -2,7 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 
 import { chairPullIn, seatCenter } from '../room/layout';
 import { planFootsteps } from './footsteps';
-import { seatedIdleSequence } from './idle';
+import { createRandomSeatedIdle } from './idle';
 
 import type { SeatedIdle } from './idle';
 import type { FootPose, PatientPose, PatientRig } from './rig';
@@ -24,7 +24,7 @@ const turnX = seatCenter.x + 0.34;
 const walkYaw = -Math.PI / 2;
 const smooth = (t: number) => MathUtils.smoothstep(t, 0, 1);
 
-export const createEntrance = (rig: PatientRig, idle: SeatedIdle = seatedIdleSequence) => {
+export const createEntrance = (rig: PatientRig, idle: SeatedIdle = createRandomSeatedIdle()) => {
   const floor = (side: number, x: number, z: number, yaw: number): FootPose => ({ ankle: new Vector3(x, rig.ankleHeight[side]!, z), yaw, pitch: 0 });
   const standingY = rig.hipHeight - 0.084 * rig.scale;
   const plantedZ = pulledOutZ + 0.5 * rig.scale;
@@ -96,6 +96,8 @@ export const createEntrance = (rig: PatientRig, idle: SeatedIdle = seatedIdleSeq
       torsoRoll: idlePose.torsoRoll * idleWeight - 0.019 * support - 0.042 * settling,
       headYaw: idlePose.headYaw * idleWeight,
       headPitch: idlePose.headPitch * idleWeight,
+      scratch: idlePose.scratch * idleWeight,
+      scratchRub: idlePose.scratchRub,
     };
   };
   return { sample };

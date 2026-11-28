@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` ADD `via_code` integer DEFAULT false NOT NULL;

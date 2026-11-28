@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { DirectionalLight, Mesh, SkinnedMesh, VSMShadowMap, WebGLRenderer } from 'three';
 
-import type { Object3D } from 'three';
+import type { Material, Object3D } from 'three';
 
 import type { Mood, SessionPhase } from '@aguacate/shared';
 
 import { createLookAround } from './camera/lookAround';
 import { frameStudentView } from './camera/studentView';
+import { createRoboEyes, VISOR_LAYOUTS } from './eyes/roboEyes';
 import { createEntrance, entranceDuration } from './patient/entrance';
 import { createExit } from './patient/exit';
 import { loadPatient } from './patient/loadPatient';
@@ -26,6 +27,8 @@ export interface PatientSceneProps {
   lookAround?: boolean;
   /** Called once when the walkout ends and the patient has left the room. */
   onLeft?: () => void;
+  /** The patient was insulted and storms out. Read when the walkout starts. Default false. */
+  angryExit?: boolean;
 }
 
 const disposeMeshes = (scene: Object3D) => {
@@ -46,15 +49,18 @@ const disposeMeshes = (scene: Object3D) => {
 
 export const ConsultationView = ({
   phase,
+  mood,
+  speaking,
   onSeated,
   onError,
   lookAround = true,
   onLeft,
+  angryExit = false,
   model,
   replayKey = 0,
 }: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
   const container = useRef<HTMLDivElement>(null);
-  const latest = useRef({ phase, onSeated, replayKey, lookAround, onLeft });
+  const latest = useRef({ phase, mood, speaking, onSeated, replayKey, lookAround, onLeft, angryExit });
   const [result, setResult] = useState<{ model: PatientModel; status: 'ready' | 'error' }>();
   const status = result?.model === model ? result.status : 'loading';
   const errorRef = useRef(onError);
@@ -70,8 +76,8 @@ export const ConsultationView = ({
   }, [status]);
 
   useEffect(() => {
-    latest.current = { phase, onSeated, replayKey, lookAround, onLeft };
-  }, [phase, onSeated, replayKey, lookAround, onLeft]);
+    latest.current = { phase, mood, speaking, onSeated, replayKey, lookAround, onLeft, angryExit };
+  }, [phase, mood, speaking, onSeated, replayKey, lookAround, onLeft, angryExit]);
 
   useEffect(() => {
     const element = container.current!;
@@ -96,7 +102,14 @@ export const ConsultationView = ({
       const { scene, camera, setChairOffset } = roomResult.value;
       const patient = patientResult.value;
       scene.add(patient.scene);
-      dispose = () => disposeMeshes(scene);
+      // The visor hangs off the head bone, so the eyes follow every head movement without extra tracking.
+      const eyes = createRoboEyes(VISOR_LAYOUTS[model]);
+      ([] as Material[]).concat(patient.visor.material).forEach((material) => material.dispose());
+      patient.visor.material = eyes.material;
+      dispose = () => {
+        disposeMeshes(scene);
+        eyes.dispose();
+      };
       const renderer = new WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
       renderer.shadowMap.enabled = true;
@@ -134,7 +147,11 @@ export const ConsultationView = ({
         if (current.phase !== previousPhase || current.replayKey !== previousReplay) {
           if (current.phase === 'walkout') {
             reportedLeft = false;
-            exit = createExit(entrance, previousPhase === 'entering' ? elapsed : Math.max(elapsed, entranceDuration));
+            exit = createExit(
+              entrance,
+              previousPhase === 'entering' ? elapsed : Math.max(elapsed, entranceDuration),
+              current.angryExit ? 'angry' : 'calm',
+            );
             elapsed = 0;
           } else if (current.phase === 'entering') {
             exit = undefined;
@@ -156,6 +173,9 @@ export const ConsultationView = ({
           const pose = (leaving || entrance).sample(elapsed);
           setChairOffset(pose.chairOffsetZ);
           patient.rig.apply(pose);
+          eyes.setMood(current.mood);
+          eyes.setSpeaking(current.speaking === 'patient');
+          eyes.update(dt, now);
         }
         look.setEnabled(current.lookAround);
         look.update(camera, studentLookAt, dt, now);
@@ -175,6 +195,7 @@ export const ConsultationView = ({
         look.dispose();
         observer.disconnect();
         disposeMeshes(scene);
+        eyes.dispose();
         renderer.dispose();
         renderer.domElement.remove();
       };

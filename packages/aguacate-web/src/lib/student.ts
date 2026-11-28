@@ -1,13 +1,14 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { postJson } from '@/app/api';
+import { getJson, postJson } from '@/app/api';
 
-import { IdentifyResponseSchema, type IdentifyRequest } from '@aguacate/shared';
+import { IdentifyResponseSchema, StudentProfileSchema, type IdentifyRequest, type Role } from '@aguacate/shared';
 
 export interface Student {
   id: string;
   displayName: string;
   birthDate: string;
+  role: Role;
 }
 
 const STORAGE_KEY = 'cate-student';
@@ -55,7 +56,9 @@ export const initialOf = (name: string): string => name.replace(/[^\p{L}]/gu, ''
 const load = (): Student | null => {
   try {
     const value = JSON.parse(read(STORAGE_KEY) ?? 'null') as Student | null;
-    return value && typeof value.id === 'string' && typeof value.displayName === 'string' && typeof value.birthDate === 'string' ? value : null;
+    return value && typeof value.id === 'string' && typeof value.displayName === 'string' && typeof value.birthDate === 'string'
+      ? { ...value, role: value.role === 'creator' ? 'creator' : 'student' }
+      : null;
   } catch {
     return null;
   }
@@ -67,11 +70,38 @@ export const useStudent = () => {
   const identify = useCallback(async (displayName: string, birthDate: string) => {
     const body: IdentifyRequest = { displayName: displayName.trim(), birthDate };
     const found = await postJson('/students/identify', body, IdentifyResponseSchema);
-    const next: Student = { id: found.id, displayName: found.displayName, birthDate: found.birthDate };
+    const next: Student = { id: found.id, displayName: found.displayName, birthDate: found.birthDate, role: found.role };
     write(STORAGE_KEY, JSON.stringify(next));
     setStudent(next);
     return next;
   }, []);
+
+  // The role is set by hand in the database, so a stored student fetches it again on every load.
+  const id = student?.id;
+  useEffect(() => {
+    if (!id) {
+      return;
+    }
+    let active = true;
+    const refresh = async () => {
+      const profile = await getJson(`/students/${id}`, StudentProfileSchema).catch(() => null);
+      if (!active || !profile) {
+        return;
+      }
+      setStudent((current) => {
+        if (!current || current.id !== profile.id || current.role === profile.role) {
+          return current;
+        }
+        const next = { ...current, role: profile.role };
+        write(STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
+    };
+    void refresh();
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const signOut = useCallback(() => {
     write(STORAGE_KEY, null);

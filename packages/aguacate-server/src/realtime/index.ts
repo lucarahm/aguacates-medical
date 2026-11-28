@@ -1,24 +1,33 @@
 import { env } from '../env';
+import { issueVoiceTicket } from './relay';
 
-/** Team decision: every patient speaks at speed 1.0; other speeds sound unnatural. */
-const VOICE_SPEED = 1;
-const CLIENT_SECRETS_URL = 'https://api.openai.com/v1/realtime/client_secrets';
+export { upgradeVoiceSocket, voiceSocketHandlers, VOICE_SOCKET_PATH } from './relay';
+
+const CLIENT_SECRETS_URL = 'https://api.elevenlabs.io/v1/convai/realtime/client_secrets';
+export const VOICE_MODELS = ['eleven_realtime_v1_max', 'eleven_realtime_v1_mini'] as const;
 
 interface ClientSecretResponse {
   value?: string;
   expires_at?: number;
-  error?: { message?: string };
+  detail?: { message?: unknown } | string;
 }
+
+const upstreamMessage = (result: ClientSecretResponse | null): string => {
+  const detail = result?.detail;
+  const message = typeof detail === 'string' ? detail : detail?.message;
+  return typeof message === 'string' && message ? `: ${message.slice(0, 300)}` : '';
+};
 
 export interface MintEphemeralKeyInput {
   voice: string;
   instructions: string;
+  openingLine?: string;
 }
 
 export interface MintEphemeralKeyArgs extends MintEphemeralKeyInput {
   enableStateTool?: boolean;
-  /** Defaults to REALTIME_MODEL from the environment. */
-  model?: string;
+  /** Defaults to ELEVENLABS_REALTIME_MODEL from the environment. */
+  model?: (typeof VOICE_MODELS)[number];
 }
 
 export type RealtimeErrorCode = 'missing_api_key' | 'invalid_input' | 'upstream_failed';
@@ -41,35 +50,40 @@ export interface EphemeralKey {
   model: string;
 }
 
-/** Creates a short-lived Realtime credential without exposing the server API key. */
+/** Mints an upstream credential and returns an opaque, single-use ticket for the browser. */
 export const mintEphemeralKey = async ({
   voice,
   instructions,
+  openingLine,
   enableStateTool = true,
-  model = env.REALTIME_MODEL,
+  model = env.ELEVENLABS_REALTIME_MODEL,
 }: MintEphemeralKeyArgs): Promise<EphemeralKey> => {
-  const apiKey = env.OPENAI_API_KEY;
+  const apiKey = env.ELEVENLABS_API_KEY;
 
-  if (!apiKey.trim()) {
-    throw new RealtimeError('missing_api_key', 'OPENAI_API_KEY is empty. Set it in packages/aguacate-server/.env.');
+  if (!apiKey) {
+    throw new RealtimeError('missing_api_key', 'ELEVENLABS_API_KEY is empty. Set it in packages/aguacate-server/.env.');
   }
 
-  if (!voice.trim() || !instructions.trim()) {
-    throw new RealtimeError('invalid_input', 'Voice and instructions are required to create a Realtime session');
+  const voiceId = voice === 'marin' ? env.ELEVENLABS_VOICE_MARIN : voice === 'cedar' ? env.ELEVENLABS_VOICE_CEDAR : null;
+  if (!voiceId || !instructions.trim()) {
+    throw new RealtimeError('invalid_input', 'A case voice and patient instructions are required to create a Realtime session');
   }
 
   const response = await fetch(CLIENT_SECRETS_URL, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${apiKey}`,
+      'xi-api-key': apiKey,
       'Content-Type': 'application/json',
     },
+    signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({
+      expires_after: { anchor: 'created_at', seconds: 600 },
       session: {
         type: 'realtime',
         model,
         instructions,
-        reasoning: { effort: env.REALTIME_REASONING },
+        output_modalities: ['audio'],
+        max_duration_seconds: 7200,
         ...(enableStateTool
           ? {
               tools: [
@@ -90,33 +104,54 @@ export const mintEphemeralKey = async ({
                     additionalProperties: false,
                   },
                 },
+                {
+                  type: 'function',
+                  name: 'leave_consultation',
+                  description: 'Leave the room and end the consultation. Only after one warning, when the student keeps insulting you.',
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      reason: { type: 'string', description: 'What the student said or did, in a few words.' },
+                    },
+                    required: ['reason'],
+                    additionalProperties: false,
+                  },
+                },
               ],
               tool_choice: 'auto',
             }
           : {}),
         audio: {
           input: {
-            transcription: { model: 'gpt-4o-mini-transcribe' },
-            turn_detection: { type: 'semantic_vad', eagerness: 'medium' },
+            format: { type: 'audio/pcm', rate: 24000 },
+            transcription: { language: 'en' },
+            turn_detection: { type: 'semantic_vad', eagerness: 'medium', create_response: true, interrupt_response: true },
           },
           output: {
-            voice,
-            speed: VOICE_SPEED,
+            format: { type: 'audio/pcm' },
+            voice: voiceId,
           },
         },
       },
     }),
   });
 
-  const result = (await response.json().catch(() => ({}))) as ClientSecretResponse;
+  const result = (await response.json().catch(() => null)) as ClientSecretResponse | null;
 
-  if (!response.ok || !result.value) {
+  if (
+    !response.ok ||
+    typeof result?.value !== 'string' ||
+    !result.value ||
+    typeof result.expires_at !== 'number' ||
+    !Number.isFinite(result.expires_at) ||
+    result.expires_at * 1000 <= Date.now()
+  ) {
     throw new RealtimeError(
       'upstream_failed',
-      result.error?.message ?? `Realtime client secret request failed (${response.status})`,
+      `ElevenLabs client secret request failed (${response.status})${upstreamMessage(result)}`,
       response.status,
     );
   }
 
-  return { key: result.value, model };
+  return { key: issueVoiceTicket(result.value, result.expires_at, openingLine), model };
 };

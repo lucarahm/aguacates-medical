@@ -13,11 +13,11 @@ The project is a hackaTUM 2026 prototype for the Avelios challenge "VIP: Virtual
 
 ## Modes
 
-The student selects a block, a difficulty and a mode. The student never selects a specific case or mask.
+The student selects a block, a difficulty and a mode. The server draws a random patient (one demographic, one case, one mask) from the block. A student may instead enter the 8-digit code of one patient in a separate block at the bottom of the New session pane, or open a shared link `#/p/<code>`. Both start practice mode and never count for the scoreboard. A visitor without an account gets an anonymous guest account for the link.
 
 | Feature | Practice | Test |
 |---|---|---|
-| Case and mask | random pair at the selected difficulty | random pair at Hard |
+| Patient | random patient of the block, or the patient of an 8-digit code | random patient of the block at Hard, or a code (then it does not count for the scoreboard) |
 | Timer | soft, the student can pause or extend it | hard stop after 8 minutes |
 | Live transcript | shown by default, the student can hide it | not shown |
 | Hint button | optional, suggests a missed topic | not available |
@@ -29,7 +29,7 @@ A test is a simulation. It does not examine the student formally.
 ## Session flow
 
 1. The student selects block, difficulty and mode. A briefing card shows the station, the time limit and the task. The browser asks for microphone permission here.
-2. The student clicks "Enter". The scene fades in. The client opens the WebRTC connection to OpenAI in the background.
+2. The student clicks "Enter". The scene fades in. The client opens the ElevenLabs voice connection in the background.
 3. The patient walks in from the right and sits down (4 to 5 seconds). RoboEyes show the start mood of the mask.
 4. When the patient sits, the microphone goes live and the timer starts. The student speaks first.
 5. If the student is silent for about 10 seconds, the patient says the opening line. The grader records the late start.
@@ -38,11 +38,11 @@ A test is a simulation. It does not examine the student formally.
 
 ## Demo mode
 
-If the server has no `OPENAI_API_KEY`, or the voice connection fails, the client runs demo mode. A scripted patient answers instead of the Realtime model. The briefing card shows a notice, or a toast appears when the voice connection fails. In demo mode the client does not send the session to the server. The feedback screen shows fixed sample data with the note "Sample feedback: demo mode, not graded".
+If the server has no `ELEVENLABS_API_KEY`, or the voice connection fails, the client runs demo mode. A scripted patient answers instead of the Realtime model. The briefing card shows a notice, or a toast appears when the voice connection fails. In demo mode the client does not send the session to the server. The feedback screen shows fixed sample data with the note "Sample feedback: demo mode, not graded".
 
 ## Voice
 
-The browser connects directly to the OpenAI Realtime API over WebRTC. The server creates short-lived ephemeral keys, so the API key never reaches the browser. The patient model calls `set_state` with each reply. This call drives RoboEyes and the disclosure gates. The client sends the full transcript to the server at session end. Latency optimisation is a separate work item.
+The browser streams voice through a same-origin WebSocket to Eleven Realtime. The server keeps the case prompt and ElevenLabs credential private and gives the browser a short-lived ticket. The patient model calls `set_state` with each reply. This call drives RoboEyes and the disclosure gates. If the student keeps insulting the patient after one warning, the model calls `leave_consultation` and the patient storms out (see `patient-model.md`). The client sends the full transcript to the server at session end. Latency optimisation is a separate work item.
 
 ## Stack
 
@@ -79,11 +79,12 @@ The full tree is in [structure.md](structure.md).
 
 | Decision | Why | Rejected |
 |---|---|---|
-| Browser-to-OpenAI over WebRTC with ephemeral keys | lowest latency; WebRTC handles echo cancellation and turn detection | server relay over WebSocket (one more hop) |
+| Eleven Realtime over a same-origin WebSocket relay | server controls the patient prompt and forwards voice and conversation events; the relay also cancels the second reply that Eleven Realtime starts after a tool output | browser-to-provider WebSocket with provider session access |
+| WebSocket transport for the patient voice, with one server hop | Eleven Realtime documents no WebRTC transport; the extra hop replaces the earlier choice of direct WebRTC to OpenAI. Latency: see `TODO.md` | OpenAI Realtime over WebRTC |
 | Student speaks first | OSCEs score the opening (greeting, introduction, ID check, consent) | patient opens at once |
-| WebRTC connection opens during the walk-in | the walk-in hides the connection setup time | connect after the patient sits |
+| Voice connection opens during the walk-in | the walk-in hides the connection setup time | connect after the patient sits |
 | Student selects block and difficulty, never case or mask | the student cannot prepare for a known case | free case selection |
 | Full feedback in both modes | a test is a simulation; the student learns from every attempt | reduced feedback in test mode |
-| Demo mode with a scripted patient when voice is unavailable | the demo runs without an API key or network to OpenAI; the sample feedback is marked as not graded | an error screen only |
+| Demo mode with a scripted patient when voice is unavailable | the demo runs without an API key or network to ElevenLabs; the sample feedback is marked as not graded | an error screen only |
 | Bun workspaces with Turborepo | team choice; the platform repo tooling transfers except Yarn constraints and corepack | Yarn 4 with Node 26 |
 | `packages/aguacate-*` layout | follows the layout of the platform monorepo | `apps/*` plus `packages/*` |

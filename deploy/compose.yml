@@ -2,7 +2,10 @@ name: cate
 
 services:
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: caddy
     restart: unless-stopped
     ports:
       - '80:80'
@@ -15,23 +18,28 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
   app:
-    image: oven/bun:1-alpine
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: app
     restart: unless-stopped
-    working_dir: /app
-    command: ['bun', 'server.ts']
+    env_file: .env
     environment:
-      PORT: '8787'
-      DATA_DIR: /data
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in deploy/.env}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:?set ELEVENLABS_API_KEY in deploy/.env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
+      DATABASE_PATH: /data/cate.db
     volumes:
-      - ./placeholder:/app:ro
       - app_data:/data
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8787/api/health']
       interval: 30s
       timeout: 3s
+      start_period: 10s
       retries: 3
 
 volumes:

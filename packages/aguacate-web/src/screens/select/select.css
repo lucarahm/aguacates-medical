@@ -1,30 +1,3 @@
-.dash-screen {
-  background:
-    radial-gradient(70% 80% at 100% 100%, rgba(232, 60, 46, 0.09), transparent 70%),
-    radial-gradient(50% 60% at 0% 100%, rgba(232, 60, 46, 0.04), transparent 70%), radial-gradient(60% 70% at 15% 0%, #ffffff, transparent 75%),
-    linear-gradient(165deg, #f7f9f9 0%, #eef2f2 55%, #f3eeed 100%);
-}
-
-.dash-bg {
-  position: absolute;
-  inset: 0;
-  opacity: 0.38;
-  filter: saturate(0.75);
-  pointer-events: none;
-  animation: dash-bg-in 600ms var(--ease);
-}
-
-@keyframes dash-bg-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.dash-bg__svg {
-  width: 100%;
-  height: 100%;
-}
-
 .user__name {
   max-width: 160px;
   overflow: hidden;
@@ -111,13 +84,6 @@
   flex-direction: column;
   border-radius: var(--r-window);
   animation: pane-open 360ms var(--ease) both;
-}
-
-@keyframes pane-open {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
 }
 
 .pane__bar {
@@ -347,111 +313,11 @@
 .start {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
   flex: 1;
   min-height: 0;
   padding: 18px 22px 0;
   overflow-y: auto;
-}
-
-.field-group {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.field-group legend {
-  margin-bottom: 8px;
-  padding: 0;
-}
-
-.blocks {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.block-card {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto auto;
-  gap: 4px;
-  align-content: start;
-  min-height: clamp(92px, 14vh, 190px);
-  padding: 18px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--ease),
-    box-shadow 150ms var(--ease),
-    transform 150ms var(--ease);
-}
-
-.block-card:hover {
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.block-card:active {
-  transform: scale(0.99);
-}
-
-.block-card input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.block-card:has(input:checked) {
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow:
-    inset 0 0 0 1.5px var(--slate-700),
-    0 10px 24px -14px rgba(29, 52, 64, 0.45);
-}
-
-.block-card:has(input:focus-visible) {
-  outline: 2px solid var(--slate-700);
-  outline-offset: 2px;
-}
-
-.block-card__icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: auto;
-  border-radius: 11px;
-  background: var(--mint-100);
-  color: var(--slate-700);
-  transition:
-    background-color 150ms var(--ease),
-    color 150ms var(--ease);
-}
-
-.block-card:has(input:checked) .block-card__icon {
-  background: var(--slate-700);
-  color: #fff;
-}
-
-.block-card__icon .icon {
-  width: 24px;
-  height: 24px;
-}
-
-.block-card__name {
-  margin-top: 14px;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.block-card__desc {
-  color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
 }
 
 .dash-screen .seg {
@@ -459,28 +325,36 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
-.summary {
-  display: grid;
-  gap: 6px;
-  margin: auto 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--hair);
-}
-
-.summary div {
+.start-exam {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  font-weight: 550;
+  color: var(--ink);
 }
 
-.summary dt {
+.start-exam .icon {
   color: var(--ink-3);
 }
 
-.summary dd {
+/* What the student is about to start, directly above the button. */
+.start__station {
+  display: grid;
+  gap: 4px;
+  margin: auto 0 0;
+  padding-top: 16px;
+}
+
+.start__station-line {
   margin: 0;
-  font-weight: 550;
-  text-align: right;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.start__station .hint-text {
+  margin: 0;
 }
 
 /* ---------- Tabs (narrow screens only) ---------- */
@@ -580,27 +454,7 @@
     display: none;
   }
 
-  .blocks {
-    gap: 8px;
-  }
-
-  .block-card {
-    min-height: 0;
-    padding: 12px;
-  }
-
-  .block-card__icon {
-    width: 36px;
-    height: 36px;
-  }
-
-  .block-card__name {
-    margin-top: 10px;
-    font-size: 15px;
-  }
-
   .start {
-    gap: 16px;
     padding: 16px;
   }
 }
@@ -613,63 +467,6 @@
 
   .anchor-label--short {
     display: inline;
-  }
-}
-
-.tutorial-toggle {
-  gap: 16px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
-  transition: background-color 150ms var(--ease);
-}
-
-.tutorial-toggle:hover {
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.tutorial-toggle:has(input:checked) {
-  background: rgba(255, 255, 255, 0.7);
-  box-shadow: inset 0 0 0 1.5px var(--slate-700);
-}
-
-.tutorial-toggle__text {
-  display: grid;
-  gap: 2px;
-}
-
-.tutorial-toggle__title {
-  font-weight: 600;
-}
-
-.switch__track {
-  flex: none;
-}
-
-.start__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  align-items: end;
-}
-
-.start__pair .select-wrap .input {
-  height: 36px;
-}
-
-.start__pair-note {
-  margin-top: -8px;
-}
-
-@media (max-width: 640px) {
-  .start__pair {
-    grid-template-columns: 1fr;
-  }
-
-  .start__pair .select-wrap .input {
-    height: 44px;
-    font-size: 16px;
   }
 }
 
@@ -692,5 +489,61 @@
   .start__go {
     margin: 0 -16px;
     padding: 10px 16px calc(14px + var(--safe-b));
+  }
+}
+
+/* Its own way in: one exact patient by code, below the random session and apart from it. */
+.code-start {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 132px auto;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 14px 22px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0 0 var(--r-window) var(--r-window);
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.code-start__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--slate-700);
+}
+
+.code-start__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.code-start__text .hint-text {
+  margin: 2px 0 0;
+}
+
+.code-start__input {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .code-start {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 16px calc(14px + var(--safe-b));
+  }
+
+  .code-start__icon {
+    display: none;
+  }
+
+  .code-start__text {
+    grid-column: 1 / -1;
   }
 }

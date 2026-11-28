@@ -24,6 +24,12 @@ const paths = {
       <path d='M7.5 9.5h5M7.5 13h9M7.5 16h6' />
     </>
   ),
+  note: (
+    <>
+      <path d='M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9' />
+      <path d='M8.5 12.5h5M8.5 16h7M17.5 3.5l2 2-6 6H11.5v-2z' />
+    </>
+  ),
   lines: <path d='M4.5 6.5h11M4.5 10.5h15M4.5 14.5h9M4.5 18.5h13' />,
   bulb: <path d='M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5Z' />,
   keys: (
@@ -53,6 +59,29 @@ const paths = {
       <path d='M3.5 4v4h4M12 7.5V12l3 2' />
     </>
   ),
+  grid: (
+    <>
+      <rect x='4' y='4' width='6.5' height='6.5' rx='1.5' />
+      <rect x='13.5' y='4' width='6.5' height='6.5' rx='1.5' />
+      <rect x='4' y='13.5' width='6.5' height='6.5' rx='1.5' />
+      <rect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.5' />
+    </>
+  ),
+  clipboard: (
+    <>
+      <rect x='5' y='4.5' width='14' height='16.5' rx='2' />
+      <path d='M9 4.5V3.5h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4' />
+    </>
+  ),
+  chat: <path d='M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2Z' />,
+  heart: <path d='M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z' />,
+  person: (
+    <>
+      <circle cx='12' cy='8' r='3.5' />
+      <path d='M5 20a7 7 0 0 1 14 0' />
+    </>
+  ),
+  sparkle: <path d='M12 3.5 13.8 10.2 20.5 12 13.8 13.8 12 20.5 10.2 13.8 3.5 12 10.2 10.2Z' />,
 } as const;
 
 export type IconName = keyof typeof paths;

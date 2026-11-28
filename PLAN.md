@@ -1,205 +1,144 @@
-# Parallel work plan
+# Plan: switch the patient voice from OpenAI Realtime to Eleven Realtime on a clean branch
 
-Four people work in parallel, each with an AI coding agent (Claude Code or Codex). Each person owns one work stream. The integrator owns the contracts, the merges and the cohesion of the whole.
+## Scope
 
-The rules in this file apply to people and agents alike. Codex reads `AGENTS.md` automatically. Claude Code reads it through `CLAUDE.md`. `AGENTS.md` points here.
+- Only the patient voice (live session and voice lab sample) moves to ElevenLabs (`eleven_realtime_v1_max`, OpenAI-compatible Realtime protocol over a same-origin WebSocket relay).
+- The grader and every other AI feature stay on OpenAI. The server needs both `OPENAI_API_KEY` and `ELEVENLABS_API_KEY`.
+- Source: `origin/Eleven-Labs-replacement` = `f505c59` (switch) + `cf479cf` (voice defaults `sarah` / `brian`).
+- Target: new branch `feat/elevenlabs-realtime` from `origin/main`. PR into `main`.
 
-## What Avelios judges
+## Facts verified in this session
 
-Source: `resources/Avelios_Presentation.pdf`. Every stream checks its work against this list.
+Live API tests (`eleven_realtime_v1_max`, team key):
+1. `response.create` on an empty conversation is ignored silently. A `role: 'system'` item is also ignored. A user stage-cue item followed by `response.create` works.
+2. After every `function_call_output`, Eleven Realtime starts a new response by itself (OpenAI does not). Chains occur: a set_state-only response, then a speech response. `response.cancel` with `response_id` works (status `cancelled`, no audio).
+3. That extra response overwrites `audioItem` in `packages/aguacate-web/src/session/realtime.ts`, so the held transcript of the real answer is lost.
+4. Transcripts contain audio tags such as `[sad]`, `[clears throat]`.
+5. No `conversation.item.input_audio_transcription.delta` events, only `.completed`.
+6. Max streams audio at real-time pace. Transcript deltas arrive early and in bursts.
+7. Library voices and the aliases `marin` / `cedar` need a free workspace voice slot. Premade voices (`sarah`, `brian`, `george`) do not.
+8. One `set_state` call returned values on a 0 to 1 scale instead of 0 to 10.
 
-**Must have:**
+Repository checks:
+- `cf479cf` only changes the default voices in `packages/aguacate-server/src/env.ts` and the realtime README.
+- `git merge-tree origin/main origin/Eleven-Labs-replacement`: conflicts only in `docs/architecture/overview.md` and `packages/aguacate-web/src/session/useSession.ts`. `env.ts`, `realtime/index.ts` (both tools present after merge), `patient-model.md` and `useLiveSource.ts` merge clean.
+- `POST /api/sessions` sends `instructions: ''` (`packages/aguacate-server/src/patient/index.ts`), so the case prompt does not reach the browser. The relay Decision row is correct.
+- `relay.ts` `browserEvent` forwards only `set_state` tool calls. `leave_consultation` would be dropped.
 
-- A believable medical background story.
-- English speech in and out.
-- A distinct personality, with emotion in the voice.
-- A flowing conversation that reveals facts only when asked.
+## Steps
 
-**Hard parts named by Avelios:**
+### 1. Branch and squash the switch
 
-1. Latency: time each turn end to end, from the first prototype on.
-2. Selective disclosure in lay language ("my chest feels tight", not "angina").
-3. Consistency: no invented symptoms and no contradictions, even after 15 minutes.
-4. Turn-taking: students interrupt, pause, think aloud and change topic.
-5. Evaluation: show that the patient behaves correctly, beyond one lucky demo run.
-
-**Practical advice from Avelios:** use a headset, record a backup video, keep a text fallback, watch API costs (keys are capped), and cut scope early.
-
-**Nice to have:** feedback for the student, structured history extraction, a tool for teachers to create patients, an avatar with facial expressions.
-
-**Not needed:** login, user management, a polished UI, coverage of every specialty, a business plan.
-
-**Consequence for this plan:** the patient (WS2, WS3) is the core and gets priority at every checkpoint. The feedback and the scene are our differentiators. History, admin and UI polish come last.
-
-## Roles
-
-| Stream | Owner | Goal |
-|---|---|---|
-| WS0 UI and patient creator | Manuel, Claude | All screens around the scene: select, briefing, live session UI, report form, and the patient creator for teachers. |
-| WS1 Scene | Manuel, Rodri | The patient walks in, sits down and shows emotion on the visor. |
-| WS2 Voice | Alan | The student talks to the patient in real time with the lowest possible latency. |
-| WS3 Patient | Manuel, Rodri | Cases and masks become a patient that tells the truth, stays in role and reveals facts in tiers. |
-| WS4 Feedback | Luca | Grading, feedback screen, history, admin, persistence and deployment. |
-| Integrator | Claude (main session) | Contracts, merges, integration checkpoints, docs. |
-
-## File ownership
-
-Edit only the paths your stream owns. If you need a change outside your paths, ask the owner. If you need a change to a contract, ask the integrator.
-
-| Owner | Paths |
-|---|---|
-| WS0 | `packages/aguacate-web/src/screens/{session,select,briefing,report,creator}/**`, `packages/aguacate-web/src/components/**`, `packages/aguacate-web/src/lib/**`, `packages/aguacate-web/src/styles/**`, `packages/aguacate-server/src/creator/**` |
-| WS1 | `packages/aguacate-web/src/scene/**`, `packages/aguacate-web/public/models/**` |
-| WS2 | `packages/aguacate-web/src/session/**`, `packages/aguacate-server/src/realtime/**` |
-| WS3 | `packages/aguacate-server/src/{patient,eval}/**`, `data/**` |
-| WS4 | `packages/aguacate-web/src/screens/{feedback,history,admin}/**`, `packages/aguacate-server/src/{grader,db,history,admin}/**` |
-| Integrator | `packages/aguacate-shared/**`, `packages/aguacate-server/src/{index,env}.ts`, `packages/aguacate-web/src/{App,main}.tsx`, `packages/aguacate-web/src/app/**`, root config files, `docs/architecture/**`, `AGENTS.md`, `PLAN.md`, `TODO.md` |
-
-The full tree with every seam is in `docs/architecture/structure.md`. Each owned folder has a `README.md`.
-
-Each stream adds dependencies only to its own package, with `bun add` inside that package folder.
-
-shadcn/ui components in `packages/aguacate-web/src/components/ui/` are shared. Any stream may add a new component with `bunx shadcn add`. Only WS0 edits an existing one.
-
-## Contracts
-
-The contracts live in `packages/aguacate-shared/src/`. They are the only shared truth between the streams. Build against them from the start, and use mocks until the other side exists.
-
-| File | Content | Producer | Consumers |
-|---|---|---|---|
-| `db/schema.ts` | Drizzle tables for all content and runtime data | integrator | WS3, WS4, WS0 |
-| `db/zod.ts` | select and insert Zod schemas from the tables (drizzle-zod) | integrator | all |
-| `json.ts` | Zod for JSON columns: `EmotionalState`, `Demographics`, `TranscriptEntry`, `StateLogEntry`, `SetStateArgs`, `StudentReport`, grade payload | integrator | all |
-| `enums.ts`, `rules.ts` | value lists; `levelFor`, `bandForScore`, `activeVagueAnswerCount` | integrator | all |
-| `session.ts` | `SessionPhase`, `TranscriptEntry`, `StateLogEntry`, `StudentReport`, `SessionRecord`, `levelForScore` | WS2 | WS4 |
-| `api.ts` | HTTP routes and their request and response types | WS3, WS4 | WS2, WS4 |
-
-### Interfaces inside the web app
-
-These interfaces connect the streams inside `@aguacate/web`. Keep their shape. If a shape must change, ask the integrator.
-
-**WS1 exports** from `src/scene/index.ts`:
-
-```tsx
-export interface PatientSceneProps {
-  phase: SessionPhase; // 'entering' starts the walk-in, 'walkout' starts the exit
-  mood: Mood;
-  speaking: 'student' | 'patient' | null; // the visor pulses while the patient speaks
-  onSeated: () => void; // called once when the sit-down animation ends
-}
-export const PatientScene: (props: PatientSceneProps) => JSX.Element;
+```sh
+git switch -c feat/elevenlabs-realtime origin/main
+git merge --squash origin/Eleven-Labs-replacement
 ```
 
-**WS2 exports** from `src/session/index.ts`:
+Resolve:
+- `docs/architecture/overview.md`: take the ElevenLabs text and keep main's `leave_consultation` sentence.
+- `packages/aguacate-web/src/session/useSession.ts`: take the branch version (`connectRealtime`). Re-apply main's walkout completely:
+  - state and refs: `leaving`, `responseRunningRef`, `leaveRequestedRef`, `leaveTimerRef`, `maxFrustrationStreakRef`, `LEAVE_FALLBACK_MS`;
+  - `requestLeave`, `leaveWhenQuiet`;
+  - `responseRunningRef` set on `response.created`, cleared on `response.done`;
+  - `leaveWhenQuiet()` at audio stop and at `response.done`;
+  - angry mood lock in the `set_state` handler, frustration-10 streak fallback;
+  - `leave_consultation` handler (ack plus `requestLeave`);
+  - guards via `leaveRequestedRef` in `sendText` (send through `realtimeRef`, not `channelRef`) and `togglePause`;
+  - leave timer cleanup in the close path.
+- Main's changes in `LiveSession.tsx` (`angryExit`), `ReportScreen.tsx` and `patient/prompt.ts` come along untouched.
+- Keep `OPENAI_API_KEY` in `env.ts` (merges clean).
 
-```ts
-export interface SessionController {
-  phase: SessionPhase;
-  state: EmotionalState;
-  mood: Mood;
-  speaking: 'student' | 'patient' | null;
-  transcript: TranscriptEntry[];
-  timeLeftSec: number;
-  connect: (start: StartSessionResponse) => Promise<void>; // opens WebRTC during the walk-in
-  goLive: () => void; // called from onSeated: mic on, timer on
-  end: (reason: 'student' | 'timeout' | 'walkout') => SessionRecord; // closes WebRTC, returns the record
-}
-export const useSession: () => SessionController;
-```
+### 2. Relay the walkout (`packages/aguacate-server/src/realtime/relay.ts`)
 
-**WS0 composes** both in `src/screens/session/` and calls `POST /api/sessions`. WS4 builds the feedback, history and admin screens and calls the remaining routes.
+- `browserEvent`: forward `response.function_call_arguments.done` for `leave_consultation`, with `reason` validated as a string.
+- Test in `relay.test.ts`.
 
-### Interfaces inside the server
+### 3. Fix the verified protocol bugs
 
-Each stream exports one Hono sub-app. The integrator mounts it in `packages/aguacate-server/src/index.ts`.
+- Opening (`relay.ts`, `cate.opening`): send a user stage-cue `conversation.item.create`, then `response.create` with the opening-line instructions.
+- Unprompted follow-ups: the relay owns the rule.
+  - It tracks whether each response produced audio.
+  - After a tool output, if the response that called the tool already spoke, the relay cancels the next `response.created` (`response.cancel`) and drops its events.
+  - If that response was a bare tool call, the relay lets the auto-response through, so the patient still answers.
+  - If a cancelled response still carries a tool call, the relay acks it upstream and applies the same rule.
+  - `input_audio_buffer.speech_started` resets the state.
+  - Remove the client follow-up `response.create` after a bare `set_state` turn in `useSession.ts`. Eleven Realtime auto-continues, so the client follow-up only races with it.
+  - Tests in `relay.test.ts` for both cases (spoke then cancel; bare tool call then pass).
+- Lost transcript (`realtime.ts`): hold transcripts per audio item (`earlierItems` with an `end` time).
 
-| Stream | Export | Routes |
-|---|---|---|
-| WS2 | `realtime/index.ts`: `mintEphemeralKey({ voice, instructions }): Promise<{ key, model }>` | none (a function that WS3 calls) |
-| WS3 | `patient/index.ts`: `patientRoutes` | `POST /api/sessions` |
-| WS4 | `grader/index.ts`: `gradeRoutes`; `history/index.ts`: `historyRoutes`; `admin/index.ts`: `adminRoutes` | `POST /api/sessions/:id/transcript`, `POST /api/sessions/:id/finish`, `GET /api/sessions/:id/feedback`, `GET /api/history`, `GET /api/admin/sessions` |
+### 4. Subtitles that render while streaming
 
-## Mocks so nobody waits
+Current path: `useSession.patientLine` (transcript deltas) -> `useLiveSource.ts` shows `chunks(patientLine).at(-1)` (the newest received chunk, not the spoken one) only while `speaking === 'patient'`, with `shown` = all words -> `LiveSession.tsx` renders `words` / `shown` (already supports partial reveal; no change there).
 
-| Stream | Mock until the real thing exists |
-|---|---|
-| WS1 | A dev panel in the scene: keys 1 to 7 set the mood, a button starts the walk-in. |
-| WS2 | A fixed instructions string in `src/realtime/fixture.ts` and a dev route `GET /api/dev/realtime-key`. |
-| WS3 | A script that prints the instructions for one case and one mask. Test it through the WS2 client or the OpenAI playground. |
-| WS4 | `grader/fixtures/session.json` (a `SessionRecord`) for the grader, and a fixture `StudentFeedback` for the feedback screen. |
+Problems: `stopped`/`started` flap between audio chunks (30 ms buffer, real-time pacing), so the subtitle blinks; text runs ahead of the voice; the newest chunk is shown instead of the spoken one; audio tags show.
 
-## Milestones
+Fixes:
+- `realtime.ts`:
+  - Emit `output_audio_buffer.stopped` only after no source has played for about 300 ms.
+  - If the stream stalls, emit `stopped` anyway after a timeout. Main's `leaveWhenQuiet` depends on it.
+  - Expose a getter `playbackFor(itemId)` returning `{ playedSec, complete }`, where `complete` means `response.output_audio.done` arrived. Use a getter, not a per-frame event, to avoid re-rendering at 60 Hz.
+- `useSession.ts`:
+  - Keep the full streamed text per item.
+  - Strip audio tags (`/\[[^\]]*(\]|$)/g`) in the delta handler and in the `.done` handler (`event.transcript` is raw).
+  - A rAF loop that runs only while the patient speaks computes `patientWordsShown`:
+    - while streaming: `min(words received, floor(playedSec / wordTime))`, with `wordTime` from `useDemoSession.ts`;
+    - after `output_audio.done`: `words x playedSec / totalSec`, and all words at the end.
+  - Update the state only when the count changes.
+  - Honor reduced motion (show all received words), as `useDemoSession.ts` does.
+- `useLiveSource.ts`:
+  - Pick the chunk that contains word `patientWordsShown`, not `.at(-1)`.
+  - Make `shown` relative to that chunk.
+  - Keep the subtitle visible until the debounced `stopped`.
+- Transcript store and grader receive the clean text.
+- Student captions: no change. Live student captions are not needed.
 
-T+0 is the moment the plan is merged. Each milestone ends with an integration checkpoint: everybody merges, and the integrator runs the full flow on `main`.
+Acceptance criteria for the patient captions (checked in the harness log and in the manual session):
+- The caption appears with the first audible word and stays on screen without gaps until the patient's audio ends, plus a short hold (about 1 s).
+- The revealed text never runs ahead of the voice by more than a few words, and never shrinks or jumps back during one reply.
+- The text never shows audio tags.
+- A cancelled follow-up response and an interruption never blank or replace the caption of the reply that is playing.
+- A long reply moves to its next chunk only when the first word of that chunk is spoken, with no blank frame in between.
 
-### M0: setup (T+0 to T+1)
+### 5. Small fixes
 
-- All: clone, `bun install`, `bun run dev`, read `AGENTS.md`, `PLAN.md` and the docs page of your stream.
-- All: create `packages/aguacate-server/.env` with these keys: `OPENAI_API_KEY` (your own key), `PORT=8787`, `ADMIN_PASSWORD`, `DATABASE_PATH=./cate.db`. Never commit this file.
-- Integrator: contracts on `main`.
+- `relay.ts`: log the upstream `error` payload on the server.
+- `realtime/index.ts`: include ElevenLabs `detail.message` in mint errors.
 
-### M1: each stream works alone (T+1 to T+6)
+### 6. Docs (same commit)
 
-| Stream | Done when |
-|---|---|
-| WS0 | UI prototypes chosen. The select, briefing, session and report screens exist with mock data. The creator lists and edits cases. |
-| WS1 | The Mixamo mannequin walks in from the right, sits down and idles. The RoboEyes port shows all moods on the visor. Mouse pan works. |
-| WS2 | The browser talks to a fixed patient over WebRTC with an ephemeral key. The transcript and the `set_state` calls are logged. **The latency check in `TODO.md` is done, with numbers.** |
-| WS3 | Seed script: `data/seed/*.json` validated with the insert schemas and upserted into the database. One urology case and two masks exist. The prompt builder turns a case and a mask into instructions, including voice style instructions for emotion in the voice. The picker selects a valid pair per block and level. |
-| WS4 | Queries in `db/` for students, sessions and grade reports on top of the Drizzle schema. The grader turns the fixture session into a `GradeReport` with Structured Outputs. The feedback screen shows the radar chart and the emotion timeline from fixtures. |
+- `docs/architecture/overview.md`:
+  - The relay row contradicts main's Decision that rejected "server relay over WebSocket (one more hop)" for latency. State the reason for the change: Eleven Realtime documents no WebRTC transport.
+  - Add a row for the WebSocket transport.
+  - Record a measured latency (the debug overlay's latency samples) and update `TODO.md`, which says "not measured yet".
+- `docs/architecture/patient-model.md`: the branch rewrites the voice and speed rows. Check them against `cf479cf` (`sarah` / `brian`).
+- Keys:
+  - `AGENTS.md` hard rule: the OpenAI key stays on the server; add the same for the ElevenLabs key.
+  - `docs/architecture/deployment.md`.
+  - `PLAN.md` env line: both keys in `packages/aguacate-server/.env`. Demo mode starts only when `ELEVENLABS_API_KEY` is missing. A missing `OPENAI_API_KEY` affects grading only.
+- Stale WebRTC references:
+  - `PLAN.md` (WebRTC, `mintEphemeralKey` signature now has `openingLine`);
+  - `packages/aguacate-web/PRODUCT.md`;
+  - `docs/streams/WS2-voice.md`.
+- `packages/aguacate-server/src/realtime/README.md`: opening cue, follow-up rule, voice slots.
+- `packages/aguacate-web/src/session/README.md`: `patientWordsShown`, `playbackFor`.
+- `TODO.md`: set_state scale drift to watch.
+- If `origin/ws4/feedback` merges first: its `deploy/compose.yml` passes only `PORT`. Add `ELEVENLABS_API_KEY` and `OPENAI_API_KEY` wiring there or in a follow-up.
 
-### M2: vertical slice (T+6 to T+12)
+### 7. Verify
 
-One full session runs end to end on `main`: briefing, walk-in, voice with a real case, end, report form, grading, feedback. This is the minimum demo. The integrator leads the merge. All streams fix integration bugs first, before any new feature.
+- `bun run script:verify`.
+- Headless Chromium harness (scratchpad, fake mic WAV) against this branch's server on a spare port. Cover: opening, a spoken turn, a subtitle word-count log against playback time, and two insults for the walkout.
+- A manual session with a real mic on laptop speakers, to check echo cancellation with `AudioContext` playback.
 
-### M3: complete product (T+12 to T+24)
+## Out of scope
 
-| Stream | Scope |
-|---|---|
-| WS0 | Live transcript panel, timer display, hint button and text input in the session screen. Patient creator with validation and the free-text draft. |
-| WS1 | Walkout animation, speaking pulse on the visor, lighting and contact shadows, performance check. |
-| WS2 | Latency improvements, interruptions (the patient stops talking when the student talks), silence timeout with the opening line, timer modes (soft for practice, hard for test), text input as a fallback for a loud room. |
-| WS3 | All cases from the Turnusärzte script, all five masks, role rules, abuse walkout, the hint content. **Patient evaluation harness:** a script runs scripted student conversations in text mode against each case and mask pair, and checks disclosure tiers, consistency, lay language and role rules. It prints a pass rate per check. This answers the Avelios "Evaluation" criterion. |
-| WS4 | History, admin view, patient consistency flags, grading progress state. |
+- Dev-port fallback (`scripts/dev.ts`, untracked): a separate commit or PR.
 
-### M4: deploy and demo (T+24 to T+32)
+## Ownership and seams
 
-- WS4 with the integrator: VPS, domain, Caddy, Docker Compose.
-- All: test the domain on Chrome, Firefox and Safari with a headset.
-- All: record the backup video. Rehearse the pitch.
-
-### Freeze (T+32 until the deadline)
-
-Bug fixes only. Each fix goes through the integrator.
-
-## Git workflow
-
-1. Branch from `main` with the name `ws<n>/<topic>`, for example `ws1/robo-eyes`.
-2. Commit small and often, at least once per hour.
-3. Before a pull request, rebase on `main` and run `bun run script:verify`. It must pass.
-4. Open a pull request to `main`. Keep it small: one topic, ideally under 400 changed lines.
-5. The integrator reviews and merges. Nobody else merges to `main`.
-6. Never force-push to `main`.
-7. If `bun.lock` conflicts, take the version on `main` and run `bun install` again.
-
-## Rules for the AI agents
-
-Give your agent this prompt at the start of each session, with your stream filled in:
-
-> You work on stream WS<n> of CATE AI. Read `AGENTS.md`, then `PLAN.md`, then the docs page for this stream. Edit only the paths that `PLAN.md` gives to WS<n>. Use the types from `@aguacate/shared` and do not change them; if a contract does not fit, stop and describe the change you need. Run `bun run script:verify` before you say a task is done. Do not commit to `main` directly.
-
-| Stream | Docs pages |
-|---|---|
-| WS0 | `packages/aguacate-web/PRODUCT.md`, `docs/streams/WS3-patient.md` (creator research) |
-| WS1 | `docs/streams/WS1-scene.md`, `docs/architecture/scene.md` |
-| WS2 | `docs/streams/WS2-voice.md`, `docs/architecture/overview.md` (Voice), `TODO.md` |
-| WS3 | `docs/streams/WS3-patient.md`, `docs/architecture/patient-model.md` |
-| WS4 | `docs/streams/WS4-feedback.md`, `docs/architecture/feedback.md`, `docs/architecture/deployment.md` |
-
-## Contract changes
-
-1. The stream owner describes the change and the reason to the integrator.
-2. The integrator changes `packages/aguacate-shared`, updates the docs and merges to `main`.
-3. The integrator tells all streams to rebase.
-
-No stream edits `packages/aguacate-shared` directly.
+- WS2 (Alan): `packages/aguacate-web/src/session/**`, `packages/aguacate-server/src/realtime/**`.
+- WS0 (Manuel and Claude): `packages/aguacate-web/src/screens/session/**` (`useLiveSource.ts`, `LiveSession.tsx`, `useDemoSession.ts`).
+- Integrator: `env.ts`, server `index.ts`, `docs/architecture/**`, `AGENTS.md`, `PLAN.md`, `TODO.md`.
+- WS3: `patient/index.ts`. `voice-lab/` has no listed owner.
+- `patientWordsShown` on `SessionController` crosses the WS2 to WS0 seam (`docs/architecture/structure.md`). Agree on it with Alan.
+- Branch author: Rodrigo.

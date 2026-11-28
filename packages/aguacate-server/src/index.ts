@@ -7,11 +7,14 @@ import { env } from './env';
 import { feedbackLabRoutes, gradeRoutes } from './grader';
 import { historyRoutes } from './history';
 import { patientRoutes, seedDatabase } from './patient';
+import { upgradeVoiceSocket, voiceSocketHandlers, VOICE_SOCKET_PATH } from './realtime';
 import { studentRoutes } from './students';
 import { voiceLabRoutes } from './voice-lab';
 
 const seeded = seedDatabase(getDb());
-console.log(`seed: ${seeded.diagnoses} diagnoses, ${seeded.masks} masks, ${seeded.cases} cases`);
+console.log(
+  `seed: ${seeded.diagnoses} diagnoses, ${seeded.masks} masks, ${seeded.cases} cases, ${seeded.demographics} demographics, ${seeded.patients} patients`,
+);
 
 const app = new Hono()
   .get('/api/health', (c) => c.json({ ok: true }))
@@ -30,5 +33,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 export default {
   port: env.PORT,
-  fetch: app.fetch,
+  fetch: (request: Request, server: Parameters<typeof upgradeVoiceSocket>[1]) =>
+    new URL(request.url).pathname === VOICE_SOCKET_PATH ? upgradeVoiceSocket(request, server) : app.fetch(request),
+  websocket: voiceSocketHandlers,
 };

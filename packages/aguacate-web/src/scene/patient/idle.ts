@@ -6,6 +6,8 @@ export interface SeatedIdleOffsets {
   torsoRoll: number;
   headYaw: number;
   headPitch: number;
+  scratch: number;
+  scratchRub: number;
 }
 
 export type SeatedIdle = (seconds: number) => SeatedIdleOffsets;
@@ -21,6 +23,8 @@ const breathing: SeatedIdle = (t) => ({
   torsoRoll: 0,
   headYaw: 0,
   headPitch: -0.016 * breathAt(t),
+  scratch: 0,
+  scratchRub: 0,
 });
 
 const weightShift: SeatedIdle = (seconds) => {
@@ -38,8 +42,36 @@ const lookAround: SeatedIdle = (seconds) => {
   return { ...breathing(t), headYaw: 0.52 * left - 0.63 * right, headPitch: -0.07 * left + 0.06 * right, torsoYaw: 0.11 * follow };
 };
 
-export const seatedIdles = { breathing, weightShift, lookAround };
-const sequence = [breathing, weightShift, lookAround];
+const headScratch: SeatedIdle = (seconds) => {
+  const t = seconds % cycleSeconds;
+  const raise = hold(t, 0.5, 2.1, 5.0, 6.9);
+  const rubbing = hold(t, 2.0, 2.4, 4.6, 5.0);
+  // The head tilts into the hand while the fingers rub back and forth.
+  return {
+    ...breathing(t),
+    scratch: raise,
+    scratchRub: rubbing * Math.sin(2 * Math.PI * 2.6 * (t - 2.0)),
+    headPitch: -0.016 * breathAt(t) + 0.09 * raise,
+    headYaw: 0.06 * raise,
+    torsoRoll: 0.05 * raise,
+    torsoYaw: 0.04 * raise,
+  };
+};
 
-// Every clip starts and ends in the same seated pose and shares the same breath phase.
-export const seatedIdleSequence: SeatedIdle = (seconds) => sequence[Math.floor(seconds / cycleSeconds) % sequence.length]!(seconds % cycleSeconds);
+export const seatedIdles = { breathing, weightShift, lookAround, headScratch };
+const clips = [breathing, weightShift, lookAround, headScratch];
+
+// Every clip starts and ends in the same seated pose and shares the same breath phase,
+// so any order joins cleanly. Each cycle picks a random clip, never the one before it.
+export const createRandomSeatedIdle = (random: () => number = Math.random): SeatedIdle => {
+  const picks: number[] = [];
+  return (seconds) => {
+    const cycle = Math.floor(seconds / cycleSeconds);
+    while (picks.length <= cycle) {
+      const previous = picks.at(-1);
+      const options = clips.map((_, index) => index).filter((index) => index !== previous);
+      picks.push(options[Math.floor(random() * options.length)]!);
+    }
+    return clips[picks[cycle]!]!(seconds % cycleSeconds);
+  };
+};

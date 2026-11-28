@@ -136,7 +136,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 ### 7. Patient creator (`#/creator`)
 
 - **Job:** a teacher turns a case they know into a playable patient in minutes.
-- **Content:** a list of cases and masks; a case editor: the teacher selects a primary diagnosis (and optional comorbidities) from the catalogue, gets its common findings proposed as facts, removes what does not apply and writes the concrete content in lay words; free facts for background, history, medication and social life; demographics with country, backstory, opening line, disclosure tier and red-flag mark per fact, pertinent negatives, vague answers, emotional cues, challenge questions and the differentials and next steps (pre-filled from the diagnosis); a mask editor with style, start state and sensitivity; a review status (unreviewed until a reviewer is set). Planned: paste free text and let a model draft the case.
+- **Content:** a list of cases and masks; a case editor: the teacher selects a primary diagnosis (and optional comorbidities) from the catalogue, gets its common findings proposed as facts, removes what does not apply and writes the concrete content in lay words; free facts for background, history, medication and social life; demographics with country, backstory, opening line, disclosure tier and red-flag mark per fact, pertinent negatives, vague answers, emotional cues, challenge questions and the differentials and next steps (pre-filled from the diagnosis); a mask editor with style, start state and sensitivity; a review status (unreviewed until a reviewer is set). The creator gives the diagnosis, eligibility, difficulty and a brief; a model drafts the rest and the creator accepts or edits each part. Demographics, cases and personalities are combined on a drag-and-connect board into patients with 8-digit codes.
 - **States:** list, editing, validation errors, saved, unreviewed, reviewed.
 - **Data:** `Diagnosis`, `Case`, `Mask`.
 
@@ -150,7 +150,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 ## Capabilities and Constraints
 
 - English only, for speech and for the interface.
-- Voice runs through the OpenAI Realtime API over WebRTC. Low latency is graded. Nothing in the interface may delay the voice.
+- Voice runs through Eleven Realtime over a same-origin WebSocket relay. Low latency is graded. Nothing in the interface may delay the voice.
 - The scoreboard shows each student's average test scores (0 to 10) per domain over the chosen period. The feedback for a single session shows bands only.
 - The patient's emotion is shown only through the visor eyes and the voice. The interface does not show the live emotion values to the student during the session.
 - Terminology, used the same way everywhere: **diagnosis**, **clinical feature**, **fact** (objective truth), **finding** (what the student uncovered), **case**, **mask**, **block**, **station**, **difficulty** (Easy, Medium, Hard), **mode** (practice, test), **disclosure tier**, **vague answer**, **pertinent negative**, **emotional state**, **pass / borderline / fail**, **patient creator**.

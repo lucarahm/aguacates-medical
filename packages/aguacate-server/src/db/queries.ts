@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 
 import {
   bandForScore,
@@ -19,7 +19,7 @@ import { tables } from '@aguacate/shared/db';
 
 import type { Db } from './index';
 
-const { students, sessions, gradeReports } = tables;
+const { students, sessions, gradeReports, diagnoses } = tables;
 
 const nameKey = (displayName: string, birthDate: string) => `${displayName.trim().toLowerCase()}|${birthDate}`;
 
@@ -31,6 +31,21 @@ export const identifyStudent = (db: Db, input: unknown): Student => {
     .onConflictDoNothing({ target: students.nameKey })
     .run();
   const row = db.select().from(students).where(eq(students.nameKey, key)).get();
+  return StudentSchema.parse(row);
+};
+
+/** An anonymous student for a shared patient link. The name key holds a random id, so no sign-in ever matches it. */
+export const createGuest = (db: Db): Student => {
+  const id = crypto.randomUUID();
+  const row = {
+    id,
+    displayName: 'Guest',
+    nameKey: `guest|${id}`,
+    birthDate: '01-01-2000',
+    createdAt: new Date().toISOString(),
+    role: 'guest' as const,
+  };
+  db.insert(students).values(row).run();
   return StudentSchema.parse(row);
 };
 
@@ -138,3 +153,15 @@ export const listAdminSessions = (db: Db) =>
     .leftJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
     .orderBy(desc(sessions.startedAt))
     .all();
+
+/** Distinct diagnosis names of the catalogue, sorted, for the report suggestions. */
+export const listDiagnosisNames = (db: Db): string[] => [
+  ...new Set(
+    db
+      .selectDistinct({ name: diagnoses.name })
+      .from(diagnoses)
+      .orderBy(asc(diagnoses.name))
+      .all()
+      .map((r) => r.name),
+  ),
+];

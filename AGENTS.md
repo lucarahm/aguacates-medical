@@ -36,7 +36,7 @@ bun run script:format       # oxfmt write
 ## Hard rules
 
 - The patient never lies. A vague answer is a bounded imprecision that the case file states explicitly (`Fact.vagueAnswer`). See `docs/architecture/patient-model.md`.
-- The OpenAI API key stays on the server. The browser gets ephemeral keys only.
+- The OpenAI API key and the ElevenLabs API key stay on the server. The browser gets single-use session tickets only.
 - The student sees everything that helps them learn, as feedback after a real OSCE would show and more in practice: the 0 to 10 scores with their bands, the skill profile, the findings with quotes, the hints and the teacher feedback. The scoreboard shows period averages. Only internals stay in the admin view and the debug logs: prompts, raw model output, token usage and state traces.
 - The database schema lives in `packages/aguacate-shared/src/db/schema.ts` (Drizzle). Zod schemas come from it through drizzle-zod; never write a parallel Zod schema for a table. A schema change needs a migration from `bun run script:db:generate` in the same commit.
 - Seed files and creator input are validated with the insert schemas before they reach the database.

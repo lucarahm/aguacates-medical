@@ -18,6 +18,8 @@ export const TONES = ['empathic', 'neutral', 'rushed', 'dismissive', 'premature_
 export const PROFILE_AXES = ['opening', 'gathering', 'structure', 'rapport', 'explaining', 'emotions', 'facts', 'diagnosis'] as const;
 // Only the two most natural-sounding realtime voices; the others sound synthetic (team decision, 2026-11-28).
 export const VOICES = ['marin', 'cedar'] as const;
+// guest: an anonymous account from a shared patient link. It is never shown in the scoreboard.
+export const ROLES = ['student', 'creator', 'guest'] as const;
 
 export type Block = (typeof BLOCKS)[number];
 export type DisclosureTier = (typeof DISCLOSURE_TIERS)[number];
@@ -37,3 +39,4 @@ export type Band = (typeof BANDS)[number];
 export type Tone = (typeof TONES)[number];
 export type ProfileAxis = (typeof PROFILE_AXES)[number];
 export type Voice = (typeof VOICES)[number];
+export type Role = (typeof ROLES)[number];

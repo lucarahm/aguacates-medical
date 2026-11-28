@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { noiseGateToDb, readNoiseGatePreference } from '@/lib/noiseGate';
+
 import {
   SessionRecordSchema,
   SetStateArgsSchema,
@@ -16,7 +18,9 @@ import {
   type TranscriptEntry,
 } from '@aguacate/shared';
 
-import { createRoomSound, readRoomSoundPreference, writeRoomSoundPreference, type RoomSound } from './roomSound';
+import { stripAudioTags, wordsSpoken } from './captions';
+import { connectRealtime, type RealtimeConnection, type RealtimeEvent } from './realtime';
+import { readRoomSoundPreference, writeRoomSoundPreference } from './roomSound';
 
 export type ConnectionStatus = 'connecting' | 'live' | 'lost';
 
@@ -39,13 +43,17 @@ export interface SessionController {
   transcript: TranscriptEntry[];
   /** The student's in-progress voice transcript, cleared when the turn completes. */
   partial: string | null;
-  /** The text of the patient's current or last spoken response, filled while the audio plays. For subtitles. */
+  /** The patient's audible line without audio tags, held for a moment after the audio ends. For subtitles. */
   patientLine: string | null;
+  /** How many words of `patientLine` the patient has spoken so far. */
+  patientWordsShown: number;
   timeLeftSec: number;
   paused: boolean;
   connection: ConnectionStatus;
   /** Debug data for the dev overlay; not part of the SessionRecord. */
   latency: LatencySample[];
+  /** The patient left the room in anger (`leave_consultation`, or frustration 10 twice). Its last line has finished. */
+  leaving: boolean;
   connect: (start: StartSessionResponse) => Promise<void>;
   goLive: () => void;
   sendText: (text: string) => void;
@@ -55,16 +63,8 @@ export interface SessionController {
   /** Room acoustics on the patient voice, stored per browser. */
   roomSound: boolean;
   setRoomSound: (on: boolean) => void;
-}
-
-interface RealtimeEvent {
-  type?: string;
-  item_id?: string;
-  call_id?: string;
-  name?: string;
-  arguments?: string;
-  transcript?: string;
-  delta?: string;
+  /** Noise gate of the microphone stream, on the meter scale 0 to 1. */
+  setNoiseGate: (level: number) => void;
 }
 
 const defaultState: EmotionalState = {
@@ -73,6 +73,13 @@ const defaultState: EmotionalState = {
   frustration: 0,
   understanding: 5,
 };
+
+/** Upper bound between the leave request and the walkout, if the last line never reports its end. */
+const LEAVE_FALLBACK_MS = 8000;
+/** The caption stays this long after the patient's audio ends. */
+const CAPTION_HOLD_MS = 1000;
+
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const elapsed = (startedAt: number): number => Math.max(0, Date.now() - startedAt);
 
@@ -95,16 +102,6 @@ const moodForState = (state: EmotionalState): Mood => {
   return 'neutral';
 };
 
-const connectionFor = (state: RTCPeerConnectionState): ConnectionStatus => {
-  if (state === 'connected') {
-    return 'live';
-  }
-  if (state === 'disconnected' || state === 'failed' || state === 'closed') {
-    return 'lost';
-  }
-  return 'connecting';
-};
-
 /** Realtime voice session controller for the live screen. */
 export const useSession = (options: SessionOptions = {}): SessionController => {
   const { mode } = options;
@@ -119,16 +116,13 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const [paused, setPaused] = useState(false);
   const [connection, setConnection] = useState<ConnectionStatus>('connecting');
   const [latency, setLatency] = useState<LatencySample[]>([]);
+  const [leaving, setLeaving] = useState(false);
+  const [patientWordsShown, setPatientWordsShown] = useState(0);
 
-  const peerRef = useRef<RTCPeerConnection | null>(null);
-  const channelRef = useRef<RTCDataChannel | null>(null);
-  const micRef = useRef<MediaStream | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const audioFrameRef = useRef<number | null>(null);
-  const roomRef = useRef<RoomSound | null>(null);
+  const realtimeRef = useRef<RealtimeConnection | null>(null);
   const [roomSound, setRoomSoundState] = useState(readRoomSoundPreference);
   const roomSoundRef = useRef(roomSound);
+  const noiseGateRef = useRef(readNoiseGatePreference());
   const stateRef = useRef<EmotionalState>(defaultState);
   const moodRef = useRef<Mood>('neutral');
   const transcriptRef = useRef<TranscriptEntry[]>([]);
@@ -141,15 +135,20 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const lastTickRef = useRef(0);
   const pausedRef = useRef(false);
   const studentSpeechStoppedAtRef = useRef<number | null>(null);
-  const responseAwaitingAudioRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const openingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const studentHasSpokenRef = useRef(false);
   const outputTextRef = useRef(new Map<string, string>());
   const inputTextRef = useRef(new Map<string, string>());
-  const pendingResponseRef = useRef(false);
-  const responseSpokeRef = useRef(false);
+  const playingRef = useRef(false);
   const mountedRef = useRef(true);
+  const responseRunningRef = useRef(false);
+  const leaveRequestedRef = useRef(false);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const maxFrustrationStreakRef = useRef(0);
+  const captionFrameRef = useRef(0);
+  const captionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const captionRef = useRef<{ line: string | null; shown: number }>({ line: null, shown: 0 });
   const connectAbortRef = useRef<AbortController | null>(null);
 
   const releaseResources = useCallback(() => {
@@ -161,28 +160,18 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       clearTimeout(openingTimerRef.current);
       openingTimerRef.current = null;
     }
-    channelRef.current?.close();
-    channelRef.current = null;
-    if (peerRef.current) {
-      peerRef.current.onconnectionstatechange = null;
-      peerRef.current.close();
-      peerRef.current = null;
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
     }
-    micRef.current?.getTracks().forEach((track) => track.stop());
-    micRef.current = null;
-    if (audioFrameRef.current !== null) {
-      cancelAnimationFrame(audioFrameRef.current);
-      audioFrameRef.current = null;
+    if (captionTimerRef.current) {
+      clearTimeout(captionTimerRef.current);
+      captionTimerRef.current = null;
     }
-    roomRef.current = null;
-    if (audioContextRef.current) {
-      void audioContextRef.current.close();
-      audioContextRef.current = null;
-    }
-    if (audioRef.current) {
-      audioRef.current.srcObject = null;
-      audioRef.current = null;
-    }
+    cancelAnimationFrame(captionFrameRef.current);
+    captionFrameRef.current = 0;
+    realtimeRef.current?.close();
+    realtimeRef.current = null;
   }, []);
 
   /** Also cancels a connect that is still running. */
@@ -192,18 +181,82 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     releaseResources();
   }, [releaseResources]);
 
-  // Unmount does not abort: StrictMode remounts at once, and connect checks mountedRef instead.
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      releaseResources();
+      // The live screen reuses an in-flight connection across StrictMode's synchronous effect replay.
+      queueMicrotask(() => {
+        if (!mountedRef.current) {
+          closeConnection();
+        }
+      });
     };
-  }, [releaseResources]);
+  }, [closeConnection]);
 
   const setMicEnabled = useCallback((enabled: boolean) => {
-    micRef.current?.getAudioTracks().forEach((track) => (track.enabled = enabled));
+    realtimeRef.current?.setMicEnabled(enabled);
   }, []);
+
+  /** Leaves once the patient's last response is done and its audio has played out. */
+  const leaveWhenQuiet = useCallback(() => {
+    if (leaveRequestedRef.current && !responseRunningRef.current && !playingRef.current && mountedRef.current) {
+      setLeaving(true);
+    }
+  }, []);
+
+  const requestLeave = useCallback(() => {
+    if (leaveRequestedRef.current) {
+      return;
+    }
+    leaveRequestedRef.current = true;
+    setMicEnabled(false);
+    moodRef.current = 'angry';
+    if (mountedRef.current) {
+      setMood('angry');
+    }
+    // The model can call the tool without speaking, or the audio events can go missing.
+    leaveTimerRef.current = setTimeout(() => {
+      if (mountedRef.current) {
+        setLeaving(true);
+      }
+    }, LEAVE_FALLBACK_MS);
+    leaveWhenQuiet();
+  }, [leaveWhenQuiet, setMicEnabled]);
+
+  const showCaption = useCallback((line: string | null, shown: number) => {
+    const caption = captionRef.current;
+    if (caption.line === line && caption.shown === shown) {
+      return;
+    }
+    captionRef.current = { line, shown };
+    if (mountedRef.current) {
+      setPatientLine(line);
+      setPatientWordsShown(shown);
+    }
+  }, []);
+
+  /** Reveals the audible line word by word in step with local playback. Runs only while the patient speaks. */
+  const trackCaption = useCallback(() => {
+    const step = () => {
+      const playback = realtimeRef.current?.playback();
+      if (playback) {
+        const line = outputTextRef.current.get(playback.itemId);
+        const text = line ? stripAudioTags(line) : '';
+        const words = text ? text.split(' ') : [];
+        const spoken = reduceMotion() ? words.length : wordsSpoken(words, playback);
+        const previous = captionRef.current;
+        // One reply never shrinks or jumps back, even when the estimate switches to exact timing.
+        const shown = previous.line !== null && text.startsWith(previous.line) ? Math.max(spoken, Math.min(previous.shown, words.length)) : spoken;
+        if (text) {
+          showCaption(text, shown);
+        }
+      }
+      captionFrameRef.current = playingRef.current ? requestAnimationFrame(step) : 0;
+    };
+    cancelAnimationFrame(captionFrameRef.current);
+    step();
+  }, [showCaption]);
 
   const addTranscript = useCallback((speaker: Speaker, channel: Channel, text: string) => {
     const liveStartedAt = liveStartedAtRef.current;
@@ -218,10 +271,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   }, []);
 
   const sendEvent = useCallback((event: Record<string, unknown>) => {
-    const channel = channelRef.current;
-    if (channel?.readyState === 'open') {
-      channel.send(JSON.stringify(event));
-    }
+    realtimeRef.current?.send(event);
   }, []);
 
   const onRealtimeEvent = useCallback(
@@ -229,7 +279,6 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       switch (event.type) {
         case 'input_audio_buffer.speech_started':
           studentHasSpokenRef.current = true;
-          responseAwaitingAudioRef.current = false;
           studentSpeechStoppedAtRef.current = null;
           if (openingTimerRef.current) {
             clearTimeout(openingTimerRef.current);
@@ -241,24 +290,55 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           break;
         case 'input_audio_buffer.speech_stopped':
           studentSpeechStoppedAtRef.current = Date.now();
-          responseAwaitingAudioRef.current = false;
           if (mountedRef.current) {
             setSpeaking(null);
           }
           break;
         case 'response.created':
-          responseAwaitingAudioRef.current = studentSpeechStoppedAtRef.current !== null;
-          responseSpokeRef.current = false;
-          if (mountedRef.current) {
-            setPatientLine(null);
-          }
+          responseRunningRef.current = true;
           break;
-        case 'response.output_audio.delta':
-        case 'response.audio.delta':
-          responseSpokeRef.current = true;
+        case 'output_audio_buffer.started': {
+          playingRef.current = true;
+          if (captionTimerRef.current) {
+            clearTimeout(captionTimerRef.current);
+            captionTimerRef.current = null;
+          }
+          trackCaption();
+          const speechStoppedAt = studentSpeechStoppedAtRef.current;
+          const liveStartedAt = liveStartedAtRef.current;
+          if (speechStoppedAt !== null && liveStartedAt !== null) {
+            latencyRef.current = [...latencyRef.current, { at: elapsed(liveStartedAt), ms: elapsed(speechStoppedAt) }];
+            studentSpeechStoppedAtRef.current = null;
+            if (mountedRef.current) {
+              setLatency(latencyRef.current);
+            }
+          }
           if (mountedRef.current) {
             setSpeaking('patient');
           }
+          break;
+        }
+        case 'output_audio_buffer.stopped':
+        case 'output_audio_buffer.cleared':
+          playingRef.current = false;
+          trackCaption();
+          if (mountedRef.current) {
+            setSpeaking((current) => (current === 'patient' ? null : current));
+          }
+          if (captionTimerRef.current) {
+            clearTimeout(captionTimerRef.current);
+          }
+          captionTimerRef.current = setTimeout(() => {
+            captionTimerRef.current = null;
+            if (!playingRef.current) {
+              const finished = realtimeRef.current?.playback()?.itemId;
+              if (finished) {
+                outputTextRef.current.delete(finished);
+              }
+              showCaption(null, 0);
+            }
+          }, CAPTION_HOLD_MS);
+          leaveWhenQuiet();
           break;
         case 'conversation.item.input_audio_transcription.delta': {
           if (!event.item_id || !event.delta) {
@@ -288,28 +368,30 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           if (!event.item_id || !event.delta) {
             break;
           }
-          const previous = outputTextRef.current.get(event.item_id) ?? '';
-          outputTextRef.current.set(event.item_id, previous + event.delta);
-          if (mountedRef.current) {
-            setPatientLine(previous + event.delta);
-          }
+          // Keep the raw text: an audio tag can span two deltas. The caption loop strips the tags.
+          outputTextRef.current.set(event.item_id, (outputTextRef.current.get(event.item_id) ?? '') + event.delta);
           break;
         }
         case 'response.output_audio_transcript.done':
         case 'response.audio_transcript.done': {
-          const text = event.transcript ?? (event.item_id ? outputTextRef.current.get(event.item_id) : undefined);
-          if (text) {
-            addTranscript('patient', 'voice', text);
-            if (mountedRef.current) {
-              setPatientLine(text);
+          const raw = event.transcript ?? (event.item_id ? outputTextRef.current.get(event.item_id) : undefined);
+          if (raw) {
+            addTranscript('patient', 'voice', stripAudioTags(raw));
+            if (event.item_id && event.transcript) {
+              outputTextRef.current.set(event.item_id, event.transcript);
             }
-          }
-          if (event.item_id) {
-            outputTextRef.current.delete(event.item_id);
           }
           break;
         }
         case 'response.function_call_arguments.done': {
+          if (event.name === 'leave_consultation' && event.call_id) {
+            sendEvent({
+              type: 'conversation.item.create',
+              item: { type: 'function_call_output', call_id: event.call_id, output: JSON.stringify({ ok: true }) },
+            });
+            requestLeave();
+            break;
+          }
           if (event.name !== 'set_state' || !event.call_id || !event.arguments) {
             break;
           }
@@ -321,7 +403,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
               frustration: next.frustration,
               understanding: next.understanding,
             };
-            moodRef.current = next.mood;
+            moodRef.current = leaveRequestedRef.current ? 'angry' : next.mood;
             if (mountedRef.current) {
               setState(stateRef.current);
               setMood(moodRef.current);
@@ -334,65 +416,44 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
               type: 'conversation.item.create',
               item: { type: 'function_call_output', call_id: event.call_id, output: JSON.stringify({ ok: true }) },
             });
-            pendingResponseRef.current = true;
+            // Fallback if the model never calls leave_consultation: frustration 10 on two replies in a row.
+            maxFrustrationStreakRef.current = next.frustration >= 10 ? maxFrustrationStreakRef.current + 1 : 0;
+            if (maxFrustrationStreakRef.current >= 2) {
+              requestLeave();
+            }
           } catch (error) {
             console.warn('Ignoring invalid set_state tool arguments', error);
+            sendEvent({
+              type: 'conversation.item.create',
+              item: { type: 'function_call_output', call_id: event.call_id, output: JSON.stringify({ ok: false }) },
+            });
           }
           break;
         }
         case 'response.done':
-          responseAwaitingAudioRef.current = false;
-          if (mountedRef.current) {
-            setSpeaking(null);
+          // The response can finish generating while its audio still plays; output_audio_buffer.stopped ends that.
+          if (mountedRef.current && !playingRef.current) {
+            setSpeaking((current) => (current === 'patient' ? null : current));
           }
-          // Ask for a follow-up only if the turn was a bare set_state call. If the patient already spoke,
-          // a second response makes the model fill the silence with meta talk ("Let me share this...").
-          if (pendingResponseRef.current && !responseSpokeRef.current) {
-            sendEvent({ type: 'response.create' });
-          }
-          pendingResponseRef.current = false;
+          // Eleven Realtime continues by itself after a tool output; the relay cancels a second spoken reply.
+          responseRunningRef.current = false;
+          leaveWhenQuiet();
           break;
       }
     },
-    [addTranscript, sendEvent],
+    [addTranscript, sendEvent, requestLeave, leaveWhenQuiet, trackCaption, showCaption],
   );
 
   const connect = useCallback(
     async (start: StartSessionResponse) => {
       closeConnection();
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Microphone access is unavailable in this browser');
-      }
       const controller = new AbortController();
       connectAbortRef.current = controller;
-      const cancelled = () => controller.signal.aborted || !mountedRef.current;
-      let mic: MediaStream | null = null;
-      let peer: RTCPeerConnection | null = null;
-      // Releases only what this call opened; a newer connect may own the refs by now.
-      const dropOwn = () => {
-        mic?.getTracks().forEach((track) => track.stop());
-        peer?.close();
-        if (micRef.current === mic) {
-          micRef.current = null;
-        }
-        if (peerRef.current === peer) {
-          peerRef.current = null;
-        }
-        if (connectAbortRef.current === controller) {
-          connectAbortRef.current = null;
-        }
-      };
-      const bailIfCancelled = () => {
-        if (cancelled()) {
-          dropOwn();
-          throw new DOMException('The session ended while connecting', 'AbortError');
-        }
-      };
 
       startRef.current = start;
       stateRef.current = start.startState;
       moodRef.current = moodForState(start.startState);
-      stateLogRef.current = [];
+      stateLogRef.current = [{ at: 0, state: start.startState, mood: moodRef.current }];
       transcriptRef.current = [];
       latencyRef.current = [];
       setLatency([]);
@@ -400,9 +461,13 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       limitSecRef.current = start.timeLimitSec;
       activeMsRef.current = 0;
       pausedRef.current = false;
+      playingRef.current = false;
+      responseRunningRef.current = false;
+      leaveRequestedRef.current = false;
+      maxFrustrationStreakRef.current = 0;
+      captionRef.current = { line: null, shown: 0 };
       studentHasSpokenRef.current = false;
       studentSpeechStoppedAtRef.current = null;
-      responseAwaitingAudioRef.current = false;
       outputTextRef.current.clear();
       inputTextRef.current.clear();
       setState(start.startState);
@@ -410,139 +475,55 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       setTranscript([]);
       setPartial(null);
       setPatientLine(null);
+      setPatientWordsShown(0);
+      setLeaving(false);
       setPaused(false);
       setTimeLeftSec(start.timeLimitSec);
       setConnection('connecting');
       setPhase('connecting');
 
       try {
-        mic = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        });
-      } catch (error) {
-        if (!cancelled()) {
-          setPhase('briefing');
-        }
-        throw error;
-      }
-      bailIfCancelled();
-      const stream = mic;
-      stream.getAudioTracks().forEach((track) => (track.enabled = false));
-      micRef.current = stream;
-      stateLogRef.current = [{ at: 0, state: start.startState, mood: moodRef.current }];
-
-      const pc = new RTCPeerConnection();
-      peer = pc;
-      peerRef.current = pc;
-      pc.onconnectionstatechange = () => {
-        if (mountedRef.current) {
-          setConnection(connectionFor(pc.connectionState));
-        }
-      };
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-
-      const audio = new Audio();
-      audio.autoplay = true;
-      audioRef.current = audio;
-      pc.ontrack = (event) => {
-        audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
-        const audioContext = new AudioContext();
-        const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 1024;
-        const source = audioContext.createMediaElementSource(audio);
-        source.connect(analyser);
-        const room = createRoomSound(audioContext, audioContext.destination, roomSoundRef.current);
-        source.connect(room.input);
-        roomRef.current = room;
-        audioContextRef.current = audioContext;
-        void audioContext.resume().catch(() => {
-          console.warn('Browser suspended the patient audio context until user interaction');
-        });
-
-        const samples = new Float32Array(analyser.fftSize);
-        const observeAudio = () => {
-          analyser.getFloatTimeDomainData(samples);
-          let sumSquares = 0;
-          for (const sample of samples) {
-            sumSquares += sample * sample;
-          }
-          const rms = Math.sqrt(sumSquares / samples.length);
-          const speechStoppedAt = studentSpeechStoppedAtRef.current;
-          if (rms > 0.015 && responseAwaitingAudioRef.current && speechStoppedAt !== null) {
-            const sample: LatencySample = {
-              at: elapsed(liveStartedAtRef.current ?? Date.now()),
-              ms: Date.now() - speechStoppedAt,
-            };
-            latencyRef.current = [...latencyRef.current, sample];
-            if (mountedRef.current) {
-              setLatency(latencyRef.current);
-            }
-            studentSpeechStoppedAtRef.current = null;
-            responseAwaitingAudioRef.current = false;
-            if (mountedRef.current) {
-              setSpeaking('patient');
-            }
-          }
-          audioFrameRef.current = requestAnimationFrame(observeAudio);
-        };
-        observeAudio();
-
-        void audio.play().catch(() => {
-          console.warn('Browser blocked patient audio playback; user interaction may be required');
-        });
-      };
-
-      const channel = pc.createDataChannel('oai-events');
-      channelRef.current = channel;
-      channel.addEventListener('message', (message) => {
-        try {
-          onRealtimeEvent(JSON.parse(String(message.data)) as RealtimeEvent);
-        } catch (error) {
-          console.warn('Ignoring unreadable Realtime event', error);
-        }
-      });
-
-      try {
-        const offer = await pc.createOffer();
-        bailIfCancelled();
-        await pc.setLocalDescription(offer);
-        bailIfCancelled();
-        const response = await fetch('https://api.openai.com/v1/realtime/calls', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${start.ephemeralKey}`,
-            'Content-Type': 'application/sdp',
-          },
-          body: offer.sdp,
+        const realtime = await connectRealtime({
+          key: start.ephemeralKey,
+          microphone: true,
+          roomSound: roomSoundRef.current,
+          noiseGateDb: noiseGateToDb(noiseGateRef.current),
           signal: controller.signal,
+          onEvent: onRealtimeEvent,
+          onLost: () => {
+            if (!controller.signal.aborted && mountedRef.current) {
+              setConnection('lost');
+              setSpeaking(null);
+            }
+          },
         });
-        const answer = await response.text();
-        bailIfCancelled();
-        if (!response.ok) {
-          throw new Error(`Could not connect to Realtime (${response.status}): ${answer}`);
+        if (controller.signal.aborted) {
+          realtime.close();
+          controller.signal.throwIfAborted();
         }
-        await pc.setRemoteDescription({ type: 'answer', sdp: answer });
-        bailIfCancelled();
+        realtime.setRoomSound(roomSoundRef.current);
+        realtimeRef.current = realtime;
       } catch (error) {
-        const wasCancelled = cancelled();
-        dropOwn();
-        if (!wasCancelled) {
-          releaseResources();
+        if (!controller.signal.aborted) {
+          setConnection('lost');
           setPhase('briefing');
         }
-        throw wasCancelled ? new DOMException('The session ended while connecting', 'AbortError') : error;
+        controller.signal.throwIfAborted();
+        throw error;
+      } finally {
+        if (connectAbortRef.current === controller) {
+          connectAbortRef.current = null;
+        }
       }
-      if (connectAbortRef.current === controller) {
-        connectAbortRef.current = null;
-      }
+      setConnection('live');
       setPhase('entering');
     },
-    [closeConnection, releaseResources, onRealtimeEvent],
+    [closeConnection, onRealtimeEvent],
   );
 
   const goLive = useCallback(() => {
     const start = startRef.current;
-    if (!start || !micRef.current) {
+    if (!start || !realtimeRef.current) {
       throw new Error('Connect the Realtime session before going live');
     }
     // The seat timeout and the scene can both report the patient seated.
@@ -557,18 +538,13 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     liveStartedAtRef.current = now;
     lastTickRef.current = now;
     activeMsRef.current = 0;
-    void audioContextRef.current?.resume().catch(() => {
-      console.warn('Browser blocked patient audio playback; tap the page and try again');
-    });
+    realtimeRef.current.resumeAudio();
     setMicEnabled(!pausedRef.current);
     setPhase('live');
     setTimeLeftSec(limitSecRef.current);
     openingTimerRef.current = setTimeout(() => {
       if (!studentHasSpokenRef.current) {
-        sendEvent({
-          type: 'response.create',
-          response: { instructions: `Say this opening line exactly, in character: ${JSON.stringify(start.openingLine)}` },
-        });
+        sendEvent({ type: 'cate.opening' });
       }
       openingTimerRef.current = null;
     }, 10_000);
@@ -595,8 +571,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const sendText = useCallback(
     (text: string) => {
       const trimmed = text.trim();
-      const channel = channelRef.current;
-      if (!trimmed || phase !== 'live' || channel?.readyState !== 'open') {
+      if (!trimmed || phase !== 'live' || connection !== 'live' || leaveRequestedRef.current) {
         return;
       }
 
@@ -611,11 +586,11 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       });
       sendEvent({ type: 'response.create' });
     },
-    [addTranscript, phase, sendEvent],
+    [addTranscript, connection, phase, sendEvent],
   );
 
   const togglePause = useCallback(() => {
-    if (mode === 'test') {
+    if (mode === 'test' || leaveRequestedRef.current) {
       return;
     }
     const next = !pausedRef.current;
@@ -655,6 +630,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       });
       closeConnection();
       pausedRef.current = false;
+      playingRef.current = false;
       setPaused(false);
       setPartial(null);
       setSpeaking(null);
@@ -664,9 +640,14 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     [closeConnection],
   );
 
+  const setNoiseGate = useCallback((level: number) => {
+    noiseGateRef.current = level;
+    realtimeRef.current?.setNoiseGate(noiseGateToDb(level));
+  }, []);
+
   const setRoomSound = useCallback((on: boolean) => {
     roomSoundRef.current = on;
-    roomRef.current?.setEnabled(on);
+    realtimeRef.current?.setRoomSound(on);
     writeRoomSoundPreference(on);
     setRoomSoundState(on);
   }, []);
@@ -679,10 +660,12 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     transcript,
     partial,
     patientLine,
+    patientWordsShown,
     timeLeftSec,
     paused,
     connection,
     latency,
+    leaving,
     connect,
     goLive,
     sendText,
@@ -691,5 +674,6 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     end,
     roomSound,
     setRoomSound,
+    setNoiseGate,
   };
 };

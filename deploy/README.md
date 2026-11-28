@@ -2,39 +2,64 @@
 
 Docker Compose setup for the VPS. Owner: WS4. See `docs/architecture/deployment.md`.
 
-For now the `app` service is a placeholder: a tiny Bun server that serves a test page, `GET /api/health` and a visit counter at `GET /api/visit`. It checks the whole chain (DNS, Caddy, HTTPS, reverse proxy, data volume) before the real server exists. Later the `app` service gets replaced by an image built from the monorepo.
+Caddy serves HTTPS for `$DOMAIN`. It serves the built frontend from `/srv` and sends `/api/*` to the `app` service. The `app` service runs the Bun server from `packages/aguacate-server/src/index.ts`. Both images build from the monorepo, so the build needs the whole repository, not only this folder.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `compose.yml` | Caddy on 80 and 443, `app` on 8787 inside the Docker network only |
-| `Caddyfile` | HTTPS for `$DOMAIN` with automatic certificates, proxies everything to `app:8787` |
-| `.env` | not committed; holds `DOMAIN=your.domain` |
-| `placeholder/` | test page and health route |
+| `Dockerfile` | multi-stage build: `app` target (Bun server) and `caddy` target (Caddy with the built frontend) |
+| `Dockerfile.dockerignore` | keeps `node_modules`, `.env`, databases and `.git` out of the build context |
+| `Caddyfile` | HTTPS for `$DOMAIN` with automatic certificates, `/api/*` to `app:8787`, everything else from `/srv` |
+| `.env.example` | template for `.env` |
+| `.env` | not committed; holds `DOMAIN`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`, `ADMIN_PASSWORD` |
+
+## Data
+
+| Volume | Content |
+|---|---|
+| `app_data` | SQLite database `/data/cate.db` with its WAL files |
+| `caddy_data` | certificates; keep it, or Let's Encrypt rate limits can block new certificates |
+| `caddy_config` | Caddy runtime config |
+
+The server applies the migrations and the seed files from `data/seed` at each start.
 
 ## First run on the VPS
 
 1. Point an A record (and AAAA if the VPS has IPv6) for the domain to the VPS.
 2. Open ports 80 and 443 (TCP) and 443 (UDP) in the firewall.
 3. Install Docker with the Compose plugin.
-4. Copy this folder to the VPS, for example `scp -r deploy user@vps:~/cate`.
+4. Clone the repository on the VPS and check out the branch to deploy.
 5. On the VPS:
 
 ```sh
-cd ~/cate
-echo 'DOMAIN=your.domain' > .env
-docker compose up -d
+cd aguacates-medical/deploy
+cp .env.example .env         # then set DOMAIN, OPENAI_API_KEY, ELEVENLABS_API_KEY and ADMIN_PASSWORD
+docker compose up -d --build
 docker compose logs -f caddy   # wait for "certificate obtained successfully"
 ```
 
-6. Open `https://<domain>`. The page should say "API ok" and "Secure context: yes". Reload it: the counter goes up, and it survives `docker compose restart app`, which shows the volume works.
+6. Open `https://<domain>`. `https://<domain>/api/health` returns `{"ok":true}`.
+
+Compose stops with an error if `DOMAIN`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY` or `ADMIN_PASSWORD` is not set. `ELEVENLABS_API_KEY` drives the patient voice, `OPENAI_API_KEY` the grader.
+
+## Update
+
+```sh
+git pull
+docker compose up -d --build
+```
 
 ## Useful commands
 
 ```sh
 docker compose ps
 docker compose logs -f app
+docker compose restart app
 docker compose down          # keeps volumes
-docker compose pull && docker compose up -d
 ```
+
+## Test on a laptop
+
+Set `DOMAIN=localhost` in `.env`. Caddy then uses its own local certificate authority, so the browser shows a certificate warning. If ports 80 and 443 are in use, change the `caddy` ports in a local override file.

@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { getJson } from '@/app/api';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
-import { noteStamp, type NoteEntry } from '@/lib/notes';
 
 import type { EndReason, StudentReport } from '@aguacate/shared';
 
@@ -17,10 +16,8 @@ export interface ReportScreenProps {
   endReason: EndReason;
   onSubmit: (report: StudentReport) => Promise<void>;
   /** Notes from the live session, shown next to the form. */
-  notes?: NoteEntry[];
+  notes?: string;
 }
-
-const NO_NOTES: NoteEntry[] = [];
 
 const lines = (text: string) =>
   text
@@ -28,7 +25,7 @@ const lines = (text: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
-export const ReportScreen = ({ endReason, onSubmit, notes = NO_NOTES }: ReportScreenProps) => {
+export const ReportScreen = ({ endReason, onSubmit, notes = '' }: ReportScreenProps) => {
   const [diagnosis, setDiagnosis] = useState('');
   const [differentials, setDifferentials] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -65,7 +62,7 @@ export const ReportScreen = ({ endReason, onSubmit, notes = NO_NOTES }: ReportSc
   };
 
   return (
-    <div className={`report-layout ${notes.length > 0 ? 'has-notes' : ''}`}>
+    <div className={`report-layout ${notes.trim() !== '' ? 'has-notes' : ''}`}>
       <Sheet title='Report' titleId='report-title' className='report'>
         <form className='sheet__body' onSubmit={(e) => void submit(e)} noValidate>
           <p className='report__lead'>
@@ -116,16 +113,9 @@ export const ReportScreen = ({ endReason, onSubmit, notes = NO_NOTES }: ReportSc
           </div>
         </form>
       </Sheet>
-      {notes.length > 0 && (
+      {notes.trim() !== '' && (
         <Sheet title='Your notes' titleId='report-notes-title' className='report-notes'>
-          <ol className='report-notes__list'>
-            {notes.map((entry) => (
-              <li key={entry.id}>
-                <time>{noteStamp(entry.at)}</time>
-                <p>{entry.text}</p>
-              </li>
-            ))}
-          </ol>
+          <p className='report-notes__text'>{notes}</p>
         </Sheet>
       )}
     </div>

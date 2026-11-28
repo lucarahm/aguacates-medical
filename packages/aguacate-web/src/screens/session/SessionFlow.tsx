@@ -18,7 +18,6 @@ import {
   type StudentReport,
 } from '@aguacate/shared';
 
-import type { NoteEntry } from '@/lib/notes';
 import type { Student } from '@/lib/student';
 
 import { BriefingScreen } from '../briefing/BriefingScreen';
@@ -98,7 +97,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
   const [step, setStep] = useState<Step>(() => (initialChoice ? { name: 'briefing', choice: initialChoice, start: undefined } : { name: 'select' }));
   const exit = useRef(onExit);
   // Lives here so the report screen shows the notes from the live session.
-  const [notes, setNotes] = useState<NoteEntry[]>([]);
+  const [notes, setNotes] = useState('');
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
 
   // Fetch the room and patient models while the student checks the microphone.
@@ -195,7 +194,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
             onBack={() => (onExit ? onExit() : setStep({ name: 'select' }))}
             onEnter={() => {
               if (start !== undefined) {
-                setNotes([]);
+                setNotes('');
                 setStep({ name: 'live', choice, start });
               }
             }}

@@ -7,7 +7,7 @@ import { MicLevel } from '@/components/MicLevel';
 import { reloadAction, useDismissToast, useToast } from '@/components/Toast';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, shortcut, stationLine, type StationChoice } from '@/lib/labels';
 import { readNoiseGatePreference, writeNoiseGatePreference } from '@/lib/noiseGate';
-import { noteStamp, type NoteEntry } from '@/lib/notes';
+import { noteStamp } from '@/lib/notes';
 import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { useMicrophone } from '@/lib/useMicrophone';
 import { PatientScene } from '@/scene';
@@ -33,8 +33,9 @@ export interface LiveSessionProps {
   onEnd: (reason: EndReason, record: SessionRecord | null) => void;
   /** The consultation ended and the patient starts to leave. Fires before `onEnd`, which waits for the walkout. */
   onConsultationEnd?: (record: SessionRecord) => void;
-  notes: NoteEntry[];
-  onNotesChange: (notes: NoteEntry[]) => void;
+  /** The notetaker text, kept by the session flow so the report screen shows it too. */
+  notes: string;
+  onNotesChange: (notes: string) => void;
 }
 
 interface LiveViewProps {
@@ -48,8 +49,9 @@ interface LiveViewProps {
   /** The patient was insulted and storms out. */
   angryExit: boolean;
   onLeft: () => void;
-  notes: NoteEntry[];
-  onNotesChange: (notes: NoteEntry[]) => void;
+  /** The notetaker text, kept by the session flow so the report screen shows it too. */
+  notes: string;
+  onNotesChange: (notes: string) => void;
 }
 
 /** The patient is seated after the entrance; this caps the wait if the scene loads slowly. */
@@ -277,8 +279,6 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
   const [largeText, setLargeText] = useState(false);
   const [pushToTalk, setPushToTalk] = useState(false);
   const [typed, setTyped] = useState('');
-  const [note, setNote] = useState('');
-  const notesRef = useRef<HTMLOListElement>(null);
   const transcriptRef = useRef<HTMLOListElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -456,22 +456,6 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ending, touring, leaving, focused, toggle, practice, session, hideAll, setWin]);
-
-  useEffect(() => {
-    const list = notesRef.current;
-    if (list) {
-      list.scrollTop = list.scrollHeight;
-    }
-  }, [notes.length, windows.notes]);
-
-  const addNote = (event: FormEvent) => {
-    event.preventDefault();
-    const text = note.trim();
-    if (text) {
-      onNotesChange([...notes, { id: Date.now(), at: session.elapsedSec, text }]);
-      setNote('');
-    }
-  };
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -765,42 +749,17 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
 
       <FloatingWindow {...windowProps('notes')} footer='Only you see these notes. They are not graded.'>
         <div className='win__body notes'>
-          {notes.length === 0 ? (
-            <p className='win-note'>Write down findings while you listen, as on paper in a real OSCE.</p>
-          ) : (
-            <ol ref={notesRef} className='notes__list'>
-              {notes.map((entry) => (
-                <li key={entry.id}>
-                  <time>{stamp(entry.at)}</time>
-                  <p>{entry.text}</p>
-                  <button
-                    className='notes__remove'
-                    type='button'
-                    aria-label={`Delete note: ${entry.text}`}
-                    onClick={() => onNotesChange(notes.filter((n) => n.id !== entry.id))}>
-                    <Icon name='close' size='sm' />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          <form className='notes__form' onSubmit={addNote}>
-            <label className='sr-only' htmlFor='note-input'>
-              New note
-            </label>
-            <input
-              id='note-input'
-              className='input'
-              type='text'
-              placeholder='Add a note, Enter to save'
-              autoComplete='off'
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <button className='btn' type='submit' disabled={!note.trim()}>
-              Add
-            </button>
-          </form>
+          <label className='sr-only' htmlFor='notes-editor'>
+            Notes
+          </label>
+          <textarea
+            id='notes-editor'
+            className='notes__editor'
+            placeholder='Write down findings while you listen, as on paper in a real OSCE.'
+            spellCheck={false}
+            value={notes}
+            onChange={(e) => onNotesChange(e.target.value)}
+          />
         </div>
       </FloatingWindow>
 

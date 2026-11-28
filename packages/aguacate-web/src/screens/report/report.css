@@ -128,39 +128,18 @@
   contain: size;
 }
 
-.report-notes__list {
-  display: grid;
-  gap: 2px;
+.report-notes__text {
   flex: 1;
   min-height: 0;
-  align-content: start;
   margin: 0;
-  padding: 10px 12px 14px;
+  padding: 12px 20px 16px;
   overflow-y: auto;
-  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-}
-
-.report-notes__list li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-  padding: 6px 8px;
-}
-
-.report-notes__list time {
-  padding-top: 1px;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.report-notes__list p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 860px) {

@@ -46,6 +46,8 @@ export interface SessionController {
   connection: ConnectionStatus;
   /** Debug data for the dev overlay; not part of the SessionRecord. */
   latency: LatencySample[];
+  /** The patient left the room in anger (`leave_consultation`, or frustration 10 twice). Its last line has finished. */
+  leaving: boolean;
   connect: (start: StartSessionResponse) => Promise<void>;
   goLive: () => void;
   sendText: (text: string) => void;
@@ -73,6 +75,9 @@ const defaultState: EmotionalState = {
   frustration: 0,
   understanding: 5,
 };
+
+/** Upper bound between the leave request and the walkout, if the last line never reports its end. */
+const LEAVE_FALLBACK_MS = 8000;
 
 const elapsed = (startedAt: number): number => Math.max(0, Date.now() - startedAt);
 
@@ -119,6 +124,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const [paused, setPaused] = useState(false);
   const [connection, setConnection] = useState<ConnectionStatus>('connecting');
   const [latency, setLatency] = useState<LatencySample[]>([]);
+  const [leaving, setLeaving] = useState(false);
 
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const channelRef = useRef<RTCDataChannel | null>(null);
@@ -152,6 +158,10 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const playingRef = useRef(false);
   const responseSpokeRef = useRef(false);
   const mountedRef = useRef(true);
+  const responseRunningRef = useRef(false);
+  const leaveRequestedRef = useRef(false);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const maxFrustrationStreakRef = useRef(0);
   const connectAbortRef = useRef<AbortController | null>(null);
 
   const releaseResources = useCallback(() => {
@@ -177,6 +187,10 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       audioFrameRef.current = null;
     }
     roomRef.current = null;
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
     if (audioContextRef.current) {
       void audioContextRef.current.close();
       audioContextRef.current = null;
@@ -206,6 +220,32 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const setMicEnabled = useCallback((enabled: boolean) => {
     micRef.current?.getAudioTracks().forEach((track) => (track.enabled = enabled));
   }, []);
+
+  /** Leaves once the patient's last response is done and its audio has played out. */
+  const leaveWhenQuiet = useCallback(() => {
+    if (leaveRequestedRef.current && !responseRunningRef.current && !playingRef.current && mountedRef.current) {
+      setLeaving(true);
+    }
+  }, []);
+
+  const requestLeave = useCallback(() => {
+    if (leaveRequestedRef.current) {
+      return;
+    }
+    leaveRequestedRef.current = true;
+    setMicEnabled(false);
+    moodRef.current = 'angry';
+    if (mountedRef.current) {
+      setMood('angry');
+    }
+    // The model can call the tool without speaking, or the audio events can go missing.
+    leaveTimerRef.current = setTimeout(() => {
+      if (mountedRef.current) {
+        setLeaving(true);
+      }
+    }, LEAVE_FALLBACK_MS);
+    leaveWhenQuiet();
+  }, [leaveWhenQuiet, setMicEnabled]);
 
   const addTranscript = useCallback((speaker: Speaker, channel: Channel, text: string) => {
     const liveStartedAt = liveStartedAtRef.current;
@@ -249,6 +289,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           }
           break;
         case 'response.created':
+          responseRunningRef.current = true;
           responseAwaitingAudioRef.current = studentSpeechStoppedAtRef.current !== null;
           responseSpokeRef.current = false;
           if (mountedRef.current) {
@@ -276,6 +317,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           if (mountedRef.current) {
             setSpeaking((current) => (current === 'patient' ? null : current));
           }
+          leaveWhenQuiet();
           break;
         case 'conversation.item.input_audio_transcription.delta': {
           if (!event.item_id || !event.delta) {
@@ -328,6 +370,14 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           break;
         }
         case 'response.function_call_arguments.done': {
+          if (event.name === 'leave_consultation' && event.call_id) {
+            sendEvent({
+              type: 'conversation.item.create',
+              item: { type: 'function_call_output', call_id: event.call_id, output: JSON.stringify({ ok: true }) },
+            });
+            requestLeave();
+            break;
+          }
           if (event.name !== 'set_state' || !event.call_id || !event.arguments) {
             break;
           }
@@ -339,7 +389,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
               frustration: next.frustration,
               understanding: next.understanding,
             };
-            moodRef.current = next.mood;
+            moodRef.current = leaveRequestedRef.current ? 'angry' : next.mood;
             if (mountedRef.current) {
               setState(stateRef.current);
               setMood(moodRef.current);
@@ -353,6 +403,11 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
               item: { type: 'function_call_output', call_id: event.call_id, output: JSON.stringify({ ok: true }) },
             });
             pendingResponseRef.current = true;
+            // Fallback if the model never calls leave_consultation: frustration 10 on two replies in a row.
+            maxFrustrationStreakRef.current = next.frustration >= 10 ? maxFrustrationStreakRef.current + 1 : 0;
+            if (maxFrustrationStreakRef.current >= 2) {
+              requestLeave();
+            }
           } catch (error) {
             console.warn('Ignoring invalid set_state tool arguments', error);
           }
@@ -366,14 +421,16 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           }
           // Ask for a follow-up only if the turn was a bare set_state call. If the patient already spoke,
           // a second response makes the model fill the silence with meta talk ("Let me share this...").
-          if (pendingResponseRef.current && !responseSpokeRef.current) {
+          if (pendingResponseRef.current && !responseSpokeRef.current && !leaveRequestedRef.current) {
             sendEvent({ type: 'response.create' });
           }
           pendingResponseRef.current = false;
+          responseRunningRef.current = false;
+          leaveWhenQuiet();
           break;
       }
     },
-    [addTranscript, sendEvent],
+    [addTranscript, sendEvent, requestLeave, leaveWhenQuiet],
   );
 
   const connect = useCallback(
@@ -616,7 +673,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     (text: string) => {
       const trimmed = text.trim();
       const channel = channelRef.current;
-      if (!trimmed || phase !== 'live' || channel?.readyState !== 'open') {
+      if (!trimmed || phase !== 'live' || channel?.readyState !== 'open' || leaveRequestedRef.current) {
         return;
       }
 
@@ -635,7 +692,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   );
 
   const togglePause = useCallback(() => {
-    if (mode === 'test') {
+    if (mode === 'test' || leaveRequestedRef.current) {
       return;
     }
     const next = !pausedRef.current;
@@ -704,6 +761,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     paused,
     connection,
     latency,
+    leaving,
     connect,
     goLive,
     sendText,

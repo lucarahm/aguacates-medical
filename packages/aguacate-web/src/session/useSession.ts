@@ -145,6 +145,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const outputTextRef = useRef(new Map<string, string>());
   const inputTextRef = useRef(new Map<string, string>());
   const pendingResponseRef = useRef(false);
+  const responseSpokeRef = useRef(false);
   const mountedRef = useRef(true);
   const connectAbortRef = useRef<AbortController | null>(null);
 
@@ -244,9 +245,11 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           break;
         case 'response.created':
           responseAwaitingAudioRef.current = studentSpeechStoppedAtRef.current !== null;
+          responseSpokeRef.current = false;
           break;
         case 'response.output_audio.delta':
         case 'response.audio.delta':
+          responseSpokeRef.current = true;
           if (mountedRef.current) {
             setSpeaking('patient');
           }
@@ -330,10 +333,12 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           if (mountedRef.current) {
             setSpeaking(null);
           }
-          if (pendingResponseRef.current) {
-            pendingResponseRef.current = false;
+          // Ask for a follow-up only if the turn was a bare set_state call. If the patient already spoke,
+          // a second response makes the model fill the silence with meta talk ("Let me share this...").
+          if (pendingResponseRef.current && !responseSpokeRef.current) {
             sendEvent({ type: 'response.create' });
           }
+          pendingResponseRef.current = false;
           break;
       }
     },

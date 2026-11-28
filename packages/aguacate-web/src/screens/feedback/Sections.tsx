@@ -22,6 +22,16 @@ export const BandPill = ({ band }: { band: Band }) => (
   </span>
 );
 
+export const DomainRow = ({ domain }: { domain: FeedbackDomain }) => (
+  <div className='grid grid-cols-[8.5rem_1fr] items-start gap-x-4 py-3'>
+    <div className='flex flex-col items-start gap-1.5'>
+      <span className='font-medium text-neutral-900'>{DOMAIN_LABELS[domain.domain]}</span>
+      <BandPill band={domain.band} />
+    </div>
+    <p className='text-sm text-neutral-600'>{domain.summary}</p>
+  </div>
+);
+
 export const DomainCard = ({ domain, data }: { domain: FeedbackDomain; data: FeedbackData }) => {
   const evidence = findingsFor(domain, data.feedback.findings).filter((f) => f.quote !== null);
 
@@ -31,7 +41,6 @@ export const DomainCard = ({ domain, data }: { domain: FeedbackDomain; data: Fee
         <h3 className='font-medium text-neutral-900'>{DOMAIN_LABELS[domain.domain]}</h3>
         <BandPill band={domain.band} />
       </header>
-      <p className='mt-1 text-sm text-neutral-600'>{domain.summary}</p>
       {evidence.length > 0 && (
         <ul className='mt-3 space-y-2 border-l-2 border-neutral-200 pl-4 text-sm'>
           {evidence.map((f) => (

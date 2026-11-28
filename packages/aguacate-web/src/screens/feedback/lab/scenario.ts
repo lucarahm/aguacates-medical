@@ -1,4 +1,4 @@
-import { bandForScore, type Hint, type StudentFeedback } from '@aguacate/shared';
+import { bandForScore, OVERALL_WEIGHTS, type Hint, type StudentFeedback } from '@aguacate/shared';
 
 import { mockFeedback } from '../mock';
 
@@ -13,9 +13,6 @@ export const SKILLS: { key: Skill; label: string }[] = [
   { key: 'empathy', label: 'Empathy' },
   { key: 'reasoning', label: 'Clinical reasoning' },
 ];
-
-/** Same weights as the default grader rubric (`grader/rubrics/default.json`). */
-const OVERALL_WEIGHTS: Record<Skill, number> = { history: 0.3, communication: 0.25, empathy: 0.25, reasoning: 0.2 };
 
 export interface Scenario {
   state: 'ready' | 'grading' | 'failed';

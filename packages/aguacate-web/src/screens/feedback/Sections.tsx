@@ -133,14 +133,12 @@ export const ScoreRows = ({ domains }: { domains: FeedbackDomain[] }) => (
           {DOMAIN_LABELS[d.domain]}
           <span className='feedback-score__hint'>{DOMAIN_HINTS[d.domain]}</span>
         </span>
+        <span className='feedback-score__bar' aria-hidden='true'>
+          <i style={{ width: `${d.score * 10}%` }} />
+        </span>
         <span className='feedback-score__value'>
-          <span>
-            <b>{d.score}</b>
-            <span className='sr-only'> out of 10</span>
-          </span>
-          <span className='feedback-score__bar' aria-hidden='true'>
-            <i style={{ width: `${d.score * 10}%` }} />
-          </span>
+          <b>{d.score}</b>
+          <span className='sr-only'> out of 10</span>
         </span>
         <BandPill band={d.band} />
       </li>

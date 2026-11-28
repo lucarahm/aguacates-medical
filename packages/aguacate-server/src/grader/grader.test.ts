@@ -242,3 +242,10 @@ describe('report matching does not depend on the model run', () => {
     expect(sameItem('MI', 'Myocardial infarction')).toBe(false);
   });
 });
+
+describe('one overall formula', () => {
+  test('the default rubric uses the shared overall weights that the scoreboard also uses', async () => {
+    const { OVERALL_WEIGHTS } = await import('@aguacate/shared');
+    expect(defaultRubric().global.weights).toEqual({ ...OVERALL_WEIGHTS });
+  });
+});

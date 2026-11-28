@@ -844,9 +844,9 @@
 
 .feedback-score {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 140px) 24px 84px;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--hair-soft);
 }
@@ -869,11 +869,9 @@
 }
 
 .feedback-score__value {
-  display: grid;
-  gap: 3px;
-  justify-items: end;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .feedback-score__value b {
@@ -883,9 +881,7 @@
 }
 
 .feedback-score__bar {
-  width: 100%;
-  max-width: 72px;
-  height: 3px;
+  height: 6px;
   border-radius: 99px;
   background: rgba(57, 84, 103, 0.12);
   overflow: hidden;
@@ -896,6 +892,10 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--slate-300), var(--slate-700));
+}
+
+.feedback-score .feedback-pill {
+  justify-self: start;
 }
 
 /* After the base rules on purpose, so the single column wins on narrow screens. */

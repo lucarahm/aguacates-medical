@@ -5,6 +5,7 @@ import { GradeLabelsSchema, type GradeLabels, type TurnTone } from './labels';
 import { callStructured, LlmError, type LlmConfig, type LlmUsage, type SpendGuard } from './openai';
 import { buildLabelsPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
+import { verifyQuotes } from './quotes';
 import { defaultRubric, type Rubric } from './rubric';
 import { scoreSession, type ScoreResult } from './score';
 import { computeSignals } from './signals';
@@ -181,7 +182,9 @@ export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
     maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.labels,
   });
   add(stage1.usage);
-  const labels = cleanLabels(stage1.data, session, rubric);
+  const checked = verifyQuotes(cleanLabels(stage1.data, session, rubric), session);
+  const { labels } = checked;
+  warnings.push(...checked.notes.map((note) => `quote check: ${note}`));
 
   const scores = scoreSession({ session, labels, signals: computeSignals(session), rubric });
 

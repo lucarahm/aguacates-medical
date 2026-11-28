@@ -1,0 +1,72 @@
+import { describe, expect, test } from 'bun:test';
+
+import { fixtureLabels, loadFixtureSession } from './fixtures';
+import { buildLabelsPrompt } from './prompts/labels';
+import { verifyQuotes } from './quotes';
+import { defaultRubric } from './rubric';
+
+const session = loadFixtureSession();
+const patientLine = session.transcript.find((t) => t.speaker === 'patient' && t.text.includes('left arm'));
+
+describe('verifyQuotes', () => {
+  test('the reference labels pass unchanged', () => {
+    const { labels, notes } = verifyQuotes(fixtureLabels(), session);
+    expect(notes).toEqual([]);
+    expect(labels).toEqual(fixtureLabels());
+  });
+
+  test('an invented quote is removed from the finding, the label itself stays', () => {
+    const input = fixtureLabels();
+    input.facts[0] = { ...input.facts[0]!, quote: 'Do you have any chest pain at night?' };
+    const { labels, notes } = verifyQuotes(input, session);
+    expect(labels.facts[0]?.quote).toBeNull();
+    expect(labels.facts[0]?.at).toBeNull();
+    expect(labels.facts[0]?.elicited).toBe(true);
+    expect(notes[0]).toContain('not in the transcript');
+  });
+
+  test('a real quote with a wrong time gets the right time', () => {
+    const input = fixtureLabels();
+    input.facts[0] = { ...input.facts[0]!, at: 999 };
+    const { labels, notes } = verifyQuotes(input, session);
+    expect(labels.facts[0]?.at).toBe(72000);
+    expect(notes[0]).toContain('time corrected');
+  });
+
+  test('quotes match despite case, curly quotes and trailing punctuation', () => {
+    const input = fixtureLabels();
+    input.cues[0] = { ...input.cues[0]!, quote: 'THAT’S NOTHING SERIOUS, I’M SURE' };
+    const { notes } = verifyQuotes(input, session);
+    expect(notes).toEqual([]);
+  });
+
+  test('a patient consistency flag must quote a real patient line', () => {
+    const input = fixtureLabels();
+    input.consistency = [
+      { at: patientLine!.at, quote: 'into my left arm', factId: '00000000-0000-4000-8000-000000000103', affectsStudent: false },
+      { at: 72000, quote: 'When did the chest tightness start?', factId: '00000000-0000-4000-8000-000000000101', affectsStudent: true },
+      { at: 1, quote: 'I have never smoked in my life.', factId: '00000000-0000-4000-8000-000000000105', affectsStudent: true },
+    ];
+    const { labels, notes } = verifyQuotes(input, session);
+    expect(labels.consistency).toHaveLength(1);
+    expect(labels.consistency[0]?.at).toBe(patientLine!.at);
+    expect(notes.filter((n) => n.includes('flag dropped'))).toHaveLength(2);
+  });
+
+  test('a tone must quote a real student line', () => {
+    const input = fixtureLabels();
+    input.tones.push({ at: 5, tone: 'dismissive', quote: 'Stop complaining.' });
+    const { labels } = verifyQuotes(input, session);
+    expect(labels.tones).toHaveLength(fixtureLabels().tones.length);
+  });
+});
+
+describe('vague answers', () => {
+  test('the prompt lists an approved vague answer as not a contradiction', () => {
+    const withVague = loadFixtureSession();
+    withVague.caseSnapshot.facts[4] = { ...withVague.caseSnapshot.facts[4]!, vagueAnswer: 'Now and then.' };
+    const { user, system } = buildLabelsPrompt({ session: withVague, rubric: defaultRubric() });
+    expect(user).toContain('approved vague answer, NOT a contradiction: "Now and then."');
+    expect(system).toContain('A vague or imprecise answer is not a contradiction');
+  });
+});

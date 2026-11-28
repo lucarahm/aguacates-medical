@@ -34,7 +34,7 @@ Rules:
 - Use null for "at" and "quote" when there is no line to point to.
 - Keep every "reasoning" to one short sentence.
 - Label every student turn once in "tones".
-- Report a patient statement that contradicts a fact of the case under "consistency". The patient may be vague, but must not contradict.`;
+- Report a patient statement that contradicts a fact of the case under "consistency". A vague or imprecise answer is not a contradiction: some facts list an approved vague first answer, and the patient may use it before giving the precise fact. Flag only statements that say the opposite of a fact or deny it outright.`;
 
 const mmss = (ms: number) => {
   const total = Math.round(ms / 1000);
@@ -50,7 +50,7 @@ export const buildLabelsPrompt = (input: { session: Session; rubric: Rubric }): 
   const facts = caseSnapshot.facts
     .map(
       (f) =>
-        `- ${f.id} | ${f.topic} | ${f.present ? 'the patient HAS this' : 'the patient does NOT have this (credit the student for asking)'} | ${f.content}${f.redFlag ? ' | RED FLAG' : ''}`,
+        `- ${f.id} | ${f.topic} | ${f.present ? 'the patient HAS this' : 'the patient does NOT have this (credit the student for asking)'} | ${f.content}${f.redFlag ? ' | RED FLAG' : ''}${f.vagueAnswer ? ` | approved vague answer, NOT a contradiction: "${f.vagueAnswer}"` : ''}`,
     )
     .join('\n');
   const cues = caseSnapshot.emotionalCues

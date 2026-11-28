@@ -11,6 +11,7 @@ The team develops on localhost only. Browsers treat `localhost` as a secure cont
 - One Bun process serves the API and the built frontend.
 - Docker Compose runs Caddy and the Bun process: `docker compose up -d`.
 - The SQLite database file lives on a Docker volume.
+- The bundle in `dist/` cannot find the seed files and the migrations by relative path. Set `SEED_DIR` and `MIGRATIONS_DIR` in the container, or run the server from `src/index.ts`.
 
 ## Demo
 

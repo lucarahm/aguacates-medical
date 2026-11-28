@@ -36,6 +36,10 @@ A test is a simulation. It does not examine the student formally.
 6. At the end, the student gives a verbal closing to the patient. Then the student fills in a form: working diagnosis, differentials and next steps.
 7. The grader runs and the feedback screen appears.
 
+## Demo mode
+
+If the server has no `OPENAI_API_KEY`, or the voice connection fails, the client runs demo mode. A scripted patient answers instead of the Realtime model. The briefing card shows a notice, or a toast appears when the voice connection fails. In demo mode the client does not send the session to the server. The feedback screen shows fixed sample data with the note "Sample feedback: demo mode, not graded".
+
 ## Voice
 
 The browser connects directly to the OpenAI Realtime API over WebRTC. The server creates short-lived ephemeral keys, so the API key never reaches the browser. The patient model calls `set_state` with each reply. This call drives RoboEyes and the disclosure gates. The client sends the full transcript to the server at session end. Latency optimisation is a separate work item.
@@ -80,5 +84,6 @@ The full tree is in [structure.md](structure.md).
 | WebRTC connection opens during the walk-in | the walk-in hides the connection setup time | connect after the patient sits |
 | Student selects block and difficulty, never case or mask | the student cannot prepare for a known case | free case selection |
 | Full feedback in both modes | a test is a simulation; the student learns from every attempt | reduced feedback in test mode |
+| Demo mode with a scripted patient when voice is unavailable | the demo runs without an API key or network to OpenAI; the sample feedback is marked as not graded | an error screen only |
 | Bun workspaces with Turborepo | team choice; the platform repo tooling transfers except Yarn constraints and corepack | Yarn 4 with Node 26 |
 | `packages/aguacate-*` layout | follows the layout of the platform monorepo | `apps/*` plus `packages/*` |

@@ -1,0 +1,202 @@
+[
+  {
+    "id": "2f02f0e4-b5e3-4de3-90d8-311cf947f8d9",
+    "name": "Erectile dysfunction",
+    "icd10": "N48.4",
+    "block": "urology",
+    "differentialIds": ["c7065a05-105c-4deb-a7c2-042c948832ad", "c947f3dd-35e6-45d0-9c76-521c51224556", "b955e43d-c4ad-499a-bd98-672877b2ef9f"],
+    "nextSteps": [
+      "Fasting glucose or HbA1c",
+      "Lipid profile",
+      "Morning total testosterone",
+      "Blood pressure and cardiovascular risk assessment",
+      "Medication review",
+      "PDE5 inhibitor if there is no contraindication"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "de03e4ab-c29f-4f15-88f0-0c078c0356d7",
+        "category": "complaint",
+        "topic": "erection problems",
+        "clinical": "Persistent inability to attain or maintain an erection sufficient for intercourse",
+        "layExample": "Things don't work down there like they used to.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "a3788223-f856-483e-b8d4-092015063a23",
+        "category": "symptom",
+        "topic": "onset",
+        "clinical": "Gradual onset over months, typical of an organic cause",
+        "layExample": "It got slowly worse over the last year.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "ce9e149e-9bd0-4817-ae5e-a4a74d3ed98f",
+        "category": "symptom",
+        "topic": "morning erections",
+        "clinical": "Loss of nocturnal and morning erections, suggesting an organic cause",
+        "layExample": "I don't wake up with one anymore.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_rapport"
+      },
+      {
+        "id": "2b239199-2f3f-4e42-b770-6a1fc11147ef",
+        "category": "social",
+        "topic": "smoking",
+        "clinical": "Tobacco use as a vascular risk factor",
+        "layExample": "I smoke about a pack a day.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "ef55c84a-7813-4d9a-9b56-26e5c0372ab3",
+    "name": "Benign prostatic hyperplasia",
+    "icd10": "N40",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "c7065a05-105c-4deb-a7c2-042c948832ad",
+    "name": "Hypogonadism",
+    "icd10": "E29.1",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "c947f3dd-35e6-45d0-9c76-521c51224556",
+    "name": "Depression",
+    "icd10": "F32.9",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "b955e43d-c4ad-499a-bd98-672877b2ef9f",
+    "name": "Peyronie's disease",
+    "icd10": "N48.6",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "26feb28a-f9ef-4144-9254-5f16f51221f3",
+    "name": "Unstable angina",
+    "icd10": "I20.0",
+    "block": "emergency",
+    "differentialIds": [
+      "dd3ca45d-142f-4419-8f0a-eb55e6a85487",
+      "3da8b1d6-8959-4ad9-b1f4-6916061c8323",
+      "dfe63500-1609-487f-ba3e-91716dff1e0e",
+      "fdd51717-2d01-4767-817b-a0902cbabed7"
+    ],
+    "nextSteps": [
+      "12-lead ECG within 10 minutes",
+      "Serial high-sensitivity troponin",
+      "Aspirin 300 mg if there is no contraindication",
+      "Cardiac monitoring",
+      "Cardiology review and admission"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "6375ed25-f711-46e1-b69a-e4a79d1b1440",
+        "category": "complaint",
+        "topic": "chest tightness on exertion",
+        "clinical": "Retrosternal tightness brought on by exertion and relieved by rest",
+        "layExample": "My chest goes tight when I walk up the hill.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "55264491-29f0-45ce-ae4b-7c338453df5c",
+        "category": "symptom",
+        "topic": "radiation",
+        "clinical": "Radiation to the left arm, often with sweating",
+        "layExample": "It goes down my left arm and I get sweaty.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "068451dd-e685-4574-840a-80f13b1ebaa9",
+        "category": "symptom",
+        "topic": "progression",
+        "clinical": "Crescendo pattern: episodes with less effort and longer duration",
+        "layExample": "Lately it comes with less and less.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "8b0006b5-6d12-42cd-9a77-42b6b8263235",
+        "category": "symptom",
+        "topic": "pain at rest",
+        "clinical": "Angina at rest or at night",
+        "layExample": "It woke me up once.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "never_unless_specific"
+      }
+    ]
+  },
+  {
+    "id": "dd3ca45d-142f-4419-8f0a-eb55e6a85487",
+    "name": "NSTEMI",
+    "icd10": "I21.4",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "3da8b1d6-8959-4ad9-b1f4-6916061c8323",
+    "name": "Aortic dissection",
+    "icd10": "I71.0",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "dfe63500-1609-487f-ba3e-91716dff1e0e",
+    "name": "Pulmonary embolism",
+    "icd10": "I26.9",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "fdd51717-2d01-4767-817b-a0902cbabed7",
+    "name": "Gastro-oesophageal reflux disease",
+    "icd10": "K21.9",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  }
+]

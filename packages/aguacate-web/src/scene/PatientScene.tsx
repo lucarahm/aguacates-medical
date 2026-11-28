@@ -1,15 +1,176 @@
+import { useEffect, useRef, useState } from 'react';
+import { DirectionalLight, Mesh, SkinnedMesh, VSMShadowMap, WebGLRenderer } from 'three';
+
+import type { Object3D } from 'three';
+
 import type { Mood, SessionPhase } from '@aguacate/shared';
+
+import { frameStudentView } from './camera/studentView';
+import { createEntrance, entranceDuration } from './patient/entrance';
+import { loadPatient } from './patient/loadPatient';
+import { loadConsultationRoom } from './room';
+
+import type { PatientModel } from './patient/loadPatient';
 
 export interface PatientSceneProps {
   phase: SessionPhase;
   mood: Mood;
   speaking: 'student' | 'patient' | null;
   onSeated: () => void;
+  /** Called once if the room or the patient cannot be loaded or drawn. */
+  onError?: () => void;
 }
 
-// TODO: remove stub
-export const PatientScene = ({ phase, mood, speaking }: PatientSceneProps) => (
-  <div className='grid h-full place-items-center bg-white text-neutral-400'>
-    WS1 scene placeholder: {phase}, {mood}, {speaking ?? 'silent'}
-  </div>
-);
+const disposeMeshes = (scene: Object3D) => {
+  scene.traverse((object) => {
+    if (object instanceof DirectionalLight) {
+      object.shadow.dispose();
+    }
+    if (object instanceof SkinnedMesh) {
+      object.skeleton.dispose();
+    }
+    if (object instanceof Mesh) {
+      object.geometry.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach((material) => material.dispose());
+    }
+  });
+};
+
+export const ConsultationView = ({
+  phase,
+  onSeated,
+  onError,
+  model,
+  replayKey = 0,
+}: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
+  const container = useRef<HTMLDivElement>(null);
+  const latest = useRef({ phase, onSeated, replayKey });
+  const [result, setResult] = useState<{ model: PatientModel; status: 'ready' | 'error' }>();
+  const status = result?.model === model ? result.status : 'loading';
+  const errorRef = useRef(onError);
+
+  useEffect(() => {
+    errorRef.current = onError;
+  }, [onError]);
+
+  useEffect(() => {
+    if (status === 'error') {
+      errorRef.current?.();
+    }
+  }, [status]);
+
+  useEffect(() => {
+    latest.current = { phase, onSeated, replayKey };
+  }, [phase, onSeated, replayKey]);
+
+  useEffect(() => {
+    const element = container.current!;
+    let active = true;
+    let dispose = () => {};
+
+    const start = async () => {
+      const [roomResult, patientResult] = await Promise.allSettled([loadConsultationRoom(), loadPatient(model)]);
+      if (!active || roomResult.status === 'rejected' || patientResult.status === 'rejected') {
+        if (roomResult.status === 'fulfilled') {
+          disposeMeshes(roomResult.value.scene);
+        }
+        if (patientResult.status === 'fulfilled') {
+          disposeMeshes(patientResult.value.scene);
+        }
+        if (active) {
+          setResult({ model, status: 'error' });
+        }
+        return;
+      }
+
+      const { scene, camera } = roomResult.value;
+      const patient = patientResult.value;
+      scene.add(patient.scene);
+      dispose = () => disposeMeshes(scene);
+      const renderer = new WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = VSMShadowMap;
+      element.prepend(renderer.domElement);
+      renderer.domElement.style.display = 'block';
+      renderer.domElement.setAttribute('aria-label', 'Consultation room with animated patient');
+
+      const resize = () => {
+        const width = Math.max(1, element.clientWidth);
+        const height = Math.max(1, element.clientHeight);
+        frameStudentView(camera, width / height);
+        renderer.setSize(width, height);
+      };
+      const observer = new ResizeObserver(resize);
+      observer.observe(element);
+      resize();
+
+      const entrance = createEntrance(patient.rig);
+      let elapsed = 0;
+      let previous = performance.now();
+      let previousPhase: SessionPhase | undefined;
+      let reportedSeated = false;
+      let previousReplay = -1;
+      setResult({ model, status: 'ready' });
+
+      renderer.setAnimationLoop((now) => {
+        const current = latest.current;
+        const dt = Math.max(0, Math.min((now - previous) / 1000, 0.1));
+        previous = now;
+        if (current.phase !== previousPhase || current.replayKey !== previousReplay) {
+          if (current.phase === 'entering') {
+            elapsed = 0;
+            reportedSeated = false;
+          } else if (current.phase === 'live' || current.phase === 'closing') {
+            elapsed = Math.max(elapsed, entranceDuration);
+          }
+          previousPhase = current.phase;
+          previousReplay = current.replayKey;
+        }
+        const present = current.phase === 'entering' || current.phase === 'live' || current.phase === 'closing';
+        patient.scene.visible = present;
+        if (present) {
+          elapsed += dt;
+          patient.rig.apply(entrance.sample(elapsed));
+        }
+        renderer.render(scene, camera);
+        if (current.phase === 'entering' && elapsed >= entranceDuration && !reportedSeated) {
+          reportedSeated = true;
+          current.onSeated();
+        }
+      });
+
+      dispose = () => {
+        renderer.setAnimationLoop(null);
+        observer.disconnect();
+        disposeMeshes(scene);
+        renderer.dispose();
+        renderer.domElement.remove();
+      };
+    };
+
+    void start().catch(() => {
+      dispose();
+      if (active) {
+        setResult({ model, status: 'error' });
+      }
+    });
+    return () => {
+      active = false;
+      dispose();
+    };
+  }, [model]);
+
+  return (
+    <div ref={container} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#e9e9eb' }}>
+      {status !== 'ready' && (
+        <p role='status' style={{ textAlign: 'center', paddingTop: '2rem' }}>
+          {status === 'loading' ? 'Loading consultation room…' : 'The consultation room could not be displayed.'}
+        </p>
+      )}
+    </div>
+  );
+};
+
+export const PatientScene = (props: PatientSceneProps) => <ConsultationView {...props} model='masculine' />;

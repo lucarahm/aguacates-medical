@@ -2,16 +2,27 @@
 
 **Owner:** WS2 (Alan). Brief: `docs/streams/WS2-voice.md`.
 
-**Contract:** `index.ts` exports `useSession()` and the `SessionController` interface. Do not change the interface without the integrator.
+**Contract:** `index.ts` exports `useSession(options?): SessionController` and the `SessionController` type. The session screen owns the hook and passes `{ mode }` from the start request.
 
-Suggested files:
+## Flow
 
-| File | Content |
+1. Call `POST /api/sessions` and pass the `StartSessionResponse` to `connect(start)`. The hook asks for the microphone, opens a WebRTC connection to the OpenAI Realtime API with the ephemeral key, and sets `phase` to `entering`. The microphone stays muted. If `end()` runs or the screen closes while `connect` waits, the hook releases the microphone and the connection and `connect` rejects with an `AbortError`. If the connection fails, `phase` goes back to `briefing` and `connect` rejects with the error.
+2. Call `goLive()` when the student enters the room. The microphone opens and the countdown starts from `timeLimitSec`. If the student says nothing for 10 seconds, the patient says `openingLine`. A second call does nothing.
+3. Call `end(reason)` to close the connection. It returns a `SessionRecord` that is validated with `SessionRecordSchema`. Send it to `POST /api/sessions/:id/finish`.
+
+## Controller fields
+
+| Field | Meaning |
 |---|---|
-| `useSession.ts` | the hook: phase, emotional state, transcript, timer |
-| `realtime.ts` | WebRTC connection to the OpenAI Realtime API with the ephemeral key |
-| `tools.ts` | `set_state` tool definition and handling, validated with `SetStateArgsSchema` |
-| `latency.ts` | per-turn latency samples (`LatencySample`) |
-| `timer.ts` | soft timer (practice) and hard stop (test) |
+| `phase` | `briefing`, `connecting`, `entering`, `live`, `closing` (time is up in test mode), `report` or `walkout` |
+| `state`, `mood` | Latest values from the `set_state` tool |
+| `speaking` | `student`, `patient` or `null` |
+| `transcript` | Final `TranscriptEntry` items. Voice turns have `channel: 'voice'`, `sendText` turns have `channel: 'text'`. |
+| `partial` | The student's in-progress voice transcript, `null` when no turn is in progress |
+| `timeLeftSec` | Seconds left on the countdown. In test mode the hook mutes the microphone at zero and sets `closing`. In practice mode the countdown stays at zero and the session continues. |
+| `paused`, `togglePause()` | Practice mode only: mutes the microphone and stops the countdown. In test mode `togglePause` does nothing. |
+| `extend(seconds)` | Adds time to a running countdown |
+| `connection` | `connecting`, `live` or `lost`, from the `RTCPeerConnection` connection state |
+| `sendText(text)` | Text fallback while `phase` is `live` |
 
-The browser never sees the real OpenAI API key.
+Response latency (end of student speech to first audible patient audio) is debug data. The controller exposes the samples as `latency`. The `SessionRecord` does not contain them.

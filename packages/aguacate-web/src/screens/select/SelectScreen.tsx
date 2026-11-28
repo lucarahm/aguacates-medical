@@ -1,4 +1,360 @@
-// TODO: remove stub
-export const SelectScreen = () => (
-  <main className='grid min-h-screen place-items-center bg-white text-neutral-400'>WS0: select block, level and mode</main>
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+
+import { navigate } from '@/app/router';
+import { Icon, type IconName } from '@/components/Icon';
+import { Logo } from '@/components/Logo';
+import { Menu, MenuBar, MenuGroup, MenuItem, MenuSeparator } from '@/components/Menu';
+import { Segmented } from '@/components/Segmented';
+import { useToast } from '@/components/Toast';
+import { avatarUrl } from '@/lib/avatar';
+import {
+  BLOCK_DESCRIPTION,
+  BLOCK_LABEL,
+  FEEDBACK_FOCUS_LABEL,
+  LEVEL_LABEL,
+  MODE_LABEL,
+  TEST_TIME_LIMIT_SEC,
+  type FeedbackFocus,
+  type StationChoice,
+} from '@/lib/labels';
+
+import type { Block, Level, Mode } from '@aguacate/shared';
+
+import type { Student } from '@/lib/student';
+
+import { DashBackdrop } from './DashBackdrop';
+import { ANCHORS, boardRows, type BoardRow, type Period } from './scoreboard';
+
+import './select.css';
+
+export interface SelectScreenProps {
+  student: Student;
+  onStart: (choice: StationChoice) => void;
+  onSignOut: () => void;
+}
+
+const BLOCKS: { value: Block; icon: IconName }[] = [
+  { value: 'emergency', icon: 'ecg' },
+  { value: 'urology', icon: 'flask' },
+];
+const LEVELS: Level[] = ['easy', 'medium', 'hard'];
+const TIME_LIMITS = [5, 8, 12].map((m) => ({ value: String(m * 60), label: `${m} min` }));
+const MODES: Mode[] = ['practice', 'test'];
+const PERIOD_LABEL: Record<Period, string> = { week: 'This week', month: 'This month', all: 'All time' };
+const fmt = (score: number) => score.toFixed(1);
+const MODE_NOTE: Record<Mode, string> = {
+  practice: 'Soft timer that you can pause and extend. Live transcript and hints are available.',
+  test: 'Hard difficulty only. The session stops at 8 minutes. No transcript and no hints.',
+};
+
+const StudentAvatar = ({ name, className }: { name: string; className?: string }) => (
+  <img className={`student-avatar ${className ?? ''}`} src={avatarUrl(name)} alt='' width={24} height={24} loading='lazy' decoding='async' />
 );
+
+const Row = ({ row, as: Tag = 'li' }: { row: BoardRow; as?: 'li' | 'div' }) => (
+  <Tag className={`board-row ${row.rank <= 3 ? 'is-top' : ''} ${row.isYou ? 'is-you' : ''}`}>
+    <span className='board-row__rank'>{row.rank}</span>
+    <span className='board-row__who'>
+      <StudentAvatar name={row.name} />
+      <span className='board-row__name'>{row.isYou ? `${row.name} (you)` : row.name}</span>
+    </span>
+    {ANCHORS.map((a) => (
+      <span key={a.key} className='board-row__score'>
+        <span className='sr-only'>{a.label}: </span>
+        {fmt(row.scores[a.key])}
+        <span className='score-bar' aria-hidden='true'>
+          <i style={{ width: `${row.scores[a.key] * 10}%` }} />
+        </span>
+      </span>
+    ))}
+    <span className='board-row__score board-row__overall'>
+      <span className='sr-only'>Overall: </span>
+      {fmt(row.metric)}
+    </span>
+  </Tag>
+);
+
+export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps) => {
+  const toast = useToast();
+  const [tab, setTab] = useState<'start' | 'board'>('start');
+  const [showBoard, setShowBoard] = useState(true);
+  const [period, setPeriod] = useState<Period>('week');
+  const [block, setBlock] = useState<Block>('urology');
+  const [mode, setMode] = useState<Mode>('practice');
+  const [practiceLevel, setPracticeLevel] = useState<Level>('medium');
+  const [tutorial, setTutorial] = useState(false);
+  const [practiceLimit, setPracticeLimit] = useState(String(TEST_TIME_LIMIT_SEC));
+  const [focus, setFocus] = useState<FeedbackFocus>('all');
+  const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : Number(practiceLimit);
+  const level: Level = mode === 'test' ? 'hard' : practiceLevel;
+
+  const rows = useMemo(() => boardRows(period, student.displayName), [period, student.displayName]);
+  const you = rows.find((r) => r.isYou);
+
+  const start = (event?: FormEvent) => {
+    event?.preventDefault();
+    onStart({ block, level, mode, tutorial, timeLimitSec, feedbackFocus: focus });
+  };
+
+  return (
+    <div className='screen dash-screen'>
+      <DashBackdrop />
+
+      <MenuBar label='Dashboard menu bar'>
+        <span className='menubar__brand'>
+          <Logo className='menubar__logo' />
+          CATE AI
+        </span>
+        <Menu label='Session'>
+          <MenuItem onSelect={() => start()}>Start session</MenuItem>
+          <MenuItem onSelect={() => navigate({ name: 'history' })}>History…</MenuItem>
+        </Menu>
+        <Menu label='View' className='menubar__optional'>
+          <MenuItem checked={showBoard} onSelect={() => setShowBoard((v) => !v)}>
+            Scoreboard
+          </MenuItem>
+        </Menu>
+        <Menu label='Help' className='menubar__optional'>
+          <MenuItem onSelect={() => toast('Practice: soft timer, transcript and hints. Test: Hard only, hard stop at 8 minutes.')}>
+            Practice and test mode
+          </MenuItem>
+          <MenuItem
+            onSelect={() =>
+              toast(
+                'Average test scores over the chosen period. Ranked by the weighted mean of history, communication, empathy and clinical reasoning.',
+              )
+            }>
+            How the scoreboard works
+          </MenuItem>
+        </Menu>
+        <div className='menubar__end'>
+          <Menu
+            align='right'
+            triggerClassName='menu__trigger user'
+            ariaLabel={`Account: ${student.displayName}`}
+            label={
+              <>
+                <StudentAvatar name={student.displayName} className='user__avatar' />
+                <span className='user__name'>{student.displayName}</span>
+                <Icon name='chevDown' size='xs' />
+              </>
+            }>
+            <MenuItem onSelect={() => navigate({ name: 'history' })}>History…</MenuItem>
+            <MenuSeparator />
+            <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
+          </Menu>
+        </div>
+      </MenuBar>
+
+      <main className={`dash ${showBoard ? '' : 'is-solo'}`} data-tab={tab}>
+        <div className='dash__head'>
+          <Logo className='dash__logo' />
+          <div>
+            <p className='dash__team'>Aguacate Medical</p>
+            <h1 className='dash__title'>CATE AI</h1>
+          </div>
+          {you && (
+            <p className='dash__stats'>
+              <span>
+                <b>{you.tests}</b> test sessions
+              </span>
+              <span>
+                Rank <b>{you.rank}</b>
+              </span>
+            </p>
+          )}
+        </div>
+
+        {showBoard && (
+          <div
+            className='tabs glass glass--frost'
+            role='tablist'
+            aria-label='Dashboard'
+            style={{ '--count': 2, '--index': tab === 'start' ? 0 : 1 } as CSSProperties}>
+            <span className='seg__thumb' aria-hidden='true' />
+            {(['start', 'board'] as const).map((t) => (
+              <button
+                key={t}
+                className='tabs__tab'
+                type='button'
+                role='tab'
+                aria-selected={tab === t}
+                aria-controls={`win-${t}`}
+                onClick={() => setTab(t)}>
+                {t === 'start' ? 'New session' : 'Scoreboard'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {showBoard && (
+          <section className='pane pane--board glass glass--frost' id='win-board' aria-labelledby='t-board'>
+            <div className='pane__bar'>
+              <h2 className='pane__title' id='t-board'>
+                Scoreboard
+              </h2>
+              <MenuGroup>
+                <Menu
+                  align='right'
+                  triggerClassName='pick'
+                  ariaLabel={`Period: ${PERIOD_LABEL[period]}`}
+                  label={
+                    <>
+                      <span>{PERIOD_LABEL[period]}</span>
+                      <Icon name='chevDown' size='xs' />
+                    </>
+                  }>
+                  {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
+                    <MenuItem key={p} radio checked={period === p} onSelect={() => setPeriod(p)}>
+                      {PERIOD_LABEL[p]}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </MenuGroup>
+            </div>
+            <p className='board__scope'>
+              <Icon name='lock' size='xs' />
+              Test mode only. Practice sessions do not count.
+            </p>
+            <div className='board__head board-row' aria-hidden='true'>
+              <span>#</span>
+              <span>Student</span>
+              {ANCHORS.map((a) => (
+                <span key={a.key} className='board-row__score' title={a.label}>
+                  <span className='anchor-label anchor-label--long'>{a.label}</span>
+                  <span className='anchor-label anchor-label--short'>{a.short}</span>
+                </span>
+              ))}
+              <span className='board-row__score board-row__overall' title='Weighted mean of the four domains'>
+                Overall
+              </span>
+            </div>
+            <ol className='board' aria-label='Students ranked by their weighted result in history, communication, empathy and clinical reasoning'>
+              {rows.map((row) => (
+                <Row key={row.key} row={row} />
+              ))}
+            </ol>
+            {you && (
+              <div className='board__you'>
+                <Row row={you} as='div' />
+              </div>
+            )}
+            <p className='pane__foot'>
+              Average score per domain, 0 to 10, over {PERIOD_LABEL[period].toLowerCase()}. Overall weights the four domains equally.
+            </p>
+          </section>
+        )}
+
+        <section className='pane pane--start glass glass--frost' id='win-start' aria-labelledby='t-start'>
+          <div className='pane__bar'>
+            <h2 className='pane__title' id='t-start'>
+              New session
+            </h2>
+          </div>
+          <form className='start' onSubmit={start}>
+            <fieldset className='field-group'>
+              <legend className='label'>Block</legend>
+              <div className='blocks'>
+                {BLOCKS.map((b) => (
+                  <label key={b.value} className='block-card'>
+                    <input type='radio' name='block' value={b.value} checked={block === b.value} onChange={() => setBlock(b.value)} />
+                    <span className='block-card__icon'>
+                      <Icon name={b.icon} />
+                    </span>
+                    <span className='block-card__name'>{BLOCK_LABEL[b.value]}</span>
+                    <span className='block-card__desc'>{BLOCK_DESCRIPTION[b.value]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className='field-group'>
+              <legend className='label'>Mode</legend>
+              <Segmented name='mode' label='Mode' value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))} />
+              <p className='hint-text'>{MODE_NOTE[mode]}</p>
+            </fieldset>
+
+            <fieldset className='field-group'>
+              <legend className='label'>Difficulty</legend>
+              <Segmented
+                name='level'
+                label='Difficulty'
+                value={level}
+                onChange={setPracticeLevel}
+                options={LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l], disabled: mode === 'test' && l !== 'hard' }))}
+              />
+            </fieldset>
+
+            <div className='start__pair'>
+              <fieldset className='field-group'>
+                <legend className='label'>Time limit</legend>
+                <Segmented
+                  name='time'
+                  label='Time limit'
+                  value={String(timeLimitSec)}
+                  onChange={setPracticeLimit}
+                  options={TIME_LIMITS.map((t) => ({
+                    value: t.value,
+                    label: t.label,
+                    disabled: mode === 'test' && Number(t.value) !== TEST_TIME_LIMIT_SEC,
+                  }))}
+                />
+              </fieldset>
+              <label className='field'>
+                <span className='label'>Feedback focus</span>
+                <span className='select-wrap'>
+                  <select className='input' value={focus} onChange={(e) => setFocus(e.target.value as FeedbackFocus)}>
+                    {(Object.keys(FEEDBACK_FOCUS_LABEL) as FeedbackFocus[]).map((f) => (
+                      <option key={f} value={f}>
+                        {FEEDBACK_FOCUS_LABEL[f]}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name='chevDown' size='sm' />
+                </span>
+              </label>
+            </div>
+            <p className='hint-text start__pair-note'>
+              {mode === 'test'
+                ? 'Test mode always lasts 8 minutes, as in the exam.'
+                : 'The feedback explains the chosen domain in more depth. The grading does not change.'}
+            </p>
+
+            <label className='switch tutorial-toggle' aria-label='Tutorial'>
+              <span className='tutorial-toggle__text'>
+                <span className='tutorial-toggle__title'>Tutorial</span>
+                <span className='hint-text'>A short tour of the controls before the timer starts and the patient enters.</span>
+              </span>
+              <input type='checkbox' role='switch' aria-checked={tutorial} checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} />
+              <span className='switch__track' />
+            </label>
+
+            <dl className='summary'>
+              <div>
+                <dt>Patient</dt>
+                <dd>Random case and mask</dd>
+              </div>
+              <div>
+                <dt>Scoreboard</dt>
+                <dd>{mode === 'test' ? 'Counts' : 'Does not count'}</dd>
+              </div>
+              {tutorial && (
+                <div>
+                  <dt>Tutorial</dt>
+                  <dd>Before the timer starts</dd>
+                </div>
+              )}
+            </dl>
+
+            <div className='start__go'>
+              <button className='btn btn--primary btn--wide btn--lg' type='submit'>
+                Start session
+                <Icon name='arrowRight' size='sm' />
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  );
+};

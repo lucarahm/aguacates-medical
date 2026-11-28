@@ -12,7 +12,7 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
 │   └── streams/              one brief per stream; each owner fills in "Results"
 ├── resources/                challenge material from Avelios
 ├── data/                     WS3
-│   ├── seed/                 JSON seed files for diagnoses, cases and masks
+│   ├── seed/                 JSON seed files: diagnoses.json, masks.json, cases/*.json (loaded at server start)
 │   └── eval/scenarios/       evaluation harness scenarios
 └── packages/
     ├── aguacate-shared/src/  contracts (integrator): db/schema.ts (Drizzle tables), db/zod.ts (drizzle-zod), json.ts, enums.ts, api.ts
@@ -21,7 +21,8 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
     │   ├── index.ts          mounts all routes under /api (integrator)
     │   ├── env.ts            environment variables (integrator)
     │   ├── realtime/         WS2: mintEphemeralKey
-    │   ├── patient/          WS3: POST /api/sessions, loader, picker, prompt builder
+    │   ├── students/         WS3: POST /api/students/identify
+    │   ├── patient/          WS3: POST /api/sessions, seed loader, loader, picker, prompt builder
     │   ├── creator/          WS0: patient creator API
     │   ├── eval/             WS3: patient evaluation harness
     │   ├── grader/           WS4: finish, feedback, grading
@@ -31,14 +32,16 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
     └── aguacate-web/
         ├── PRODUCT.md        product context (integrator)
         ├── public/models/    WS1: GLB models
+        ├── public/scene/     WS0: queue.webp (identify screen backdrop)
         └── src/
             ├── App.tsx       routes screens (integrator)
             ├── main.tsx      entry (integrator)
             ├── app/          router.ts, api.ts (integrator)
             ├── scene/        WS1: PatientScene (room, patient, eyes, camera, dev)
-            ├── session/      WS2: useSession (WebRTC, tools, latency, timer)
+            ├── session/      WS2: useSession (WebRTC, tools, latency, timer); no separate dev harness
             ├── screens/
-            │   ├── session/  WS0: SessionFlow
+            │   ├── identify/ WS0: sign-in with display name and birth date
+            │   ├── session/  WS0: SessionFlow, live screen, demo mode
             │   ├── select/   WS0
             │   ├── briefing/ WS0
             │   ├── report/   WS0
@@ -58,7 +61,9 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
 | `PatientScene` | WS1 | WS0 session screen | `packages/aguacate-web/src/scene/index.ts` |
 | `useSession` | WS2 | WS0 session screen | `packages/aguacate-web/src/session/index.ts` |
 | `mintEphemeralKey` | WS2 | WS3 `POST /api/sessions` | `packages/aguacate-server/src/realtime/index.ts` |
+| `POST /api/students/identify` | WS3 | WS0 identify screen | `packages/aguacate-server/src/students/index.ts` |
 | `POST /api/sessions` | WS3 | WS0 briefing screen | `packages/aguacate-server/src/patient/index.ts` |
+| `seedDatabase` | WS3 | server start (`index.ts`) | `packages/aguacate-server/src/patient/seed.ts` |
 | finish and feedback routes | WS4 | WS0 report screen, WS4 feedback screen | `packages/aguacate-server/src/grader/index.ts` |
 | database functions | WS4 | WS3 (store the chosen case and mask), WS4 | `packages/aguacate-server/src/db/` |
 | `getJson`, `postJson` | integrator | all screens | `packages/aguacate-web/src/app/api.ts` |

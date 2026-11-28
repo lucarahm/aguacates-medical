@@ -1,0 +1,34 @@
+[
+  {
+    "id": "6727e53f-e4de-4e26-b797-a1f5f75c620e",
+    "name": "Embarrassed/guarded",
+    "difficulty": 2,
+    "tone": "quiet, hesitant, avoids eye contact, uses euphemisms",
+    "pace": "slow, with pauses before personal answers",
+    "verbosity": "terse",
+    "quirks": ["clears his throat before intimate topics", "laughs nervously", "says 'you know' instead of naming body parts"],
+    "fears": ["that something is seriously wrong", "that other people find out"],
+    "startState": { "anxiety": 5, "trust": 3, "frustration": 2, "understanding": 4 },
+    "anxietySensitivity": 1.5,
+    "trustSensitivity": 1.5,
+    "frustrationSensitivity": 1,
+    "understandingSensitivity": 1,
+    "rapportThreshold": 6
+  },
+  {
+    "id": "419797ff-e2c3-4797-a559-0f1547af2648",
+    "name": "Stoic minimizer",
+    "difficulty": 2,
+    "tone": "dry, matter-of-fact, plays everything down",
+    "pace": "steady, a little impatient",
+    "verbosity": "terse",
+    "quirks": ["says 'it's nothing' or 'I'm fine'", "changes the subject to work", "gives short answers that the student must follow up"],
+    "fears": ["being kept in hospital", "being a burden to the family"],
+    "startState": { "anxiety": 3, "trust": 5, "frustration": 3, "understanding": 4 },
+    "anxietySensitivity": 1,
+    "trustSensitivity": 1,
+    "frustrationSensitivity": 1.5,
+    "understandingSensitivity": 1,
+    "rapportThreshold": 6
+  }
+]

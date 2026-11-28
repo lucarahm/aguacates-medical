@@ -22,22 +22,11 @@ export const BAND_LABELS: Record<Band, string> = {
   pass: 'Pass',
 };
 
+/** Hex copies of the --pass, --borderline and --fail tokens: SVG attributes in the charts need plain colours. */
 export const BAND_DOT: Record<Band, string> = {
-  fail: '#ff3b30',
-  borderline: '#ff9500',
-  pass: '#34c759',
-};
-
-export const BAND_TEXT: Record<Band, string> = {
-  fail: '#c4180d',
-  borderline: '#b25000',
-  pass: '#1d7a37',
-};
-
-export const BAND_TINT: Record<Band, string> = {
-  fail: '#ffefee',
-  borderline: '#fff3e0',
-  pass: '#e8f8ed',
+  fail: '#b8382d',
+  borderline: '#c9893d',
+  pass: '#3d8a7a',
 };
 
 export const formatTime = (ms: number): string => {

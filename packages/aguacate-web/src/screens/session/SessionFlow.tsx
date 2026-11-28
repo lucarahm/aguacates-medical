@@ -1,4 +1,170 @@
-import { SelectScreen } from '../select/SelectScreen';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { z } from 'zod';
 
-// TODO: remove stub
-export const SessionFlow = () => <SelectScreen />;
+import { ApiError, postJson } from '@/app/api';
+import { navigate } from '@/app/router';
+import { Logo } from '@/components/Logo';
+import { MenuBar } from '@/components/Menu';
+import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labels';
+
+import {
+  StartSessionResponseSchema,
+  type EndReason,
+  type SessionRecord,
+  type StartSessionRequest,
+  type StartSessionResponse,
+  type StudentReport,
+} from '@aguacate/shared';
+
+import type { Student } from '@/lib/student';
+
+import { BriefingScreen } from '../briefing/BriefingScreen';
+import { ReportScreen } from '../report/ReportScreen';
+import { SelectScreen } from '../select/SelectScreen';
+import { DEMO_SCRIPTS } from './demo';
+import { LiveSession } from './LiveSession';
+
+import './stage.css';
+
+export interface SessionFlowProps {
+  student: Student;
+  onIdentify: (displayName: string, birthDate: string) => Promise<Student>;
+  onSignOut: () => void;
+}
+
+/** Null starts demo mode: the voice service is not configured or did not answer. */
+type Start = StartSessionResponse | null;
+
+type Step =
+  | { name: 'select' }
+  | { name: 'briefing'; choice: StationChoice; start: Start | undefined }
+  | { name: 'live'; choice: StationChoice; start: Start }
+  | { name: 'report'; choice: StationChoice; endReason: EndReason; record: SessionRecord | null };
+
+const DEMO_NOTE = 'Demo mode: the voice service is not configured. The patient follows a script.';
+
+const FinishResponseSchema = z.object({ status: z.string() });
+
+const timeLimitOf = (choice: StationChoice) => (choice.mode === 'test' ? TEST_TIME_LIMIT_SEC : (choice.timeLimitSec ?? TEST_TIME_LIMIT_SEC));
+
+const requestStart = (studentId: string, { block, level, mode }: StationChoice) => {
+  const body: StartSessionRequest = { studentId, block, level, mode };
+  return postJson('/sessions', body, StartSessionResponseSchema);
+};
+
+const isUnknownStudent = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('student not found');
+
+const OverScene = ({ choice, children }: { choice: StationChoice; children: ReactNode }) => (
+  <div className='screen sheet-screen'>
+    <div className='sheet-bg' aria-hidden='true' />
+    <MenuBar label='Session menu bar'>
+      <span className='menubar__brand'>
+        <Logo className='menubar__logo' />
+        CATE AI
+      </span>
+      <span className='menubar__end live__station'>{stationLine(choice)}</span>
+    </MenuBar>
+    {children}
+  </div>
+);
+
+export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps) => {
+  const [step, setStep] = useState<Step>({ name: 'select' });
+  const briefingChoice = step.name === 'briefing' ? step.choice : null;
+  // Read through a ref: identifying again replaces the student, which must not restart the request.
+  const identity = useRef({ student, onIdentify });
+
+  useEffect(() => {
+    identity.current = { student, onIdentify };
+  }, [student, onIdentify]);
+
+  useEffect(() => {
+    if (!briefingChoice) {
+      return;
+    }
+    let active = true;
+    const current = identity.current;
+    const load = async (): Promise<Start> => {
+      try {
+        return await requestStart(current.student.id, briefingChoice);
+      } catch (error) {
+        // An id from an older database: identify again with the same name and birth date, then retry once.
+        if (!isUnknownStudent(error)) {
+          return null;
+        }
+        try {
+          const again = await current.onIdentify(current.student.displayName, current.student.birthDate);
+          return await requestStart(again.id, briefingChoice);
+        } catch {
+          return null;
+        }
+      }
+    };
+    void load().then((start) => {
+      if (active) {
+        setStep((s) => (s.name === 'briefing' && s.choice === briefingChoice ? { ...s, start } : s));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [briefingChoice]);
+
+  const submit = async (record: SessionRecord | null, report: StudentReport) => {
+    if (!record) {
+      navigate({ name: 'feedback', sessionId: 'demo' });
+      return;
+    }
+    try {
+      await postJson(`/sessions/${record.sessionId}/finish`, { ...record, report }, FinishResponseSchema);
+    } catch (error) {
+      // 409: the session was already submitted, so the feedback exists.
+      if (!(error instanceof ApiError && error.status === 409)) {
+        throw error;
+      }
+    }
+    navigate({ name: 'feedback', sessionId: record.sessionId });
+  };
+
+  switch (step.name) {
+    case 'select':
+      return <SelectScreen student={student} onSignOut={onSignOut} onStart={(choice) => setStep({ name: 'briefing', choice, start: undefined })} />;
+    case 'briefing': {
+      const { choice, start } = step;
+      const script = DEMO_SCRIPTS[choice.block];
+      return (
+        <OverScene choice={choice}>
+          <BriefingScreen
+            choice={choice}
+            station={start?.briefing.station ?? script.station}
+            task={start?.briefing.task ?? script.task}
+            timeLimitSec={timeLimitOf(choice)}
+            loading={start === undefined}
+            note={start === null ? DEMO_NOTE : undefined}
+            onBack={() => setStep({ name: 'select' })}
+            onEnter={() => {
+              if (start !== undefined) {
+                setStep({ name: 'live', choice, start });
+              }
+            }}
+          />
+        </OverScene>
+      );
+    }
+    case 'live':
+      return (
+        <LiveSession
+          choice={step.choice}
+          timeLimitSec={timeLimitOf(step.choice)}
+          start={step.start}
+          onEnd={(endReason, record) => setStep({ name: 'report', choice: step.choice, endReason, record })}
+        />
+      );
+    case 'report':
+      return (
+        <OverScene choice={step.choice}>
+          <ReportScreen endReason={step.endReason} onSubmit={(report) => submit(step.record, report)} />
+        </OverScene>
+      );
+  }
+};

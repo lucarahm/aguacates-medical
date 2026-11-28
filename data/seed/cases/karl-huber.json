@@ -1,0 +1,179 @@
+{
+  "id": "a254fc4e-cdf0-4c0d-91a6-5e7d99a0aadd",
+  "title": "Carpenter who downplays exertional chest tightness",
+  "difficulty": 2,
+  "demographics": { "name": "Karl Huber", "age": 64, "sex": "male", "job": "carpenter", "country": "AT" },
+  "voice": "cedar",
+  "backstory": "Karl runs a small carpentry workshop with his son and still works most days. His wife Maria drove him to the emergency department this morning after he had to stop and sit down while carrying the bins. He hates hospitals and is worried about a big job that starts next week.",
+  "openingLine": "Honestly, it's probably nothing. My wife made me come.",
+  "primaryDiagnosisId": "26feb28a-f9ef-4144-9254-5f16f51221f3",
+  "comorbidityIds": [],
+  "differentialIds": [
+    "dd3ca45d-142f-4419-8f0a-eb55e6a85487",
+    "3da8b1d6-8959-4ad9-b1f4-6916061c8323",
+    "dfe63500-1609-487f-ba3e-91716dff1e0e",
+    "fdd51717-2d01-4767-817b-a0902cbabed7"
+  ],
+  "nextSteps": [
+    "12-lead ECG within 10 minutes",
+    "Serial high-sensitivity troponin",
+    "Aspirin 300 mg if there is no contraindication",
+    "Cardiac monitoring",
+    "Cardiology review and admission",
+    "Smoking cessation advice"
+  ],
+  "challengeQuestions": ["Can I go home after this?", "It's not my heart, is it?"],
+  "hints": [
+    "Ask how the episodes changed over the last days.",
+    "Ask whether it ever happened at rest or at night.",
+    "Ask about smoking and other risk factors."
+  ],
+  "excludedMaskIds": ["6727e53f-e4de-4e26-b797-a1f5f75c620e"],
+  "reviewedBy": null,
+  "facts": [
+    {
+      "id": "1fcf8157-9790-4ad6-9285-fb136e43a886",
+      "featureId": "6375ed25-f711-46e1-b69a-e4a79d1b1440",
+      "category": "complaint",
+      "topic": "chest tightness on exertion",
+      "content": "A tight, heavy feeling in the middle of my chest when I walk up the hill or carry something heavy. It goes away after a few minutes of rest. It started about three weeks ago.",
+      "present": true,
+      "tier": "volunteer",
+      "redFlag": false,
+      "vagueAnswer": "A bit of a tight chest now and then, for a while now, I think."
+    },
+    {
+      "id": "a59f9c45-f7ab-45b9-b98a-b99c41e8b1e7",
+      "featureId": "55264491-29f0-45ce-ae4b-7c338453df5c",
+      "category": "symptom",
+      "topic": "radiation and sweating",
+      "content": "It goes into my left arm, and this morning I was sweating with it.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "d78fea23-d03d-4c5d-9b2d-4e27c946e5df",
+      "featureId": "068451dd-e685-4574-840a-80f13b1ebaa9",
+      "category": "symptom",
+      "topic": "progression",
+      "content": "In the last four days it comes with less effort. This morning it came while carrying the bins to the street and lasted about ten minutes.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "376377b7-9255-4fd5-9538-1bc963006bc3",
+      "featureId": "8b0006b5-6d12-42cd-9a77-42b6b8263235",
+      "category": "symptom",
+      "topic": "pain at rest or at night",
+      "content": "Two nights ago it woke me up for a few minutes. I thought it was the dinner.",
+      "present": true,
+      "tier": "never_unless_specific",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "b57b8d80-51b0-4057-ad2f-6f5ea2c29c94",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "tearing pain to the back",
+      "content": "No tearing or ripping pain, nothing goes through to my back.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "5d36da8e-55c7-4bb3-9cc7-837c32042019",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "leg swelling and long journeys",
+      "content": "No swollen or painful calf, no long journey or operation recently.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "1ba6660f-746d-453e-bacb-2e01dde3886d",
+      "featureId": null,
+      "category": "history",
+      "topic": "past medical history",
+      "content": "High blood pressure for about eight years. The family doctor said my cholesterol was high too, but I never started a tablet for it.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "75fd30ca-959e-42c3-b9f1-29697fb54782",
+      "featureId": null,
+      "category": "medication",
+      "topic": "blood pressure tablets",
+      "content": "Ramipril 5 mg in the morning. I forget it a lot, maybe I take it three or four days a week.",
+      "present": true,
+      "tier": "on_rapport",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "096ac975-b6c7-44e3-a9bf-d2c751fbef1c",
+      "featureId": null,
+      "category": "allergy",
+      "topic": "allergies",
+      "content": "No allergies that I know of.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "773416be-d07f-405f-af3f-87d106854c1e",
+      "featureId": null,
+      "category": "social",
+      "topic": "smoking",
+      "content": "20 cigarettes a day for 30 years.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "71d446da-a3ae-4e7a-9bd0-459d7efd854e",
+      "featureId": null,
+      "category": "family",
+      "topic": "family history",
+      "content": "My older brother had a bypass operation on his heart at 58.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "11262404-2ff3-4c49-a230-e958c1814d80",
+      "featureId": null,
+      "category": "lifestyle",
+      "topic": "alcohol",
+      "content": "A few beers at the weekend, not during the week.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    }
+  ],
+  "emotionalCues": [
+    {
+      "id": "be7dbae0-b8b8-4e3c-9f7a-78dd43b22a1a",
+      "statement": "I can't be off work. We start a big job next week and my son can't do it alone.",
+      "expectedResponse": "Acknowledge the worry about work and explain clearly why the symptoms need urgent checks today."
+    },
+    {
+      "id": "3658f624-88ca-4fcd-a911-eb3f5a0978ed",
+      "statement": "My brother had his heart done. I don't want to end up like him.",
+      "expectedResponse": "Name the fear, show understanding, and explain what happens next."
+    }
+  ]
+}

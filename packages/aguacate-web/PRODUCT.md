@@ -60,7 +60,7 @@ Success means:
 |---|---|---|
 | Patient | random pair at the chosen difficulty | random pair at Hard |
 | Timer | soft: pause and extend | hard stop at 8 minutes |
-| Live transcript | visible by default, can be hidden | hidden |
+| Live transcript | hidden by default, opens from the dock | none |
 | Hint button | available | none |
 | Feedback | full | full |
 
@@ -68,7 +68,7 @@ A test is a simulation, not a real exam. Both modes are saved to history.
 
 ### Use environment
 
-- Desktop browsers only: Chrome, Firefox, Safari on laptops. Phones and tablets are out of scope.
+- Desktop first: Chrome, Firefox, Safari on laptops. The interface also works on phones from 390 px wide: one window at a time, the dock at the bottom, inputs at 16 px. The demo and the judges use laptops.
 - Headset or laptop microphone. The demo room is loud.
 - The student looks at the patient most of the time. Text on screen during the session competes with the conversation.
 
@@ -87,7 +87,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 ### 1. Select (`#/`)
 
 - **Job:** start a session in under 10 seconds.
-- **Content:** block choice (urology, emergency care), difficulty (Easy, Medium, Hard), mode (practice, test), a start action, a link to history.
+- **Content:** block choice (urology, emergency care), difficulty (Easy, Medium, Hard), mode (practice, test), time limit (practice only: 5, 8 or 12 minutes; test is always 8), feedback focus (one domain the feedback explains in more depth; grading does not change), a tutorial switch (a guided tour of the session controls before the timer starts), a start action, a link to history.
 - **States:** default; test mode chosen (difficulty is fixed to Hard).
 - **Data:** `StartSessionRequest` (`block`, `level`, `mode`, `studentId`).
 
@@ -151,7 +151,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 
 - English only, for speech and for the interface.
 - Voice runs through the OpenAI Realtime API over WebRTC. Low latency is graded. Nothing in the interface may delay the voice.
-- Numeric scores never reach the student.
+- The scoreboard shows each student's average test scores (0 to 10) per domain over the chosen period. The feedback for a single session shows bands only.
 - The patient's emotion is shown only through the visor eyes and the voice. The interface does not show the live emotion values to the student during the session.
 - Terminology, used the same way everywhere: **diagnosis**, **clinical feature**, **fact** (objective truth), **finding** (what the student uncovered), **case**, **mask**, **block**, **station**, **difficulty** (Easy, Medium, Hard), **mode** (practice, test), **disclosure tier**, **vague answer**, **pertinent negative**, **emotional state**, **pass / borderline / fail**, **patient creator**.
 - Undecided: examination results on request (vitals and examination during the session), note taking during the session.
@@ -159,7 +159,8 @@ Each surface lists its job, its content and its states. The data shapes come fro
 
 ## Brand Commitments
 
-- **Name:** CATE AI. CATE stands for Clinical Anamnesis Training Environment. The team is called Aguacate. No logo, colours or fonts exist yet.
+- **Name:** CATE AI. CATE stands for Clinical Anamnesis Training Environment. The team is called Aguacate.
+- **Visual system (glassmorphism, from the inspiration book demo):** frosted mint-tinted glass windows in a macOS desktop metaphor: a menu bar, a dock and windows that minimize into it. One desaturated blue-green hue (`#395467` and its tints) for the interface, red (`#e83c2e`) only for the patient and the brand. Logo: a low-poly avocado half with a red pit (`src/components/Logo.tsx`). Fonts: Inter for all text, JetBrains Mono only for the timer and timestamps. Tokens: `src/styles/theme.css`.
 - **Binding scene constraints set by the team:**
   - A pure white room with little to no texture. The patient and the interaction are the only focus.
   - A flat-shaded low-poly mannequin, inspired by the look of the game Superhot. Do not copy its characters or assets.

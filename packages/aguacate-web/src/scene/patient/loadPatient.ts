@@ -15,5 +15,5 @@ export const loadPatient = async (model: PatientModel) => {
       object.receiveShadow = true;
     }
   });
-  return { scene, rig: createPatientRig(scene) };
+  return { scene, rig: createPatientRig(scene, model === 'masculine' ? 1.26 : 1.18) };
 };

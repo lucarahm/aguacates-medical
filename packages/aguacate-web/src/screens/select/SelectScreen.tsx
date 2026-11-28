@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 
 import { navigate } from '@/app/router';
 import { Icon, type IconName } from '@/components/Icon';
@@ -17,6 +17,7 @@ import {
   type FeedbackFocus,
   type StationChoice,
 } from '@/lib/labels';
+import { preloadScene } from '@/scene';
 
 import type { Block, Level, Mode } from '@aguacate/shared';
 
@@ -87,6 +88,12 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const [focus, setFocus] = useState<FeedbackFocus>('all');
   const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : Number(practiceLimit);
   const level: Level = mode === 'test' ? 'hard' : practiceLevel;
+
+  // Warm the 3D room while the student picks a station, so the briefing and the live screen open without a load.
+  useEffect(() => {
+    const id = window.setTimeout(() => preloadScene(), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const rows = useMemo(() => boardRows(period, student.displayName), [period, student.displayName]);
   const you = rows.find((r) => r.isYou);

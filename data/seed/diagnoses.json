@@ -198,5 +198,117 @@
     "nextSteps": [],
     "reviewedBy": null,
     "features": []
+  },
+  {
+    "id": "45da9741-808a-4c8d-8322-988839e49a62",
+    "name": "Testicular germ cell tumour",
+    "icd10": "C62.9",
+    "block": "urology",
+    "differentialIds": [
+      "31eae479-637b-45da-88af-aeefb8875711",
+      "1f58f896-cbc7-48fc-b933-39f10b8e7b34",
+      "c5b23a63-ad95-48a6-b7de-675f73655ef7",
+      "81a49387-8837-4754-a07a-29c999b1f454"
+    ],
+    "nextSteps": [
+      "Scrotal ultrasound within days",
+      "Tumour markers: AFP, beta-hCG and LDH",
+      "Urgent referral to urology (two-week pathway)",
+      "Offer sperm banking before any treatment",
+      "Clear explanation of the next steps and a safety net for new symptoms"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "404d24d9-a6dc-449e-980a-7ab244e8def2",
+        "category": "complaint",
+        "topic": "testicular lump",
+        "clinical": "Firm, painless intratesticular mass",
+        "layExample": "There's a hard lump on my testicle.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "c1251622-f841-4702-b93a-fe2435a58982",
+        "category": "symptom",
+        "topic": "pain",
+        "clinical": "Painless swelling, or a dull ache and heaviness in the scrotum",
+        "layExample": "It doesn't really hurt, it just feels heavy.",
+        "prevalence": "common",
+        "redFlag": true,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "f8058689-9542-4188-bd47-2f09678d49b8",
+        "category": "symptom",
+        "topic": "onset and growth",
+        "clinical": "Noticed weeks ago, slowly enlarging",
+        "layExample": "I think it's got bigger.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "222aec8e-715a-44cd-9d20-32a7ad31eb01",
+        "category": "history",
+        "topic": "undescended testis",
+        "clinical": "History of cryptorchidism or orchidopexy, the strongest risk factor",
+        "layExample": "One of them didn't come down when I was a baby.",
+        "prevalence": "occasional",
+        "redFlag": true,
+        "defaultTier": "never_unless_specific"
+      },
+      {
+        "id": "9df377a5-b24c-4112-acca-d6da22fa123a",
+        "category": "symptom",
+        "topic": "breast tenderness",
+        "clinical": "Gynaecomastia or breast tenderness from beta-hCG secretion",
+        "layExample": "My nipples have been sore.",
+        "prevalence": "rare",
+        "redFlag": false,
+        "defaultTier": "never_unless_specific"
+      }
+    ]
+  },
+  {
+    "id": "31eae479-637b-45da-88af-aeefb8875711",
+    "name": "Epididymo-orchitis",
+    "icd10": "N45.9",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "1f58f896-cbc7-48fc-b933-39f10b8e7b34",
+    "name": "Hydrocele",
+    "icd10": "N43.3",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "c5b23a63-ad95-48a6-b7de-675f73655ef7",
+    "name": "Varicocele",
+    "icd10": "I86.1",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "81a49387-8837-4754-a07a-29c999b1f454",
+    "name": "Spermatocele",
+    "icd10": "N43.4",
+    "block": "urology",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
   }
 ]

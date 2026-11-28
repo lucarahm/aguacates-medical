@@ -7,6 +7,7 @@ import { FeedbackScreen } from '@/screens/feedback';
 import { HistoryScreen } from '@/screens/history';
 import { IdentifyScreen } from '@/screens/identify';
 import { SessionFlow } from '@/screens/session';
+import { VoiceLabScreen } from '@/screens/voice-lab';
 
 const Routes = () => {
   const route = useRoute();
@@ -21,6 +22,8 @@ const Routes = () => {
       return <FeedbackScreen sessionId={route.sessionId} />;
     case 'history':
       return student ? <HistoryScreen /> : <IdentifyScreen onIdentify={identify} />;
+    case 'voice-lab':
+      return import.meta.env.DEV ? <VoiceLabScreen /> : <IdentifyScreen onIdentify={identify} />;
     case 'session':
       return student ? <SessionFlow student={student} onIdentify={identify} onSignOut={signOut} /> : <IdentifyScreen onIdentify={identify} />;
   }

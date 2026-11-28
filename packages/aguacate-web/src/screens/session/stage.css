@@ -61,3 +61,13 @@
     radial-gradient(50% 45% at 10% 10%, rgba(255, 255, 255, 0.9), transparent 70%),
     linear-gradient(160deg, var(--mint-50), var(--mint-100) 55%, #d6e3e6);
 }
+
+/* The consultation room behind the briefing card, out of focus, so the room is loaded before the patient enters. */
+.sheet-room {
+  position: absolute;
+  inset: -2%;
+  filter: blur(7px) saturate(0.85) brightness(1.04);
+  transform: scale(1.03);
+  pointer-events: none;
+  animation: fade 600ms var(--ease);
+}

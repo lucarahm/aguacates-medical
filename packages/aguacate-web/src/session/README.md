@@ -26,3 +26,11 @@
 | `sendText(text)` | Text fallback while `phase` is `live` |
 
 Response latency (end of student speech to first audible patient audio) is debug data. The controller exposes the samples as `latency`. The `SessionRecord` does not contain them.
+
+## Room sound
+
+`roomSound.ts` routes the patient voice through a light high-pass, a presence dip, a softer top end and a short room reverb, so the voice sounds like a person across a desk. It adds no network latency. The live screen toggles it in View, Room sound; the choice is stored per browser.
+
+## Voice lab
+
+`speakSample.ts` plays one patient answer to one doctor line. The voice lab at `#/voice-lab` uses it to compare voices, models and room sound. The page and its server route (`/api/voice-lab/*`) exist only in development.

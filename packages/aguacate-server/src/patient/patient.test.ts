@@ -33,12 +33,16 @@ const post = (app: Hono, path: string, body: unknown) =>
   app.request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('seed', () => {
-  test('loads both demo patients and is idempotent', () => {
+  test('loads the demo patients and is idempotent', () => {
     const db = seededDb();
     const first = count(db);
-    expect(first.cases).toBe(2);
+    expect(first.cases).toBe(3);
     expect(first.masks).toBeGreaterThanOrEqual(1);
-    expect(listCasesForBlock(db, 'urology').map((c) => c.demographics.name)).toEqual(['Thomas Berger']);
+    expect(
+      listCasesForBlock(db, 'urology')
+        .map((c) => c.demographics.name)
+        .sort(),
+    ).toEqual(['Lukas Brandt', 'Thomas Berger']);
     expect(listCasesForBlock(db, 'emergency').map((c) => c.demographics.name)).toEqual(['Karl Huber']);
     seedDatabase(db);
     expect(count(db)).toEqual(first);
@@ -50,6 +54,32 @@ describe('seed', () => {
     writeFileSync(join(dir, 'diagnoses.json'), '[]');
     writeFileSync(join(dir, 'masks.json'), '[{"id":"not-a-uuid"}]');
     expect(() => seedDatabase(openDatabase(':memory:'), dir)).toThrow(/masks\.json/);
+  });
+});
+
+describe('anxious urology patient', () => {
+  const lukas = (db: ReturnType<typeof openDatabase>) => listCasesForBlock(db, 'urology').find((c) => c.demographics.name === 'Lukas Brandt')!;
+
+  test('pairs only with the panicking mask', () => {
+    const db = seededDb();
+    const masks = listMasks(db).filter((m) => !lukas(db).excludedMaskIds.includes(m.id));
+    expect(masks.map((m) => m.name)).toEqual(['Panicking catastrophizer']);
+    expect(masks[0]!.startState.anxiety).toBeGreaterThanOrEqual(8);
+  });
+
+  test('the prompt carries the spoken-style rules and keeps the diagnosis out', () => {
+    const db = seededDb();
+    const item = lukas(db);
+    const mask = listMasks(db).find((m) => !item.excludedMaskIds.includes(m.id))!;
+    const text = buildInstructions(item, mask);
+    expect(text).toContain('# How you talk');
+    expect(text).toContain('Never describe actions or feelings in brackets or asterisks');
+    expect(text).toContain('No medical terms');
+    expect(text).toContain('freaking out');
+    expect(text).toContain('three short sentences at most');
+    expect(text).toContain('never say "Let me think about this"');
+    expect(text.toLowerCase()).not.toContain('germ cell');
+    expect(text.toLowerCase()).not.toContain('tumour');
   });
 });
 
@@ -133,10 +163,10 @@ describe('POST /api/sessions', () => {
     expect(body.instructions).toBe('');
     const session = getSession(db, body.sessionId);
     expect(calls[0]!.instructions).toBe(session!.instructions);
-    expect(session?.instructions).toContain('Thomas Berger');
+    expect(session?.instructions).toContain(session!.caseSnapshot.demographics.name);
+    expect(['Thomas Berger', 'Lukas Brandt']).toContain(session!.caseSnapshot.demographics.name);
     expect(session?.status).toBe('started');
     expect(session?.level).toBe('hard');
-    expect(session?.caseSnapshot.demographics.name).toBe('Thomas Berger');
     expect(session?.diagnosisSnapshot.map((d) => d.id)).toContain(session!.caseSnapshot.primaryDiagnosisId);
   });
 });

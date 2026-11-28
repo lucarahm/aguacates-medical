@@ -1,0 +1,1 @@
+export { VoiceLabScreen } from './VoiceLabScreen';

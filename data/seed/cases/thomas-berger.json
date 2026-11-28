@@ -2,8 +2,14 @@
   "id": "0ca84729-2eec-45b1-b8f7-66f87d160a11",
   "title": "Accountant with erection problems on a beta blocker and finasteride",
   "difficulty": 2,
-  "demographics": { "name": "Thomas Berger", "age": 60, "sex": "male", "job": "tax accountant", "country": "DE" },
-  "voice": "ash",
+  "demographics": {
+    "name": "Thomas Berger",
+    "age": 60,
+    "sex": "male",
+    "job": "tax accountant",
+    "country": "DE"
+  },
+  "voice": "cedar",
   "backstory": "Thomas has been married to Sabine for 32 years and has two grown-up daughters. He works full time in a small tax office. His wife pushed him to make this appointment after months of tension at home. He finds it very hard to talk about sex and would rather talk about his blood pressure or his prostate.",
   "openingLine": "Hello, doctor. This is a bit awkward. My wife said I should finally come and see someone about... well, a personal problem.",
   "primaryDiagnosisId": "2f02f0e4-b5e3-4de3-90d8-311cf947f8d9",
@@ -24,7 +30,7 @@
     "Ask about all regular medication and when each one started.",
     "Ask about cardiovascular risk factors."
   ],
-  "excludedMaskIds": ["419797ff-e2c3-4797-a559-0f1547af2648"],
+  "excludedMaskIds": ["419797ff-e2c3-4797-a559-0f1547af2648", "ebcc8fc4-2332-4d1b-b0d3-9cfb48aafaa2"],
   "reviewedBy": null,
   "facts": [
     {

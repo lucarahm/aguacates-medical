@@ -24,6 +24,9 @@ const EntrancePreview = () => {
         <button type='button' onClick={replay}>
           Replay entrance
         </button>
+        <button type='button' disabled={phase !== 'live'} onClick={() => setPhase('walkout')}>
+          Stand up and leave
+        </button>
         <select
           aria-label='Patient model'
           value={model}

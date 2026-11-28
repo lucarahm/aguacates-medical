@@ -28,6 +28,7 @@
     <script type="module">
       import { WebGLRenderer, VSMShadowMap } from 'three';
 
+      import { frameStudentView } from '../camera/studentView.ts';
       import { loadConsultationRoom } from './index.ts';
       const status = document.querySelector('p');
       try {
@@ -39,8 +40,7 @@
         document.body.append(renderer.domElement);
         function draw() {
           renderer.setSize(innerWidth, innerHeight);
-          camera.aspect = innerWidth / innerHeight;
-          camera.updateProjectionMatrix();
+          frameStudentView(camera, innerWidth / innerHeight);
           renderer.render(scene, camera);
         }
         addEventListener('resize', draw);

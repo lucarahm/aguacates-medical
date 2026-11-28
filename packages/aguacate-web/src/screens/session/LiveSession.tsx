@@ -414,6 +414,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
               speaking={session.speaking ?? (studentTalking ? 'student' : null)}
               onSeated={onSeated}
               onError={() => setSceneFailed(true)}
+              lookAround={pan}
             />
           </div>
         </div>
@@ -483,8 +484,13 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
             Zoom when the patient speaks
           </MenuItem>
           <MenuItem checked={pan} onSelect={() => setPan((v) => !v)}>
-            Camera pan
+            Look around with the mouse
           </MenuItem>
+          {session.roomSound && (
+            <MenuItem checked={session.roomSound.on} onSelect={() => session.roomSound?.set(!session.roomSound.on)}>
+              Room sound
+            </MenuItem>
+          )}
           {practice && (
             <MenuItem checked={largeText} onSelect={() => setLargeText((v) => !v)}>
               Larger transcript text

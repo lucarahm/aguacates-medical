@@ -59,6 +59,12 @@ export const masks = sqliteTable('masks', {
   frustrationSensitivity: real('frustration_sensitivity').notNull(),
   understandingSensitivity: real('understanding_sensitivity').notNull(),
   rapportThreshold: real('rapport_threshold').notNull(),
+  /** How the voice should sound: rhythm, pitch, breath, emphasis. Read by the realtime voice model. */
+  delivery: text('delivery'),
+  /** Example lines in the patient's spoken style, for the voice model to imitate. */
+  sampleLines: json<string[]>('sample_lines'),
+  /** Always 1.0 (team decision: other speeds sound unnatural). Kept for older snapshots. */
+  speechSpeed: real('speech_speed'),
 });
 
 export const cases = sqliteTable('cases', {

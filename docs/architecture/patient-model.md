@@ -175,6 +175,8 @@ The patient prompt contains these rules, in order of priority:
 
 | Decision | Why | Rejected |
 |---|---|---|
+| Patient voices: only `marin` and `cedar` (`VOICES` in `@aguacate/shared`) | the other realtime voices sound synthetic in team tests | the full OpenAI voice list |
+| Voice speed always 1.0 for every patient (`VOICE_SPEED` in the realtime module) | any other speed sounds unnatural in team tests | per-mask speeds; the API range 0.25 to 1.5 |
 | Tiered record in the prompt | no extra latency; the tiers feed the feedback | plain record (the model leaks facts); retrieval through a tool call (one round trip per question) |
 | Vague answers on facts, never lies | teaches students to probe; the reviewer approves each vague answer | framing only; free improvisation; a separate `Misreport` type |
 | Diagnosis catalogue; cases select and adapt clinical features | fast patient creator; one review per diagnosis; comparable grading | facts written from scratch per case |

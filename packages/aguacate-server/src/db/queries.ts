@@ -3,12 +3,14 @@ import { desc, eq } from 'drizzle-orm';
 import {
   bandForScore,
   GradePayloadSchema,
+  GradeReportSchema,
   IdentifyRequestSchema,
   SessionInsertSchema,
   SessionSchema,
   StudentSchema,
   type FinishSessionRequest,
-  type GradePayload,
+  type GradePayloadInput,
+  type GradeReport,
   type HistoryItem,
   type Session,
   type Student,
@@ -83,7 +85,7 @@ export const markSessionFailed = (db: Db, id: string): void => {
 };
 
 /** Stores the grade and marks the session graded in one transaction. The overall band is the band of the global domain. */
-export const saveGradeReport = (db: Db, input: { sessionId: string; model: string; payload: GradePayload }) => {
+export const saveGradeReport = (db: Db, input: { sessionId: string; model: string; payload: GradePayloadInput }) => {
   const payload = GradePayloadSchema.parse(input.payload);
   const global = payload.domains.find((d) => d.domain === 'global');
   if (!global) {
@@ -104,7 +106,11 @@ export const saveGradeReport = (db: Db, input: { sessionId: string; model: strin
   return row;
 };
 
-export const getGradeReport = (db: Db, sessionId: string) => db.select().from(gradeReports).where(eq(gradeReports.sessionId, sessionId)).get();
+/** Parses the stored row, so grades saved before newer payload fields existed get their defaults. */
+export const getGradeReport = (db: Db, sessionId: string): GradeReport | undefined => {
+  const row = db.select().from(gradeReports).where(eq(gradeReports.sessionId, sessionId)).get();
+  return row && GradeReportSchema.parse(row);
+};
 
 /** Finished sessions of one student, newest first. `overallBand` is null until graded. */
 export const listHistory = (db: Db, studentId: string): HistoryItem[] =>

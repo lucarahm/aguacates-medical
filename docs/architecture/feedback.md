@@ -43,6 +43,10 @@ The grader compares each patient statement with the case and creates a `PatientC
 - The student sees a flag only when it affects their result (`affectsStudent`). Example: "At 3:10 the patient wrongly denied blood in the urine, so this fact was not counted against you."
 - The grader never counts a fact as missed if the patient contradicted it.
 
+## Written feedback
+
+After scoring, a second, short model call writes a summary per domain, up to five improvement hints and a teacher feedback paragraph. It sees the findings and the bands, never the transcript and never numbers, so the text cannot contradict the result. The student sees the hints and the teacher feedback; the tone labels per student turn and the rubric version stay in the stored grade. Details: `packages/aguacate-server/src/grader/README.md`.
+
 ## Admin view
 
 One route behind a shared password. It lists all sessions, the raw 0 to 10 scores, the debug logs, the prompts and the state traces.

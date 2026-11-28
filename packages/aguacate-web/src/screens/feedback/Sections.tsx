@@ -122,3 +122,24 @@ export const KeyMoments = ({ moments }: { moments: FeedbackFinding[] }) => (
     ))}
   </ol>
 );
+
+/** The written feedback of the grader: one teacher paragraph and up to five concrete hints, the most useful first. */
+export const TeacherFeedback = ({ feedback }: { feedback: FeedbackData['feedback'] }) => (
+  <div className='feedback-teacher'>
+    {feedback.teacherFeedback && <p className='feedback-teacher__text'>{feedback.teacherFeedback}</p>}
+    {feedback.hints.length > 0 && (
+      <ol className='feedback-quotes'>
+        {feedback.hints.map((hint) => (
+          <li key={`${hint.domain}-${hint.at ?? 'x'}-${hint.advice.slice(0, 24)}`} className='feedback-quote feedback-moment'>
+            {hint.at !== null && <Stamp at={hint.at} />}
+            <span>
+              <span className='feedback-teacher__domain'>{DOMAIN_LABELS[hint.domain]}</span>
+              {hint.quote && <span className='feedback-quote__why'>You said: &ldquo;{hint.quote}&rdquo;</span>}
+              <span className='feedback-quote__line'>{hint.advice}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+);

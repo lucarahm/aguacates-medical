@@ -5,11 +5,15 @@ import { BLOCKS, LEVELS, MODES, VOICES } from './enums';
 import {
   BandSchema,
   BirthDateSchema,
+  DemographicsSchema,
   DomainScoreSchema,
   EmotionalStateSchema,
   FindingSchema,
+  HintSchema,
   IsoDateTimeSchema,
   PatientConsistencyFlagSchema,
+  StateLogEntrySchema,
+  StudentReportSchema,
   UuidSchema,
 } from './json';
 import { SessionRecordSchema } from './session';
@@ -62,12 +66,30 @@ export const FinishSessionRequestSchema = SessionRecordSchema;
 export type FinishSessionRequest = z.infer<typeof FinishSessionRequestSchema>;
 
 /** What the student sees: bands, never numeric scores; only flags that affected them. */
+/** The session context the feedback screen shows next to the grade: the case file, the emotion timeline and the reasoning comparison. */
+export const FeedbackContextSchema = z.object({
+  stationTitle: z.string(),
+  patient: DemographicsSchema.pick({ name: true, age: true, sex: true, job: true }),
+  facts: z.array(z.object({ id: UuidSchema, topic: z.string(), redFlag: z.boolean(), present: z.boolean() })),
+  stateLog: z.array(StateLogEntrySchema),
+  report: StudentReportSchema.nullable(),
+  expected: z.object({
+    workingDiagnosis: z.string(),
+    differentials: z.array(z.string()),
+    nextSteps: z.array(z.string()),
+  }),
+});
+export type FeedbackContext = z.infer<typeof FeedbackContextSchema>;
+
 export const StudentFeedbackSchema = z.object({
   sessionId: UuidSchema,
   overallBand: BandSchema,
   domains: z.array(DomainScoreSchema.omit({ score: true }).extend({ band: BandSchema })),
   findings: z.array(FindingSchema),
   patientConsistency: z.array(PatientConsistencyFlagSchema),
+  hints: z.array(HintSchema),
+  teacherFeedback: z.string(),
+  context: FeedbackContextSchema,
 });
 export type StudentFeedback = z.infer<typeof StudentFeedbackSchema>;
 

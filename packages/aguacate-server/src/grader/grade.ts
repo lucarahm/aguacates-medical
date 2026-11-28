@@ -1,4 +1,4 @@
-import { GradePayloadSchema, type GradePayload, type Session } from '@aguacate/shared';
+import { GradePayloadSchema, type GradePayload, type Hint, type Session } from '@aguacate/shared';
 
 import { GRADER_DEFAULTS } from './config';
 import { GradeLabelsSchema, type GradeLabels, type TurnTone } from './labels';
@@ -9,7 +9,7 @@ import { verifyQuotes } from './quotes';
 import { defaultRubric, type Rubric } from './rubric';
 import { scoreSession, type ScoreResult } from './score';
 import { computeSignals } from './signals';
-import { WritingSchema, type Hint, type Writing } from './writing';
+import { WritingSchema, type Writing } from './writing';
 
 export class GradeError extends Error {}
 
@@ -146,6 +146,10 @@ export const assemblePayload = (input: {
       factId: flag.factId,
       affectsStudent: flag.affectsStudent,
     })),
+    hints: writing?.hints ?? [],
+    teacherFeedback: writing?.teacherFeedback ?? '',
+    tones: labels.tones,
+    rubric: scores.rubric,
   });
 };
 

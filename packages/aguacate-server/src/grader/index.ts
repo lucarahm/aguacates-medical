@@ -57,7 +57,7 @@ export const createGradeRoutes = (resolve: () => GradeDeps) =>
           if (!grade) {
             return c.json({ status: 'failed', error: 'grade missing' }, 500);
           }
-          return c.json(toStudentFeedback(grade), 200);
+          return c.json(toStudentFeedback(grade, session), 200);
         }
       }
     });

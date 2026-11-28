@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-import { UuidSchema } from '@aguacate/shared';
+import { TONES, TurnToneSchema, UuidSchema, type Tone, type TurnTone } from '@aguacate/shared';
+
+export { TONES, TurnToneSchema, type Tone, type TurnTone };
 
 const at = z.number().int().nonnegative();
 
-export const TONES = ['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon'] as const;
 export const CALGARY_ITEMS = ['initiate', 'gather', 'structure', 'relationship', 'explain', 'close'] as const;
 
 /** Did the student uncover this fact of the case? */
@@ -23,13 +24,6 @@ export const CueLabelSchema = z.object({
   at: at.nullable(),
   quote: z.string().nullable(),
   reasoning: z.string(),
-});
-
-/** The tone of one student turn. Sentiment on the student, not on the patient. */
-export const TurnToneSchema = z.object({
-  at,
-  tone: z.enum(TONES),
-  quote: z.string(),
 });
 
 /** One Calgary-Cambridge item, rated 0 (absent), 1 (partly) or 2 (well). */
@@ -67,11 +61,9 @@ export const GradeLabelsSchema = z.object({
   consistency: z.array(ConsistencyLabelSchema),
 });
 
-export type Tone = (typeof TONES)[number];
 export type CalgaryItem = (typeof CALGARY_ITEMS)[number];
 export type FactLabel = z.infer<typeof FactLabelSchema>;
 export type CueLabel = z.infer<typeof CueLabelSchema>;
-export type TurnTone = z.infer<typeof TurnToneSchema>;
 export type ChecklistRating = z.infer<typeof ChecklistRatingSchema>;
 export type ReportMatch = z.infer<typeof ReportMatchSchema>;
 export type GradeLabels = z.infer<typeof GradeLabelsSchema>;

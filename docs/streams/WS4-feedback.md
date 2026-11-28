@@ -188,9 +188,9 @@ Trust measures, in order of effort:
 4. Calibration, not built yet: let two people rate the same sessions, compare the labels and scores with the grader, and report the agreement. OSCE practice also derives pass marks from the global rating (borderline group method); we use fixed cut-offs for now.
 5. The student feedback could carry a short "How this was graded" note naming the rubric version.
 
-### Contract change request for the integrator
+### Contract change (done 2026-11-28)
 
-The label types live locally in `grader/labels.ts` until this is merged. `grade_reports.payload` is a JSON column, so no migration is needed. Proposed additions to `GradePayloadSchema` in `packages/aguacate-shared/src/json.ts`:
+Implemented on `ws4/feedback` after merging `integration`, with the go-ahead of the team. `GradePayloadSchema` (`json.ts`) gained `hints`, `teacherFeedback`, `tones` and `rubric`, each with a default so grades stored earlier still parse; `getGradeReport` parses stored rows. `StudentFeedbackSchema` (`api.ts`) gained `hints`, `teacherFeedback` and `context` (`FeedbackContextSchema`: station, patient, facts, state log, report, expected result). `TONES` moved to `enums.ts`. The original request follows for reference.
 
 ```ts
 export const HintSchema = z.object({

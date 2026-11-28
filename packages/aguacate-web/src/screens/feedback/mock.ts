@@ -1,4 +1,8 @@
-import type { FeedbackData } from './types';
+import type { StudentFeedback } from '@aguacate/shared';
+
+import type { FeedbackContext, FeedbackData } from './types';
+
+type MockDraft = FeedbackContext & { feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'context'> };
 
 const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
@@ -30,7 +34,7 @@ const find = {
   diagnosis: id(115),
 };
 
-export const mockFeedback: FeedbackData = {
+const draft: MockDraft = {
   stationTitle: 'Chest tightness on exertion',
   patient: { name: 'Karl Huber', age: 52, sex: 'male', job: 'Truck driver' },
   feedback: {
@@ -199,5 +203,42 @@ export const mockFeedback: FeedbackData = {
     workingDiagnosis: 'Unstable angina',
     differentials: ['Myocardial infarction', 'Aortic dissection', 'Musculoskeletal pain'],
     nextSteps: ['12-lead ECG', 'Troponin', 'Aspirin', 'Admit for monitoring'],
+  },
+};
+
+export const mockFeedback: FeedbackData = {
+  ...draft,
+  feedback: {
+    ...draft.feedback,
+    hints: [
+      {
+        domain: 'empathy',
+        at: s(2, 14),
+        quote: "That's nothing serious, I'm sure.",
+        advice: 'Name the worry before you reassure. For example: "It sounds like this has been on your mind. What worries you most?"',
+      },
+      {
+        domain: 'history',
+        at: null,
+        quote: null,
+        advice: 'Ask about smoking, family history and sweating with the pain early. Two of them are risk factors, one is a red flag.',
+      },
+      {
+        domain: 'reasoning',
+        at: null,
+        quote: null,
+        advice: 'Pain on exertion that is new or getting worse points to unstable angina. Name myocardial infarction as a differential.',
+      },
+    ],
+    teacherFeedback:
+      'You opened the consultation well and found the main features of the chest tightness. Your summary helped the patient feel heard. The two things to work on first: respond to worry before you reassure, and ask about risk factors and red flags such as sweating early. Your reasoning was close, keep going.',
+    context: {
+      stationTitle: draft.stationTitle,
+      patient: draft.patient,
+      facts: draft.facts.map((f) => ({ ...f, present: true })),
+      stateLog: draft.stateLog,
+      report: draft.studentReport,
+      expected: draft.expected,
+    },
   },
 };

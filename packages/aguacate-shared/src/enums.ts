@@ -13,6 +13,7 @@ export const SPEAKERS = ['student', 'patient'] as const;
 export const CHANNELS = ['voice', 'text'] as const;
 export const DOMAINS = ['history', 'communication', 'empathy', 'reasoning', 'global'] as const;
 export const BANDS = ['fail', 'borderline', 'pass'] as const;
+export const TONES = ['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon'] as const;
 // TODO: WS2 confirms the current OpenAI Realtime voice list.
 export const VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'marin', 'cedar'] as const;
 
@@ -31,4 +32,5 @@ export type Speaker = (typeof SPEAKERS)[number];
 export type Channel = (typeof CHANNELS)[number];
 export type Domain = (typeof DOMAINS)[number];
 export type Band = (typeof BANDS)[number];
+export type Tone = (typeof TONES)[number];
 export type Voice = (typeof VOICES)[number];

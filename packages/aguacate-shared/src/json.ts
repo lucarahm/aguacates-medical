@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { BANDS, CHANNELS, DOMAINS, MOODS, SEXES, SPEAKERS } from './enums';
+import { BANDS, CHANNELS, DOMAINS, MOODS, SEXES, SPEAKERS, TONES } from './enums';
 
 const level = z.number().min(0).max(10);
 const at = z.number().int().nonnegative();
@@ -88,11 +88,41 @@ export const PatientConsistencyFlagSchema = z.object({
 });
 export type PatientConsistencyFlag = z.infer<typeof PatientConsistencyFlagSchema>;
 
+/** One concrete improvement hint for the student, tied to a domain and, when possible, to a line of the transcript. */
+export const HintSchema = z.object({
+  domain: z.enum(DOMAINS),
+  at: at.nullable(),
+  quote: z.string().nullable(),
+  advice: z.string(),
+});
+export type Hint = z.infer<typeof HintSchema>;
+
+/** The tone of one student turn, as the grader labelled it. Admin and timeline only. */
+export const TurnToneSchema = z.object({
+  at,
+  tone: z.enum(TONES),
+  quote: z.string(),
+});
+export type TurnTone = z.infer<typeof TurnToneSchema>;
+
+/** Which grader rubric produced a grade, so old grades stay explainable after the rubric changes. */
+export const RubricRefSchema = z.object({
+  id: z.string(),
+  version: z.number().int().positive(),
+});
+export type RubricRef = z.infer<typeof RubricRefSchema>;
+
+/** Stored in grade_reports.payload. The defaults let grades stored before these fields existed still parse. */
 export const GradePayloadSchema = z.object({
   domains: z.array(DomainScoreSchema),
   findings: z.array(FindingSchema),
   patientConsistency: z.array(PatientConsistencyFlagSchema),
+  hints: z.array(HintSchema).default([]),
+  teacherFeedback: z.string().default(''),
+  tones: z.array(TurnToneSchema).default([]),
+  rubric: RubricRefSchema.nullable().default(null),
 });
 export type GradePayload = z.infer<typeof GradePayloadSchema>;
+export type GradePayloadInput = z.input<typeof GradePayloadSchema>;
 
 export const BandSchema = z.enum(BANDS);

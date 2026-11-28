@@ -10,7 +10,7 @@ import { CaseFile, type CaseFileContext } from './CaseFile';
 import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
 import { BAND_LABELS } from './format';
-import { ConsistencyNotes, DomainChip, DomainEvidence, KeyMoments, ReasoningCompare, Section } from './Sections';
+import { ConsistencyNotes, DomainChip, DomainEvidence, KeyMoments, ReasoningCompare, Section, TeacherFeedback } from './Sections';
 import { DEMO_SESSION_ID, useFeedback, type FailReason } from './useFeedback';
 
 import type { FeedbackData } from './types';
@@ -101,6 +101,8 @@ const Failed = ({ reason, onRetry }: { reason: FailReason; onRetry: () => void }
   );
 };
 
+const hasTeacherFeedback = (feedback: FeedbackData['feedback']) => feedback.teacherFeedback !== '' || feedback.hints.length > 0;
+
 const Report = ({ data }: { data: FeedbackData }) => {
   const { feedback, stateLog, studentReport, expected, facts } = data;
   const overall = feedback.domains.find((d) => d.domain === 'global');
@@ -150,6 +152,12 @@ const Report = ({ data }: { data: FeedbackData }) => {
         </div>
       </section>
 
+      {hasTeacherFeedback(feedback) && (
+        <Section id='teacher' title='Teacher feedback' hint='What went well and what to work on next time.'>
+          <TeacherFeedback feedback={feedback} />
+        </Section>
+      )}
+
       <Section id='evidence' title='Evidence' hint='The lines of your consultation behind each result.'>
         <div className='feedback-evidence-grid'>
           {skills.map((d) => (
@@ -185,6 +193,7 @@ const Report = ({ data }: { data: FeedbackData }) => {
 const sectionsOf = (data: FeedbackData) =>
   [
     { id: 'summary', label: 'Summary', shown: true },
+    { id: 'teacher', label: 'Teacher feedback', shown: hasTeacherFeedback(data.feedback) },
     { id: 'evidence', label: 'Evidence', shown: true },
     { id: 'moments', label: 'Key moments', shown: keyMoments(data.feedback.domains, data.feedback.findings).length > 0 },
     { id: 'slips', label: 'Where the patient slipped', shown: data.feedback.patientConsistency.length > 0 },

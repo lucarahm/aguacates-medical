@@ -252,10 +252,10 @@ Total spent on live runs today: about 9 US cents.
 | History and admin out of the MVP | the records stay in the database for later |
 | No edits to `packages/aguacate-shared` | `AGENTS.md` reserves it for the integrator; changes are written as requests |
 
-## 12. Open contract requests (details in `WS4-feedback.md`)
+## 12. Contract requests (details in `WS4-feedback.md`)
 
-1. Add `hints`, `teacherFeedback`, `tones` and `rubric` to the grade payload, and `hints` and `teacherFeedback` to `StudentFeedback`. Until then the grader produces them but they are dropped on save. No migration needed (JSON column).
-2. The feedback screen needs more than `StudentFeedback`: patient line, fact topics, state log, report and expected result. Proposal: the feedback route returns `{ feedback, patient, stateLog, facts, report, expected }`. Blocks wiring the screen.
+1. Done: `hints`, `teacherFeedback`, `tones` and `rubric` are in the grade payload; `hints`, `teacherFeedback` and a `context` block are in `StudentFeedback`. The feedback screen shows the teacher feedback and the hints.
+2. Done: the student feedback carries the session context (`context`), and `useFeedback` maps it into the screen, so the case file, timeline and reasoning sections now show for real sessions. The integration branch had already wired the screen to the route with polling.
 3. Leaderboard and numbers for students: the 0 to 10 overall score already exists in the payload. Showing it to students changes the hard rule in `AGENTS.md` and the decisions in `docs/architecture/feedback.md`, which need the integrator. A leaderboard would also need a route, a screen, an owner, and a decision on public display names.
 
 ## 13. Known issues and risks

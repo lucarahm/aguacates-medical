@@ -17,6 +17,8 @@ export interface PatientSceneProps {
   mood: Mood;
   speaking: 'student' | 'patient' | null;
   onSeated: () => void;
+  /** Called once if the room or the patient cannot be loaded or drawn. */
+  onError?: () => void;
 }
 
 const disposeMeshes = (scene: Object3D) => {
@@ -35,11 +37,28 @@ const disposeMeshes = (scene: Object3D) => {
   });
 };
 
-export const ConsultationView = ({ phase, onSeated, model, replayKey = 0 }: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
+export const ConsultationView = ({
+  phase,
+  onSeated,
+  onError,
+  model,
+  replayKey = 0,
+}: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
   const container = useRef<HTMLDivElement>(null);
   const latest = useRef({ phase, onSeated, replayKey });
   const [result, setResult] = useState<{ model: PatientModel; status: 'ready' | 'error' }>();
   const status = result?.model === model ? result.status : 'loading';
+  const errorRef = useRef(onError);
+
+  useEffect(() => {
+    errorRef.current = onError;
+  }, [onError]);
+
+  useEffect(() => {
+    if (status === 'error') {
+      errorRef.current?.();
+    }
+  }, [status]);
 
   useEffect(() => {
     latest.current = { phase, onSeated, replayKey };

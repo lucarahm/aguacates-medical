@@ -9,7 +9,7 @@
   inset: 0;
 }
 
-.live[data-state='lost'] .backdrop {
+.live[data-state='lost'] .stage {
   filter: grayscale(0.5) brightness(0.96);
 }
 

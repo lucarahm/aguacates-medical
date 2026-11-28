@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// TODO: remove stub
-// Local stand-in for `useSession` (WS2). It also covers controls that the `SessionController` contract does not have yet:
-// pause, extend, connection state, a partial student line and the subtitle reveal.
+// Scripted session for demo mode, used when the voice service is not configured.
 import type { Block, Mode, Mood } from '@aguacate/shared';
 
 import { DEMO_SCRIPTS, type DemoLine } from './demo';
@@ -161,7 +159,7 @@ export const useDemoSession = ({ block, mode, timeLimitSec, ready = true, onTime
     paused,
     lost,
     togglePause: () => setPaused((p) => !p),
-    extend: () => setLimit((l) => l + 120),
+    extend: (seconds: number) => setLimit((l) => l + seconds),
     setLost,
     lastMinute: () => setElapsed(limit - 52),
     speakNext,

@@ -2,39 +2,27 @@
 
 **Owner:** WS2 (Alan). Brief: `docs/streams/WS2-voice.md`.
 
-**Contract:** `index.ts` exports `useSession(): SessionController`. The controller connects to a `StartSessionResponse`, streams audio over WebRTC, logs transcript/state/latency data, and returns a `SessionRecord` when ended. It also exposes `sendText` for a text fallback.
+**Contract:** `index.ts` exports `useSession(options?): SessionController` and the `SessionController` type. The session screen owns the hook and passes `{ mode }` from the start request.
 
-The local voice harness in this folder is standalone. It uses a fixed fictional patient and is not mounted in the main app.
+## Flow
 
-## Start the local smoke test
+1. Call `POST /api/sessions` and pass the `StartSessionResponse` to `connect(start)`. The hook asks for the microphone, opens a WebRTC connection to the OpenAI Realtime API with the ephemeral key, and sets `phase` to `entering`. The microphone stays muted. If `end()` runs or the screen closes while `connect` waits, the hook releases the microphone and the connection and `connect` rejects with an `AbortError`. If the connection fails, `phase` goes back to `briefing` and `connect` rejects with the error.
+2. Call `goLive()` when the student enters the room. The microphone opens and the countdown starts from `timeLimitSec`. If the student says nothing for 10 seconds, the patient says `openingLine`. A second call does nothing.
+3. Call `end(reason)` to close the connection. It returns a `SessionRecord` that is validated with `SessionRecordSchema`. Send it to `POST /api/sessions/:id/finish`.
 
-## Start the local servers
+## Controller fields
 
-Put `OPENAI_API_KEY` in `packages/aguacate-server/.env`. The repository ignores `.env` files. Do not commit or share this file.
+| Field | Meaning |
+|---|---|
+| `phase` | `briefing`, `connecting`, `entering`, `live`, `closing` (time is up in test mode), `report` or `walkout` |
+| `state`, `mood` | Latest values from the `set_state` tool |
+| `speaking` | `student`, `patient` or `null` |
+| `transcript` | Final `TranscriptEntry` items. Voice turns have `channel: 'voice'`, `sendText` turns have `channel: 'text'`. |
+| `partial` | The student's in-progress voice transcript, `null` when no turn is in progress |
+| `timeLeftSec` | Seconds left on the countdown. In test mode the hook mutes the microphone at zero and sets `closing`. In practice mode the countdown stays at zero and the session continues. |
+| `paused`, `togglePause()` | Practice mode only: mutes the microphone and stops the countdown. In test mode `togglePause` does nothing. |
+| `extend(seconds)` | Adds time to a running countdown |
+| `connection` | `connecting`, `live` or `lost`, from the `RTCPeerConnection` connection state |
+| `sendText(text)` | Text fallback while `phase` is `live` |
 
-In terminal 1, from the repository root:
-
-```sh
-ENABLE_DEV_REALTIME_ROUTE=true bun --env-file=packages/aguacate-server/.env run packages/aguacate-server/src/realtime/dev-server.ts
-```
-
-In terminal 2:
-
-```sh
-cd packages/aguacate-web
-bun run vite --config src/session/ws2-vite.config.ts
-```
-
-Open `http://127.0.0.1:5174/`. The standalone Vite config proxies `/api` to the WS2 server on port `8788`; it does not use or edit the main app entry point.
-
-## Run the latency comparison
-
-Connecting starts a Realtime session and may incur API usage. Keep the test short:
-
-1. Start with the mini model and `set_state` disabled; connect and ask a few short questions.
-2. Repeat the same questions with `set_state` enabled to compare tool overhead.
-3. If mini's voice quality or patient behavior needs comparison, repeat a short run with full `gpt-realtime-2.1`, keeping the `set_state` setting the same.
-4. End each run after a few turns. Compare the number of recorded samples and their median response-start time.
-5. Check API usage after each run, then close both local servers.
-
-For each turn, the harness records the Realtime VAD speech-stopped event and the first remote audio frame above its RMS threshold. The resulting sample is end-of-student-speech to audible-patient-audio-start; confirm the measurements in a live run before treating them as a benchmark.
+Response latency (end of student speech to first audible patient audio) is debug data. The controller exposes the samples as `latency`. The `SessionRecord` does not contain them.

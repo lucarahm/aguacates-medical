@@ -1,70 +1,65 @@
 import type { ReactNode } from 'react';
 
-import type { Band } from '@aguacate/shared';
+import type { Band, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
-import { BAND_DOT, BAND_LABELS, BAND_TEXT, BAND_TINT, DOMAIN_LABELS, formatTime } from './format';
+import { BAND_LABELS, DOMAIN_LABELS, formatTime } from './format';
 
-import type { FeedbackData, FeedbackDomain, FeedbackFinding } from './types';
-
-export const CARD = 'rounded-lg border border-neutral-200 bg-white';
+import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackFact, FeedbackFinding } from './types';
 
 export const Section = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) => (
-  <section id={id} className={`${CARD} scroll-mt-20 p-5`}>
-    <h2 className='text-base font-semibold text-neutral-900'>{title}</h2>
-    {hint && <p className='mt-1 text-sm text-neutral-500'>{hint}</p>}
-    <div className='mt-4'>{children}</div>
+  <section id={id} className='feedback-pane feedback-section glass glass--frost' aria-labelledby={`${id}-title`}>
+    <header className='feedback-section__head'>
+      <h2 className='feedback-section__title' id={`${id}-title`}>
+        {title}
+      </h2>
+      {hint && <p className='feedback-muted'>{hint}</p>}
+    </header>
+    <div className='feedback-section__body'>{children}</div>
   </section>
 );
 
-export const BandPill = ({ band }: { band: Band }) => (
-  <span
-    className='inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium'
-    style={{ color: BAND_TEXT[band], backgroundColor: BAND_TINT[band] }}>
-    <span className='h-1.5 w-1.5 rounded-full' style={{ backgroundColor: BAND_DOT[band] }} />
-    {BAND_LABELS[band]}
-  </span>
-);
+export const BandPill = ({ band }: { band: Band }) => <span className={`tag tag--${band} feedback-pill`}>{BAND_LABELS[band]}</span>;
+
+const Stamp = ({ at }: { at: number }) => <time className='feedback-stamp'>{formatTime(at)}</time>;
 
 export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data: FeedbackData }) => {
   const evidence = findingsFor(domain, data.feedback.findings).filter((f) => f.quote !== null);
 
   return (
-    <article>
-      <header className='flex items-center justify-between gap-4'>
-        <h3 className='font-medium text-neutral-900'>{DOMAIN_LABELS[domain.domain]}</h3>
+    <article className='feedback-evidence'>
+      <header className='feedback-evidence__head'>
+        <h3 className='feedback-evidence__title'>{DOMAIN_LABELS[domain.domain]}</h3>
         <BandPill band={domain.band} />
       </header>
-      <p className='mt-1 text-sm text-neutral-600'>{domain.summary}</p>
-      <ul className='mt-3 space-y-3'>
+      <p className='feedback-evidence__summary'>{domain.summary}</p>
+      <ul className='feedback-quotes'>
         {evidence.map((f) => (
-          <li key={f.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm'>
-            <p className='text-neutral-900'>
-              {f.at !== null && (
-                <span className='mr-2 rounded-md bg-neutral-200/70 px-1.5 py-0.5 font-mono text-xs text-neutral-600'>{formatTime(f.at)}</span>
-              )}
+          <li key={f.id} className='feedback-quote'>
+            <p className='feedback-quote__line'>
+              {f.at !== null && <Stamp at={f.at} />}
               &ldquo;{f.quote}&rdquo;
             </p>
-            <p className='mt-1 text-neutral-600'>{f.reasoning}</p>
+            <p className='feedback-quote__why'>{f.reasoning}</p>
           </li>
         ))}
-        {evidence.length === 0 && <li className='text-sm text-neutral-500'>No quotes for this domain.</li>}
+        {evidence.length === 0 && <li className='feedback-muted'>No quotes for this domain.</li>}
       </ul>
     </article>
   );
 };
 
-export const ConsistencyNotes = ({ data }: { data: FeedbackData }) => (
-  <ul className='space-y-3 text-sm'>
+export const ConsistencyNotes = ({ data, facts }: { data: FeedbackData; facts?: FeedbackFact[] }) => (
+  <ul className='feedback-quotes'>
     {data.feedback.patientConsistency.map((flag) => {
-      const topic = data.facts.find((f) => f.id === flag.factId)?.topic ?? 'a fact of the case';
+      const topic = facts?.find((f) => f.id === flag.factId)?.topic ?? 'a fact of the case';
       return (
-        <li key={flag.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5'>
-          <p className='text-neutral-900'>
-            <span className='mr-2 rounded-md bg-neutral-200/70 px-1.5 py-0.5 font-mono text-xs text-neutral-600'>{formatTime(flag.at)}</span>
+        <li key={flag.id} className='feedback-quote'>
+          <p className='feedback-quote__line'>
+            <Stamp at={flag.at} />
             &ldquo;{flag.quote}&rdquo;
           </p>
-          <p className='mt-1 text-neutral-600'>The patient contradicted: {topic}. This fact was not counted against you.</p>
+          <p className='feedback-quote__why'>The patient contradicted: {topic}. This fact was not counted against you.</p>
         </li>
       );
     })}
@@ -72,20 +67,20 @@ export const ConsistencyNotes = ({ data }: { data: FeedbackData }) => (
 );
 
 const Compare = ({ label, student, expected }: { label: string; student: string[]; expected: string[] }) => (
-  <div className='grid gap-2 py-4 text-sm md:grid-cols-[9rem_1fr_1fr] md:gap-6'>
-    <span className='font-medium text-neutral-500'>{label}</span>
-    <ul className='space-y-1'>
+  <div className='feedback-compare__line'>
+    <span className='feedback-compare__label'>{label}</span>
+    <ul className='feedback-compare__list'>
+      <li className='feedback-compare__caption'>Your answer</li>
       {student.map((s) => (
-        <li key={s} className='text-neutral-900'>
-          {s}
-        </li>
+        <li key={s}>{s}</li>
       ))}
     </ul>
-    <ul className='space-y-1'>
+    <ul className='feedback-compare__list'>
+      <li className='feedback-compare__caption'>Expected</li>
       {expected.map((e) => {
         const matched = student.some((s) => s.toLowerCase() === e.toLowerCase());
         return (
-          <li key={e} className={matched ? 'font-medium' : 'text-neutral-900'} style={matched ? { color: BAND_TEXT.pass } : undefined}>
+          <li key={e} className={matched ? 'is-matched' : undefined}>
             {e}
           </li>
         );
@@ -94,34 +89,34 @@ const Compare = ({ label, student, expected }: { label: string; student: string[
   </div>
 );
 
-export const ReasoningCompare = ({ data }: { data: FeedbackData }) => (
-  <div className='divide-y divide-neutral-100'>
-    <div className='hidden gap-6 pb-3 text-xs font-medium tracking-wide text-neutral-400 uppercase md:grid md:grid-cols-[9rem_1fr_1fr]'>
+export const ReasoningCompare = ({ studentReport, expected }: { studentReport: StudentReport; expected: ExpectedResult }) => (
+  <div className='feedback-compare'>
+    <div className='feedback-compare__head' aria-hidden='true'>
       <span />
       <span>Your answer</span>
       <span>Expected</span>
     </div>
-    <Compare label='Working diagnosis' student={[data.studentReport.workingDiagnosis]} expected={[data.expected.workingDiagnosis]} />
-    <Compare label='Differentials' student={data.studentReport.differentials} expected={data.expected.differentials} />
-    <Compare label='Next steps' student={data.studentReport.nextSteps} expected={data.expected.nextSteps} />
+    <Compare label='Working diagnosis' student={[studentReport.workingDiagnosis]} expected={[expected.workingDiagnosis]} />
+    <Compare label='Differentials' student={studentReport.differentials} expected={expected.differentials} />
+    <Compare label='Next steps' student={studentReport.nextSteps} expected={expected.nextSteps} />
   </div>
 );
 
 export const DomainChip = ({ domain }: { domain: FeedbackDomain }) => (
-  <div className='flex items-center justify-between gap-3'>
-    <span className='text-sm text-neutral-700'>{DOMAIN_LABELS[domain.domain]}</span>
+  <div className='feedback-chip'>
+    <span>{DOMAIN_LABELS[domain.domain]}</span>
     <BandPill band={domain.band} />
   </div>
 );
 
 export const KeyMoments = ({ moments }: { moments: FeedbackFinding[] }) => (
-  <ol className='space-y-2 text-sm'>
+  <ol className='feedback-quotes'>
     {moments.map((m) => (
-      <li key={m.id} className='flex gap-3 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5'>
-        <span className='w-10 shrink-0 pt-0.5 font-mono text-xs text-neutral-500'>{m.at === null ? '' : formatTime(m.at)}</span>
+      <li key={m.id} className='feedback-quote feedback-moment'>
+        {m.at !== null && <Stamp at={m.at} />}
         <span>
-          <span className='text-neutral-900'>&ldquo;{m.quote}&rdquo;</span>
-          <span className='block text-neutral-600'>{m.reasoning}</span>
+          <span className='feedback-quote__line'>&ldquo;{m.quote}&rdquo;</span>
+          <span className='feedback-quote__why'>{m.reasoning}</span>
         </span>
       </li>
     ))}

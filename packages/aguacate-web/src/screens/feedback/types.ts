@@ -12,15 +12,21 @@ export interface ExpectedResult {
   nextSteps: string[];
 }
 
-/** What the screen needs: the derived feedback plus the context to name facts and show the curve. */
-export interface FeedbackData {
+export type FeedbackPatient = Pick<Demographics, 'name' | 'age' | 'sex' | 'job'>;
+
+/** Context the screen can show next to the feedback. StudentFeedback does not carry it yet, so every field is optional. */
+export interface FeedbackContext {
   stationTitle: string;
-  patient: Pick<Demographics, 'name' | 'age' | 'sex' | 'job'>;
-  feedback: StudentFeedback;
+  patient: FeedbackPatient;
   stateLog: StateLogEntry[];
   facts: FeedbackFact[];
   studentReport: StudentReport;
   expected: ExpectedResult;
+}
+
+/** What the screen needs: the derived feedback plus the context to name facts and show the curve. */
+export interface FeedbackData extends Partial<FeedbackContext> {
+  feedback: StudentFeedback;
 }
 
 export type FeedbackFinding = StudentFeedback['findings'][number];

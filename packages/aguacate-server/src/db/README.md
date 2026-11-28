@@ -2,7 +2,7 @@
 
 **Owner:** WS4 (Luca). The table definitions belong to the integrator: `packages/aguacate-shared/src/db/schema.ts`.
 
-- `openDatabase(path)` opens SQLite with Drizzle (`drizzle-orm/bun-sqlite`), turns on WAL and foreign keys, and applies the migrations in `packages/aguacate-server/drizzle/`.
+- `openDatabase(path)` opens SQLite with Drizzle (`drizzle-orm/bun-sqlite`), turns on WAL and foreign keys, and applies the migrations in `packages/aguacate-server/drizzle/`. If `env.MIGRATIONS_DIR` is set, it reads the migrations from that folder instead. Set it when the server runs from the bundle in `dist/`.
 - Put the queries here. Other streams read and write through functions exported from this folder, never through raw SQL in their own folders.
 - Validate input with the insert schemas from `@aguacate/shared` before you write it. Rows read back parse with the select schemas.
 - `db.test.ts` is the round-trip test for the schema. `queries.test.ts` covers the queries. Extend them when you add queries.

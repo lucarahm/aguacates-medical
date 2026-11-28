@@ -4,7 +4,9 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 
 import { tables } from '@aguacate/shared/db';
 
-const migrationsFolder = new URL('../../drizzle', import.meta.url).pathname;
+import { env } from '../env';
+
+const migrationsFolder = env.MIGRATIONS_DIR || new URL('../../drizzle', import.meta.url).pathname;
 
 export const openDatabase = (path: string) => {
   const sqlite = new Database(path, { create: true });

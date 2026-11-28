@@ -5,12 +5,12 @@ One folder per screen. Each folder exports its screen from `index.ts`. `App.tsx`
 | Folder | Owner | Content |
 |---|---|---|
 | `identify/` | WS0 | sign-in with display name and birth date (`dd-mm-yyyy`) |
-| `session/` | WS0 | `SessionFlow`: select, briefing, live session, report, then `navigate` to feedback |
+| `session/` | WS0 | `SessionFlow`: select, briefing, live session, report, then `navigate` to feedback. Calls `POST /api/sessions` and `POST /api/sessions/:id/finish`. If the voice service is not available, it runs demo mode with a scripted patient (`demo.ts`, `useDemoSession.ts`). `useLiveSource.ts` gives `LiveSession` one shape for both modes |
 | `select/` | WS0 | block, level and mode selection |
-| `briefing/` | WS0 | briefing card, microphone permission, `POST /api/sessions` |
+| `briefing/` | WS0 | briefing card, microphone permission, demo mode notice |
 | `report/` | WS0 | report form (`StudentReport`) |
 | `creator/` | WS0 | patient creator: edit cases and masks |
-| `feedback/` | WS4 | radar chart, emotion timeline, missed facts, evidence |
+| `feedback/` | WS4 | radar chart, emotion timeline, missed facts, evidence. The demo session (`#/feedback/demo`) shows fixed sample data with a "not graded" note |
 | `history/` | WS4 | list of past sessions |
 | `admin/` | WS4 | raw scores and traces behind the admin password |
 

@@ -20,6 +20,21 @@ export interface MintEphemeralKeyArgs extends MintEphemeralKeyInput {
   model?: typeof REALTIME_MODEL | typeof REALTIME_MODEL_MINI;
 }
 
+export type RealtimeErrorCode = 'missing_api_key' | 'invalid_input' | 'upstream_failed';
+
+/** Thrown by mintEphemeralKey. Routes map `code` to an HTTP status. */
+export class RealtimeError extends Error {
+  readonly code: RealtimeErrorCode;
+  readonly status: number | undefined;
+
+  constructor(code: RealtimeErrorCode, message: string, status?: number) {
+    super(message);
+    this.name = 'RealtimeError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
 export interface EphemeralKey {
   key: string;
   model: string;
@@ -34,12 +49,12 @@ export const mintEphemeralKey = async ({
 }: MintEphemeralKeyArgs): Promise<EphemeralKey> => {
   const apiKey = env.OPENAI_API_KEY;
 
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is not configured');
+  if (!apiKey.trim()) {
+    throw new RealtimeError('missing_api_key', 'OPENAI_API_KEY is empty. Set it in packages/aguacate-server/.env.');
   }
 
   if (!voice.trim() || !instructions.trim()) {
-    throw new Error('Voice and instructions are required to create a Realtime session');
+    throw new RealtimeError('invalid_input', 'Voice and instructions are required to create a Realtime session');
   }
 
   const response = await fetch(CLIENT_SECRETS_URL, {
@@ -90,10 +105,14 @@ export const mintEphemeralKey = async ({
     }),
   });
 
-  const result = (await response.json()) as ClientSecretResponse;
+  const result = (await response.json().catch(() => ({}))) as ClientSecretResponse;
 
   if (!response.ok || !result.value) {
-    throw new Error(result.error?.message ?? `Realtime client secret request failed (${response.status})`);
+    throw new RealtimeError(
+      'upstream_failed',
+      result.error?.message ?? `Realtime client secret request failed (${response.status})`,
+      response.status,
+    );
   }
 
   return { key: result.value, model };

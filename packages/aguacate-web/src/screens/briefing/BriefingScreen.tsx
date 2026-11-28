@@ -12,6 +12,10 @@ export interface BriefingScreenProps {
   station: string;
   task: string;
   timeLimitSec: number;
+  /** The station is still being prepared on the server. */
+  loading?: boolean;
+  /** Shown above the actions, for example the demo mode notice. */
+  note?: string;
   onEnter: () => void;
   onBack: () => void;
 }
@@ -26,7 +30,7 @@ const MIC_TEXT = {
 
 const TEST_NEEDS_MIC = 'Test mode needs the microphone.';
 
-export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, onBack }: BriefingScreenProps) => {
+export const BriefingScreen = ({ choice, station, task, timeLimitSec, loading = false, note, onEnter, onBack }: BriefingScreenProps) => {
   const meterRef = useRef<HTMLDivElement>(null);
   const mic = useMicrophone({ levelTarget: meterRef });
   const canEnter = mic.status === 'granted' || (choice.mode === 'practice' && (mic.status === 'denied' || mic.status === 'unsupported'));
@@ -35,7 +39,7 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, o
     <Sheet title='Station card' titleId='briefing-title' className='briefing'>
       <div className='sheet__body'>
         <div>
-          <p className='eyebrow'>{station}</p>
+          <p className='eyebrow'>{loading ? 'Preparing the station…' : station}</p>
           <p className='briefing__name'>{BLOCK_LABEL[choice.block]}</p>
         </div>
         <dl className='facts briefing__facts'>
@@ -52,7 +56,14 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, o
             <dd>{Math.round(timeLimitSec / 60)} minutes</dd>
           </div>
         </dl>
-        <p className='briefing__task'>{task}</p>
+        <p className='briefing__task' aria-busy={loading}>
+          {loading ? 'The patient is getting ready.' : task}
+        </p>
+        {note && (
+          <p className='briefing__note' role='status'>
+            {note}
+          </p>
+        )}
 
         <div className={`mic-check is-${mic.status}`}>
           <span className='mic-check__icon'>
@@ -82,7 +93,7 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, onEnter, o
             <Icon name='arrowLeft' size='sm' />
             Back
           </button>
-          <button className='btn btn--primary btn--lg' type='button' disabled={!canEnter} onClick={onEnter}>
+          <button className='btn btn--primary btn--lg' type='button' disabled={!canEnter || loading} onClick={onEnter}>
             {mic.status === 'denied' || mic.status === 'unsupported' ? 'Enter without voice' : 'Enter the room'}
             <Icon name='arrowRight' size='sm' />
           </button>

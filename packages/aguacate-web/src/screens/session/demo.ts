@@ -1,5 +1,4 @@
-// TODO: remove stub
-// Scripted content for the live session until WS2 (voice) and WS3 (case data) land.
+// Scripted content for demo mode. The hint is also shown in voice mode until the case data carries one.
 import type { Block } from '@aguacate/shared';
 
 export interface DemoLine {

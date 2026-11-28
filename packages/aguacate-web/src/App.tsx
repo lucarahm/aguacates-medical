@@ -22,7 +22,7 @@ const Routes = () => {
     case 'history':
       return student ? <HistoryScreen /> : <IdentifyScreen onIdentify={identify} />;
     case 'session':
-      return student ? <SessionFlow student={student} onSignOut={signOut} /> : <IdentifyScreen onIdentify={identify} />;
+      return student ? <SessionFlow student={student} onIdentify={identify} onSignOut={signOut} /> : <IdentifyScreen onIdentify={identify} />;
   }
 };
 

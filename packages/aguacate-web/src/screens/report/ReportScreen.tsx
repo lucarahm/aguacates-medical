@@ -3,12 +3,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 
-import type { StudentReport } from '@aguacate/shared';
+import type { EndReason, StudentReport } from '@aguacate/shared';
 
 import './report.css';
 
 export interface ReportScreenProps {
-  endReason: 'student' | 'timeout';
+  endReason: EndReason;
   onSubmit: (report: StudentReport) => Promise<void>;
 }
 
@@ -24,6 +24,7 @@ export const ReportScreen = ({ endReason, onSubmit }: ReportScreenProps) => {
   const [nextSteps, setNextSteps] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(false);
+  const [failed, setFailed] = useState(false);
   const diagnosisRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => diagnosisRef.current?.focus(), []);
@@ -35,8 +36,14 @@ export const ReportScreen = ({ endReason, onSubmit }: ReportScreenProps) => {
       return;
     }
     setError(false);
+    setFailed(false);
     setSubmitting(true);
-    await onSubmit({ workingDiagnosis: diagnosis.trim(), differentials: lines(differentials), nextSteps: lines(nextSteps) });
+    try {
+      await onSubmit({ workingDiagnosis: diagnosis.trim(), differentials: lines(differentials), nextSteps: lines(nextSteps) });
+    } catch {
+      setFailed(true);
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -82,6 +89,11 @@ export const ReportScreen = ({ endReason, onSubmit }: ReportScreenProps) => {
             onChange={(e) => setNextSteps(e.target.value)}
           />
         </label>
+        {failed && (
+          <p className='error-text' role='alert'>
+            The report could not be sent. Check the connection and try again.
+          </p>
+        )}
         <div className='sheet__actions'>
           <button className='btn btn--primary btn--lg' type='submit' disabled={submitting}>
             {submitting ? 'Submitting…' : 'Submit report'}

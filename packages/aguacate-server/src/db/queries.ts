@@ -1,0 +1,134 @@
+import { desc, eq } from 'drizzle-orm';
+
+import {
+  bandForScore,
+  GradePayloadSchema,
+  IdentifyRequestSchema,
+  SessionInsertSchema,
+  SessionSchema,
+  StudentSchema,
+  type FinishSessionRequest,
+  type GradePayload,
+  type HistoryItem,
+  type Session,
+  type Student,
+} from '@aguacate/shared';
+import { tables } from '@aguacate/shared/db';
+
+import type { Db } from './index';
+
+const { students, sessions, gradeReports } = tables;
+
+const nameKey = (displayName: string, birthDate: string) => `${displayName.trim().toLowerCase()}|${birthDate}`;
+
+export const identifyStudent = (db: Db, input: unknown): Student => {
+  const { displayName, birthDate } = IdentifyRequestSchema.parse(input);
+  const key = nameKey(displayName, birthDate);
+  db.insert(students)
+    .values({ id: crypto.randomUUID(), displayName, nameKey: key, birthDate, createdAt: new Date().toISOString() })
+    .onConflictDoNothing({ target: students.nameKey })
+    .run();
+  const row = db.select().from(students).where(eq(students.nameKey, key)).get();
+  return StudentSchema.parse(row);
+};
+
+export const getStudent = (db: Db, id: string): Student | undefined => {
+  const row = db.select().from(students).where(eq(students.id, id)).get();
+  return row && StudentSchema.parse(row);
+};
+
+/** Called by WS3 when a session starts. The row carries the case and mask snapshots. */
+export const insertSession = (db: Db, input: unknown): Session => {
+  const values = SessionInsertSchema.parse(input);
+  db.insert(sessions).values(values).run();
+  return requireSession(db, values.id);
+};
+
+export const getSession = (db: Db, id: string): Session | undefined => {
+  const row = db.select().from(sessions).where(eq(sessions.id, id)).get();
+  return row && SessionSchema.parse(row);
+};
+
+const requireSession = (db: Db, id: string): Session => {
+  const session = getSession(db, id);
+  if (!session) {
+    throw new Error(`session ${id} not found`);
+  }
+  return session;
+};
+
+/** Stores what the client sends at the end of a session. Only a started session can finish. */
+export const finishSession = (db: Db, record: FinishSessionRequest): Session => {
+  const current = requireSession(db, record.sessionId);
+  if (current.status !== 'started') {
+    throw new Error(`session ${record.sessionId} is already ${current.status}`);
+  }
+  db.update(sessions)
+    .set({
+      status: 'finished',
+      liveAt: record.liveAt,
+      endedAt: record.endedAt,
+      endReason: record.endReason,
+      transcript: record.transcript,
+      stateLog: record.stateLog,
+      report: record.report,
+    })
+    .where(eq(sessions.id, record.sessionId))
+    .run();
+  return requireSession(db, record.sessionId);
+};
+
+export const markSessionFailed = (db: Db, id: string): void => {
+  db.update(sessions).set({ status: 'failed' }).where(eq(sessions.id, id)).run();
+};
+
+/** Stores the grade and marks the session graded in one transaction. The overall band is the band of the global domain. */
+export const saveGradeReport = (db: Db, input: { sessionId: string; model: string; payload: GradePayload }) => {
+  const payload = GradePayloadSchema.parse(input.payload);
+  const global = payload.domains.find((d) => d.domain === 'global');
+  if (!global) {
+    throw new Error('grade payload has no global domain');
+  }
+  const row = {
+    id: crypto.randomUUID(),
+    sessionId: input.sessionId,
+    model: input.model,
+    createdAt: new Date().toISOString(),
+    overallBand: bandForScore(global.score),
+    payload,
+  };
+  db.transaction((tx) => {
+    tx.insert(gradeReports).values(row).onConflictDoUpdate({ target: gradeReports.sessionId, set: row }).run();
+    tx.update(sessions).set({ status: 'graded' }).where(eq(sessions.id, input.sessionId)).run();
+  });
+  return row;
+};
+
+export const getGradeReport = (db: Db, sessionId: string) => db.select().from(gradeReports).where(eq(gradeReports.sessionId, sessionId)).get();
+
+/** Finished sessions of one student, newest first. `overallBand` is null until graded. */
+export const listHistory = (db: Db, studentId: string): HistoryItem[] =>
+  db
+    .select({
+      sessionId: sessions.id,
+      block: sessions.block,
+      level: sessions.level,
+      mode: sessions.mode,
+      endedAt: sessions.endedAt,
+      overallBand: gradeReports.overallBand,
+    })
+    .from(sessions)
+    .leftJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
+    .where(eq(sessions.studentId, studentId))
+    .orderBy(desc(sessions.startedAt))
+    .all()
+    .filter((r) => r.endedAt !== null);
+
+/** Every session with its grade, for the admin view. */
+export const listAdminSessions = (db: Db) =>
+  db
+    .select({ session: sessions, grade: gradeReports })
+    .from(sessions)
+    .leftJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
+    .orderBy(desc(sessions.startedAt))
+    .all();

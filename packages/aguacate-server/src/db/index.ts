@@ -16,3 +16,5 @@ export const openDatabase = (path: string) => {
 };
 
 export type Db = ReturnType<typeof openDatabase>;
+
+export * from './queries';

@@ -4,7 +4,7 @@ import { expectedResult } from './expected';
 import { fixtureLabels, loadFixtureSession } from './fixtures';
 import { GradeLabelsSchema } from './labels';
 import { defaultRubric, parseRubric, type Rubric } from './rubric';
-import { scoreSession } from './score';
+import { investigationScore, scoreSession } from './score';
 import { computeSignals } from './signals';
 
 const scores = (result: ReturnType<typeof scoreSession>) => Object.fromEntries(result.domains.map((r) => [r.domain, r.score]));
@@ -138,7 +138,7 @@ describe('rubric', () => {
   });
 
   test('every grade records which rubric version produced it', () => {
-    expect(run().rubric).toEqual({ id: 'default', version: 4 });
+    expect(run().rubric).toEqual({ id: 'default', version: 5 });
   });
 
   test('lowering the red flag weight changes the history score', () => {
@@ -401,5 +401,45 @@ describe('history and the diagnosis', () => {
     const redShare = (4 * redFlagWeight) / (4 * redFlagWeight + 5 * factWeight);
     expect(redShare).toBeLessThan(0.6);
     expect(redFlagWeight / (4 * redFlagWeight + 5 * factWeight)).toBeLessThan(0.15);
+  });
+});
+
+describe('investigations', () => {
+  const withExams = (indicated: string[], other: string[], requested: string[]) => {
+    const session = loadFixtureSession();
+    session.caseSnapshot.examFindings = [
+      ...indicated.map((examinationId) => ({ examinationId, result: null, indicated: true })),
+      ...other.map((examinationId) => ({ examinationId, result: 'abnormal', indicated: false })),
+    ];
+    session.examinations = requested.map((examinationId) => ({ examinationId, at: 0, result: 'r' }));
+    return session;
+  };
+
+  test('indicated requests score up to the budget; low-yield ones take half a hit each', () => {
+    const indicated = ['ecg', 'troponin', 'chest_xray', 'blood_pressure'];
+    expect(investigationScore(withExams(indicated, [], ['ecg', 'troponin', 'blood_pressure']), 0.5).value).toBe(1);
+    expect(investigationScore(withExams(indicated, [], ['ecg', 'psa']), 0.5)).toEqual({ value: 0.5 / 3, hits: 1, lowYield: 1 });
+    expect(investigationScore(withExams(indicated, [], []), 0.5).value).toBe(0);
+    expect(investigationScore(withExams(indicated, [], ['psa', 'hba1c']), 0.5).value).toBe(0);
+  });
+
+  test('a case without indicated examinations leaves the reasoning score as it was', () => {
+    expect(investigationScore(withExams([], ['psa'], ['psa']), 0.5).value).toBeNull();
+    const before = run();
+    const after = run((s) => {
+      s.caseSnapshot.examFindings = [];
+      s.examinations = [];
+    });
+    expect(after.domains.find((d) => d.domain === 'reasoning')?.score).toBe(before.domains.find((d) => d.domain === 'reasoning')?.score);
+  });
+
+  test('good choices raise the reasoning score and no requests lower it', () => {
+    const reasoningOf = (requested: string[]) =>
+      run((s) => {
+        s.caseSnapshot.examFindings = ['ecg', 'troponin', 'chest_xray'].map((examinationId) => ({ examinationId, result: null, indicated: true }));
+        s.examinations = requested.map((examinationId) => ({ examinationId, at: 0, result: 'r' }));
+      }).domains.find((d) => d.domain === 'reasoning')!.parts;
+    expect(reasoningOf(['ecg', 'troponin', 'chest_xray']).investigations).toBe(1);
+    expect(reasoningOf([]).investigations).toBe(0);
   });
 });

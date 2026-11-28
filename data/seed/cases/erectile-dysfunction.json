@@ -173,5 +173,62 @@
       "statement": "Please, my partner must not know that I told you about our arguments.",
       "expectedResponse": "Reassure him about medical confidentiality and thank him for his openness."
     }
+  ],
+  "examFindings": [
+    {
+      "examinationId": "blood_pressure",
+      "result": "146/90 mmHg, right arm, seated, repeated after 5 minutes: 142/88 mmHg.",
+      "indicated": true
+    },
+    {
+      "examinationId": "heart_rate",
+      "result": "58 beats per minute, regular.",
+      "indicated": false
+    },
+    {
+      "examinationId": "hba1c",
+      "result": "HbA1c 6.1 % (43 mmol/mol). Normal below 5.7 %, diabetes from 6.5 %.",
+      "indicated": true
+    },
+    {
+      "examinationId": "capillary_glucose",
+      "result": "6.9 mmol/l (124 mg/dl), random, about two hours after breakfast.",
+      "indicated": false
+    },
+    {
+      "examinationId": "lipid_profile",
+      "result": "Total cholesterol 6.4 mmol/l, LDL 4.3 mmol/l, HDL 0.9 mmol/l, triglycerides 2.3 mmol/l.",
+      "indicated": true
+    },
+    {
+      "examinationId": "testosterone_total",
+      "result": "Total testosterone 13.5 nmol/l at 08:00 (above 12). SHBG within the normal range.",
+      "indicated": true
+    },
+    {
+      "examinationId": "genital_examination",
+      "result": "Normal male external genitalia. Both testes in the scrotum, normal size and consistency, not tender. Penis normal, no palpable plaques, no curvature at rest. Foreskin retracts freely.",
+      "indicated": true
+    },
+    {
+      "examinationId": "digital_rectal_examination",
+      "result": "Normal anal tone. Prostate smooth, symmetrically enlarged (about 40 ml), firm-elastic, not tender, no nodules, median sulcus palpable. No rectal mass.",
+      "indicated": true
+    },
+    {
+      "examinationId": "psa",
+      "result": "Total PSA 1.4 ng/ml. The patient takes finasteride 5 mg, which lowers PSA by about half.",
+      "indicated": false
+    },
+    {
+      "examinationId": "ecg_12_lead",
+      "result": "Sinus rhythm 58/min. Normal axis. PR 170 ms, QRS 95 ms, QTc 405 ms. No ST or T-wave changes, no Q waves.",
+      "indicated": false
+    },
+    {
+      "examinationId": "peripheral_pulses",
+      "result": "Femoral and popliteal pulses palpable. Dorsalis pedis pulses weak on both sides, posterior tibial pulses palpable. Blood pressure right arm 146/90 mmHg, left arm 144/88 mmHg.",
+      "indicated": false
+    }
   ]
 }

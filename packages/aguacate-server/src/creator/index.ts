@@ -11,6 +11,7 @@ import {
   isEligible,
   MaskSchema,
   NewDemographicSchema,
+  hasCreatorRights,
   NewMaskSchema,
   NewPatientSchema,
   PatientSchema,
@@ -68,7 +69,7 @@ export const createCreatorRoutes = (resolve: () => Db, drafter: () => Drafter | 
     if (!student) {
       return c.json({ error: 'unknown student' }, 401);
     }
-    if (student.role !== 'creator') {
+    if (!hasCreatorRights(student.role)) {
       return c.json({ error: 'the creator role is required' }, 403);
     }
     c.set('creator', student);

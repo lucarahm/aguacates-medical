@@ -1,5 +1,6 @@
 import { bandForScore, type Domain, type Session } from '@aguacate/shared';
 
+import { examinationLog } from '../bands';
 import { expectedResult } from '../expected';
 import { RATING_LABELS, type GradeLabels } from '../labels';
 import { reportCoverage, type ScoreResult } from '../score';
@@ -55,6 +56,8 @@ export const buildWritingPrompt = (input: {
   score: ScoreResult;
   labels: GradeLabels;
   factTopics: Record<string, string>;
+  /** Catalogue names by examination id. Without a name the id is shown as words. */
+  examNames?: Record<string, string>;
 }): { system: string; user: string } => {
   const { session, signals, score, labels, factTopics } = input;
 
@@ -95,6 +98,11 @@ Differentials the student covered: ${list(coverage.differentials)}. Missed: ${li
 Next steps the student covered: ${list(coverage.nextSteps)}. Missed: ${list(missed(expected.nextSteps, coverage.nextSteps))}.`
     : 'The student did not submit a report.';
 
+  const exams = examinationLog(session, input.examNames);
+  const examLines = exams.examinations.map((e) => `- ${e.name} | ${e.indicated ? 'indicated' : 'low yield'} | ${e.result}`).join('\n');
+  const examDetail = `${examLines || '(none requested)'}
+Indicated examinations not requested: ${list(exams.missedIndicated)}.`;
+
   const user = `RESULT PER DOMAIN
 ${bands}
 
@@ -113,6 +121,9 @@ ${communication}
 REPORT FINDING
 Diagnosis ${coverage.diagnosis}. ${labels.report.reasoning}
 ${reportDetail}
+
+EXAMINATIONS REQUESTED (context only, no effect on any result)
+${examDetail}
 
 HOW THE CONVERSATION WENT
 ${notes.length === 0 ? '(nothing notable)' : notes.map((n) => `- ${n}`).join('\n')}

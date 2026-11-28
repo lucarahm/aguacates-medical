@@ -177,5 +177,82 @@
       "statement": "My brother had his heart done. I don't want to end up like him.",
       "expectedResponse": "Name the fear, show understanding, and explain what happens next."
     }
+  ],
+  "examFindings": [
+    {
+      "examinationId": "ecg_12_lead",
+      "result": "Sinus rhythm 84/min. Normal axis. PR 170 ms, QRS 95 ms, QTc 430 ms. T-wave inversion in V4 to V6 and lead I. No ST elevation. No previous ECG for comparison. Patient pain-free at the time of recording.",
+      "indicated": true
+    },
+    {
+      "examinationId": "troponin_hs",
+      "result": "hs-TnT 9 ng/l at 0 hours and 10 ng/l at 1 hour (below 14). No significant rise.",
+      "indicated": true
+    },
+    {
+      "examinationId": "blood_pressure",
+      "result": "162/96 mmHg, right arm, seated.",
+      "indicated": true
+    },
+    {
+      "examinationId": "cardiac_auscultation",
+      "result": "Heart sounds I and II normal. Soft fourth heart sound at the apex. No murmurs or rubs. JVP not raised.",
+      "indicated": true
+    },
+    {
+      "examinationId": "chest_xray",
+      "result": "Lungs clear, mild hyperinflation. No pneumothorax, consolidation or effusion. Heart size at the upper limit of normal. Mediastinum not widened.",
+      "indicated": true
+    },
+    {
+      "examinationId": "lipid_profile",
+      "result": "Total cholesterol 6.9 mmol/l, LDL 4.7 mmol/l, HDL 1.0 mmol/l, triglycerides 2.3 mmol/l.",
+      "indicated": true
+    },
+    {
+      "examinationId": "heart_rate",
+      "result": "84 beats per minute, regular.",
+      "indicated": false
+    },
+    {
+      "examinationId": "oxygen_saturation",
+      "result": "SpO2 97 % on room air.",
+      "indicated": false
+    },
+    {
+      "examinationId": "general_appearance",
+      "result": "Alert and oriented. Anxious, pain-free at rest. Smells of tobacco. Not pale or sweaty now. Tar staining on the fingers of the right hand.",
+      "indicated": false
+    },
+    {
+      "examinationId": "peripheral_pulses",
+      "result": "All peripheral pulses palpable and symmetrical. Blood pressure right arm 162/96 mmHg, left arm 158/94 mmHg.",
+      "indicated": false
+    },
+    {
+      "examinationId": "d_dimer",
+      "result": null,
+      "indicated": false
+    },
+    {
+      "examinationId": "ct_aortic_angiography",
+      "result": null,
+      "indicated": false
+    },
+    {
+      "examinationId": "ct_pulmonary_angiography",
+      "result": null,
+      "indicated": false
+    },
+    {
+      "examinationId": "echocardiography",
+      "result": "Mild concentric left ventricular hypertrophy. Left ventricular ejection fraction 58 %. No regional wall motion abnormality at rest. No pericardial effusion. Valves normal.",
+      "indicated": false
+    },
+    {
+      "examinationId": "hba1c",
+      "result": "HbA1c 5.6 % (38 mmol/mol), normal below 5.7 %.",
+      "indicated": false
+    }
   ]
 }

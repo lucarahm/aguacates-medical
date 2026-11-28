@@ -46,9 +46,11 @@ export const RubricSchema = z.object({
   }),
   reasoning: z.object({
     weights: z
-      .object({ diagnosis: weight, differentials: weight, nextSteps: weight })
+      .object({ diagnosis: weight, differentials: weight, nextSteps: weight, investigations: weight })
       .refine(hasWeight, 'reasoning needs at least one positive weight'),
     diagnosisScore: z.object({ match: unit, related: unit, wrong: unit, missing: unit }),
+    /** How much of one indicated examination a requested examination that the case does not mark as indicated takes away. */
+    lowYieldPenalty: unit,
   }),
   global: z.object({
     weights: z

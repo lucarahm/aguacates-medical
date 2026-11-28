@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 
 import { navigate } from '@/app/router';
+import { BrandHome } from '@/components/BrandHome';
 import { ChoiceTiles } from '@/components/ChoiceTiles';
 import { DashBackdrop } from '@/components/DashBackdrop';
 import { Field, Toggle } from '@/components/Field';
@@ -24,7 +25,7 @@ import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitl
 import { useVoiceCredits } from '@/lib/voiceCredits';
 import { preloadScene } from '@/scene';
 
-import { countsForScoreboard, OVERALL_WEIGHTS, type Block, type Level, type Mode } from '@aguacate/shared';
+import { countsForScoreboard, hasCreatorRights, OVERALL_WEIGHTS, type Block, type Level, type Mode } from '@aguacate/shared';
 
 import type { Student } from '@/lib/student';
 
@@ -178,10 +179,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
       <DashBackdrop />
 
       <MenuBar label='Dashboard menu bar'>
-        <span className='menubar__brand'>
-          <Logo className='menubar__logo' />
-          CATE AI
-        </span>
+        <BrandHome />
         <Menu label='Session'>
           <MenuItem onSelect={() => start()} disabled={credits.empty}>
             Start session
@@ -193,7 +191,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             Scoreboard
           </MenuItem>
         </Menu>
-        {student.role === 'creator' && (
+        {hasCreatorRights(student.role) && (
           <Menu label='Settings'>
             <MenuItem onSelect={() => navigate({ name: 'creator' })}>Patient creator…</MenuItem>
           </Menu>

@@ -183,5 +183,52 @@
       "statement": "I'm worried it'll heal crooked and I won't be able to use my little finger properly.",
       "expectedResponse": "Take the concern seriously and explain how alignment and finger movement are checked and why the findings guide treatment."
     }
+  ],
+  "examFindings": [
+    {
+      "examinationId": "hand_examination",
+      "result": "Right hand: swelling and early bruising over the dorsal ulnar side. Skin intact, no wound. Point tenderness over the fifth metacarpal neck, with loss of the little-finger knuckle contour. Making a fist is painful. Little finger flexes and extends fully, no extension lag. No malrotation or scissoring on flexion. Flexor and extensor tendons intact. Sensation normal in all fingers. Capillary refill below 2 seconds. Radial pulse normal. Wrist and anatomical snuffbox not tender. Left hand normal.",
+      "indicated": true
+    },
+    {
+      "examinationId": "hand_xray",
+      "result": "Right hand, posteroanterior, oblique and lateral views: transverse fracture of the fifth metacarpal neck with volar angulation of the distal fragment, measured at about 30 degrees on the lateral view. No intra-articular extension. No shortening or dislocation. No other fracture. Dorsal soft-tissue swelling over the ulnar side of the hand.",
+      "indicated": true
+    },
+    {
+      "examinationId": "general_appearance",
+      "result": "Alert and oriented. Holds the right hand guarded against the chest, otherwise not in distress. Skin warm and dry, no pallor.",
+      "indicated": true
+    },
+    {
+      "examinationId": "heart_rate",
+      "result": "84 beats per minute, regular.",
+      "indicated": true
+    },
+    {
+      "examinationId": "blood_pressure",
+      "result": "132/82 mmHg, left arm, seated.",
+      "indicated": true
+    },
+    {
+      "examinationId": "peripheral_pulses",
+      "result": "Radial and ulnar pulses palpable and symmetrical at both wrists. Blood pressure right arm not measured because of the hand injury, left arm 132/82 mmHg.",
+      "indicated": false
+    },
+    {
+      "examinationId": "temperature",
+      "result": null,
+      "indicated": false
+    },
+    {
+      "examinationId": "full_blood_count",
+      "result": null,
+      "indicated": false
+    },
+    {
+      "examinationId": "crp",
+      "result": null,
+      "indicated": false
+    }
   ]
 }

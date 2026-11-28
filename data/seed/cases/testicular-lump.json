@@ -241,5 +241,34 @@
       "statement": "My uncle had cancer and he was dead in a year. I watched it.",
       "expectedResponse": "Respond with empathy to the loss and the fear, then explain that this is a different situation and what the tests will show."
     }
+  ],
+  "examFindings": [
+    {
+      "examinationId": "genital_examination",
+      "result": "Right testis: firm to hard, irregular, non-tender nodule of about 12 mm at the lower pole. It cannot be separated from the testis and does not transilluminate. Epididymis and spermatic cord normal on both sides. Small healed scar in the right groin. Left testis normal. No hydrocele.",
+      "indicated": true
+    },
+    {
+      "examinationId": "scrotal_ultrasound",
+      "result": "Right testis: well-defined hypoechoic intratesticular lesion, 13 x 11 mm, at the lower pole with increased internal Doppler flow. The tunica albuginea appears intact. Epididymis normal. No hydrocele. Left testis normal, no microlithiasis. Findings suspicious for a testicular neoplasm; urological review advised.",
+      "indicated": true
+    },
+    {
+      "examinationId": "tumour_markers",
+      "result": "AFP 4 ng/ml (below 10). Beta-hCG 38 IU/l (below 5), raised. LDH 290 U/l (below 250), slightly raised.",
+      "indicated": true
+    },
+    { "examinationId": "abdominal_palpation", "result": null, "indicated": true },
+    { "examinationId": "chest_xray", "result": null, "indicated": true },
+    {
+      "examinationId": "general_appearance",
+      "result": "Alert and oriented. Visibly anxious, fidgeting, but not in distress. Skin warm and dry, no pallor or jaundice. Both nipples slightly tender on palpation, with a small rim of soft subareolar tissue.",
+      "indicated": false
+    },
+    { "examinationId": "temperature", "result": null, "indicated": false },
+    { "examinationId": "urine_dipstick", "result": null, "indicated": false },
+    { "examinationId": "urine_culture", "result": null, "indicated": false },
+    { "examinationId": "crp", "result": null, "indicated": false },
+    { "examinationId": "full_blood_count", "result": null, "indicated": false }
   ]
 }

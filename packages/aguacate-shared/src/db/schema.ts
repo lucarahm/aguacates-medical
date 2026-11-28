@@ -6,6 +6,7 @@ import {
   BLOCKS,
   DISCLOSURE_TIERS,
   END_REASONS,
+  EXAM_CATEGORIES,
   FACT_CATEGORIES,
   LEVELS,
   MODES,
@@ -17,7 +18,16 @@ import {
   VOICES,
 } from '../enums';
 
-import type { Demographics, Eligibility, EmotionalState, GradePayload, StateLogEntry, StudentReport, TranscriptEntry } from '../json';
+import type {
+  Demographics,
+  Eligibility,
+  EmotionalState,
+  GradePayload,
+  SessionExamination,
+  StateLogEntry,
+  StudentReport,
+  TranscriptEntry,
+} from '../json';
 
 const id = () => text('id').primaryKey();
 const json = <T>(name: string) => text(name, { mode: 'json' }).$type<T>();
@@ -126,13 +136,37 @@ export const emotionalCues = sqliteTable('emotional_cues', {
   expectedResponse: text('expected_response').notNull(),
 });
 
+/** The catalogue of examinations a student can request, with the normal result for each sex. The id is a readable slug. */
+export const examinations = sqliteTable('examinations', {
+  id: id(),
+  name: text('name').notNull(),
+  category: text('category', { enum: EXAM_CATEGORIES }).notNull(),
+  cost: integer('cost').notNull(),
+  normalMale: text('normal_male').notNull(),
+  normalFemale: text('normal_female').notNull(),
+});
+
+/** A case-specific examination result. A null result means the catalogue normal value for the patient's sex. */
+export const caseFindings = sqliteTable('case_findings', {
+  id: id(),
+  caseId: text('case_id')
+    .notNull()
+    .references(() => cases.id, { onDelete: 'cascade' }),
+  examinationId: text('examination_id')
+    .notNull()
+    .references(() => examinations.id),
+  result: text('result'),
+  /** True when a good clinician would order this examination for the presentation, also when the result is normal. */
+  indicated: flag('indicated').notNull(),
+});
+
 export const students = sqliteTable('students', {
   id: id(),
   displayName: text('display_name').notNull(),
   nameKey: text('name_key').notNull().unique(),
   birthDate: text('birth_date').notNull(),
   createdAt: text('created_at').notNull(),
-  /** `creator` opens the patient creator. Set by hand in the database. */
+  /** `creator` opens the patient creator; `admin` has the same rights. Set by hand in the database, except the seeded demo account. */
   role: text('role', { enum: ROLES }).notNull().default('student'),
 });
 
@@ -159,6 +193,7 @@ export const patients = sqliteTable(
 export type CaseAggregate = typeof cases.$inferSelect & {
   facts: (typeof facts.$inferSelect)[];
   emotionalCues: (typeof emotionalCues.$inferSelect)[];
+  examFindings: Pick<typeof caseFindings.$inferSelect, 'examinationId' | 'result' | 'indicated'>[];
 };
 
 /** The case as the student met it: the case with the demographic of the session merged in. */
@@ -195,6 +230,10 @@ export const sessions = sqliteTable('sessions', {
   transcript: json<TranscriptEntry[]>('transcript').notNull(),
   stateLog: json<StateLogEntry[]>('state_log').notNull(),
   report: json<StudentReport>('report'),
+  /** The examinations the student requested during the session, with the result shown. */
+  examinations: json<SessionExamination[]>('examinations')
+    .notNull()
+    .default(sql`'[]'`),
 });
 
 export const gradeReports = sqliteTable('grade_reports', {

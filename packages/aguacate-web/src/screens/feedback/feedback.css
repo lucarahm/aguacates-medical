@@ -1002,6 +1002,28 @@
   color: var(--ink-3);
 }
 
+/* ---------- Examinations ---------- */
+
+.feedback-exams {
+  display: grid;
+  gap: 14px;
+}
+
+.feedback-exam__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.feedback-exam__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 550;
+}
+
 /* ---------- Clickable timestamps ---------- */
 
 button.feedback-stamp--link {

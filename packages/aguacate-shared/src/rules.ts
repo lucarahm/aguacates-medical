@@ -45,6 +45,15 @@ export const isEligible = (eligibility: Eligibility, person: { sex: Sex; age: nu
  * Only test sessions with a random patient count for the scoreboard.
  * A code starts a known patient, so a student could practise it first and then score it.
  */
+/** The seeded demo account. It always sees demo data in the history and on the scoreboard, and never appears on the real scoreboard. */
+export const DEMO_STUDENT = { displayName: 'demo_user', birthDate: '11-11-2001' } as const;
+
+export const isDemoStudent = (student: { displayName: string; birthDate: string }): boolean =>
+  student.displayName.trim().toLowerCase() === DEMO_STUDENT.displayName && student.birthDate === DEMO_STUDENT.birthDate;
+
+/** `admin` has every right of `creator`. */
+export const hasCreatorRights = (role: Role): boolean => role === 'creator' || role === 'admin';
+
 export const countsForScoreboard = (session: { mode: Mode; viaCode: boolean }, student?: { role: Role }): boolean =>
   session.mode === 'test' && !session.viaCode && student?.role !== 'guest';
 
@@ -54,3 +63,6 @@ export const countsForScoreboard = (session: { mode: Mode; viaCode: boolean }, s
  * Defaults until the medical reviewer confirms them.
  */
 export const OVERALL_WEIGHTS = { history: 0.3, communication: 0.25, empathy: 0.25, reasoning: 0.2 } as const;
+
+/** Examination points a student can spend in one session. Imaging costs 2, every other examination 1. */
+export const EXAM_BUDGET = 3;

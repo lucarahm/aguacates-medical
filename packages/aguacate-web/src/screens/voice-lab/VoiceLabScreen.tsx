@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 import { ApiError, getJson, postJson } from '@/app/api';
 import { navigate } from '@/app/router';
+import { BrandHome } from '@/components/BrandHome';
 import { Icon } from '@/components/Icon';
-import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
 import { readRoomSoundPreference, speakSample, writeRoomSoundPreference } from '@/session';
 
@@ -104,10 +104,7 @@ export const VoiceLabScreen = () => {
   return (
     <div className='screen voice-lab'>
       <MenuBar label='Voice lab menu bar'>
-        <span className='menubar__brand'>
-          <Logo className='menubar__logo' />
-          CATE AI · Voice lab
-        </span>
+        <BrandHome suffix='Voice lab' />
         <div className='menubar__end'>
           <button className='menu__trigger' type='button' onClick={() => navigate({ name: 'session' })}>
             <Icon name='arrowLeft' size='xs' />

@@ -219,6 +219,8 @@ export interface GradeInput {
   newId?: () => string;
   /** Stage 1a started when the consultation ended. If it failed, the grade runs it again. */
   early?: Promise<TranscriptStage>;
+  /** Catalogue names by examination id, so the writing prompt names the examinations the student requested. */
+  examNames?: Record<string, string>;
 }
 
 /**
@@ -254,7 +256,7 @@ export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
     const stage2 = await callStructured({
       config: llm,
       guard,
-      ...buildWritingPrompt({ session, signals: computeSignals(session), score: scores, labels, factTopics }),
+      ...buildWritingPrompt({ session, signals: computeSignals(session), score: scores, labels, factTopics, examNames: input.examNames }),
       schema: WritingSchema,
       name: 'grade_writing',
       maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.writing,

@@ -1,0 +1,330 @@
+[
+  {
+    "id": "blood_pressure",
+    "name": "Blood pressure",
+    "category": "vitals",
+    "cost": 1,
+    "normalMale": "124/78 mmHg, right arm, seated.",
+    "normalFemale": "124/78 mmHg, right arm, seated."
+  },
+  {
+    "id": "heart_rate",
+    "name": "Heart rate",
+    "category": "vitals",
+    "cost": 1,
+    "normalMale": "72 beats per minute, regular.",
+    "normalFemale": "72 beats per minute, regular."
+  },
+  {
+    "id": "respiratory_rate",
+    "name": "Respiratory rate",
+    "category": "vitals",
+    "cost": 1,
+    "normalMale": "14 breaths per minute.",
+    "normalFemale": "14 breaths per minute."
+  },
+  {
+    "id": "temperature",
+    "name": "Temperature",
+    "category": "vitals",
+    "cost": 1,
+    "normalMale": "36.8 °C (tympanic).",
+    "normalFemale": "36.8 °C (tympanic)."
+  },
+  {
+    "id": "oxygen_saturation",
+    "name": "Oxygen saturation",
+    "category": "vitals",
+    "cost": 1,
+    "normalMale": "SpO2 98 % on room air.",
+    "normalFemale": "SpO2 98 % on room air."
+  },
+  {
+    "id": "general_appearance",
+    "name": "General appearance",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Alert and oriented. Not in distress. Skin warm and dry, no pallor, cyanosis or jaundice.",
+    "normalFemale": "Alert and oriented. Not in distress. Skin warm and dry, no pallor, cyanosis or jaundice."
+  },
+  {
+    "id": "cardiac_auscultation",
+    "name": "Cardiac auscultation",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Heart sounds I and II normal. No murmurs, rubs or gallops. JVP not raised.",
+    "normalFemale": "Heart sounds I and II normal. No murmurs, rubs or gallops. JVP not raised."
+  },
+  {
+    "id": "lung_auscultation",
+    "name": "Lung auscultation",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Equal chest expansion. Vesicular breath sounds on both sides, no added sounds. Percussion resonant.",
+    "normalFemale": "Equal chest expansion. Vesicular breath sounds on both sides, no added sounds. Percussion resonant."
+  },
+  {
+    "id": "abdominal_palpation",
+    "name": "Abdominal palpation",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Abdomen soft and not tender. No masses, no organomegaly. Bowel sounds normal. Bladder not palpable.",
+    "normalFemale": "Abdomen soft and not tender. No masses, no organomegaly. Bowel sounds normal. Bladder not palpable."
+  },
+  {
+    "id": "costovertebral_angle_tenderness",
+    "name": "Costovertebral angle tenderness",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "No tenderness on percussion of either costovertebral angle.",
+    "normalFemale": "No tenderness on percussion of either costovertebral angle."
+  },
+  {
+    "id": "genital_examination",
+    "name": "External genital and scrotal examination with transillumination",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Normal male external genitalia. Both testes in the scrotum, normal size and consistency, not tender. Epididymis and spermatic cord normal. No masses, no transilluminating swelling. Penis normal, no plaques.",
+    "normalFemale": "Normal female external genitalia. No lesions, swelling, discharge or tenderness. Scrotal transillumination not applicable."
+  },
+  {
+    "id": "digital_rectal_examination",
+    "name": "Digital rectal examination",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Normal anal tone. Prostate smooth, firm, not enlarged (about 20 ml), not tender, median sulcus palpable. No rectal mass.",
+    "normalFemale": "Normal anal tone. No rectal mass or tenderness. Soft brown stool on the glove. Prostate not applicable."
+  },
+  {
+    "id": "peripheral_pulses",
+    "name": "Peripheral pulses and blood pressure in both arms",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "All peripheral pulses palpable and symmetrical. Blood pressure right arm 124/78 mmHg, left arm 122/76 mmHg.",
+    "normalFemale": "All peripheral pulses palpable and symmetrical. Blood pressure right arm 124/78 mmHg, left arm 122/76 mmHg."
+  },
+  {
+    "id": "leg_examination",
+    "name": "Leg examination for deep vein thrombosis",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Both calves soft and not tender. No swelling, redness or pitting oedema. Calf circumference equal on both sides.",
+    "normalFemale": "Both calves soft and not tender. No swelling, redness or pitting oedema. Calf circumference equal on both sides."
+  },
+  {
+    "id": "hand_examination",
+    "name": "Hand inspection and palpation with rotation and neurovascular check",
+    "category": "physical",
+    "cost": 1,
+    "normalMale": "Both hands: no swelling, deformity, wounds or tenderness. Full finger movement without malrotation. Tendons intact. Sensation, capillary refill and radial pulse normal.",
+    "normalFemale": "Both hands: no swelling, deformity, wounds or tenderness. Full finger movement without malrotation. Tendons intact. Sensation, capillary refill and radial pulse normal."
+  },
+  {
+    "id": "urine_dipstick",
+    "name": "Urine dipstick",
+    "category": "bedside",
+    "cost": 1,
+    "normalMale": "Leukocytes negative, nitrite negative, blood negative, protein negative, glucose negative. Specific gravity 1.015.",
+    "normalFemale": "Leukocytes negative, nitrite negative, blood negative, protein negative, glucose negative. Specific gravity 1.015."
+  },
+  {
+    "id": "ecg_12_lead",
+    "name": "12-lead ECG",
+    "category": "bedside",
+    "cost": 1,
+    "normalMale": "Sinus rhythm 72/min. Normal axis. PR 160 ms, QRS 90 ms, QTc 410 ms. No ST or T-wave changes.",
+    "normalFemale": "Sinus rhythm 72/min. Normal axis. PR 160 ms, QRS 90 ms, QTc 410 ms. No ST or T-wave changes."
+  },
+  {
+    "id": "capillary_glucose",
+    "name": "Capillary blood glucose",
+    "category": "bedside",
+    "cost": 1,
+    "normalMale": "5.4 mmol/l (97 mg/dl), random.",
+    "normalFemale": "5.4 mmol/l (97 mg/dl), random."
+  },
+  {
+    "id": "pregnancy_test",
+    "name": "Urine pregnancy test (point of care)",
+    "category": "bedside",
+    "cost": 1,
+    "normalMale": "Not applicable for a male patient.",
+    "normalFemale": "Urine beta-hCG negative."
+  },
+  {
+    "id": "bladder_scan",
+    "name": "Post-void residual bladder scan",
+    "category": "bedside",
+    "cost": 1,
+    "normalMale": "Post-void residual volume 20 ml (normal below 50 ml).",
+    "normalFemale": "Post-void residual volume 20 ml (normal below 50 ml)."
+  },
+  {
+    "id": "full_blood_count",
+    "name": "Full blood count",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "Hb 148 g/l (130 to 170). WBC 6.8 x10^9/l (4.0 to 10.0). Platelets 250 x10^9/l (150 to 400).",
+    "normalFemale": "Hb 135 g/l (120 to 155). WBC 6.8 x10^9/l (4.0 to 10.0). Platelets 260 x10^9/l (150 to 400)."
+  },
+  {
+    "id": "crp",
+    "name": "C-reactive protein",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "CRP 2 mg/l (below 5).",
+    "normalFemale": "CRP 2 mg/l (below 5)."
+  },
+  {
+    "id": "electrolytes_creatinine",
+    "name": "Electrolytes and creatinine",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "Na 140 mmol/l, K 4.2 mmol/l. Creatinine 85 µmol/l (60 to 110), eGFR above 90 ml/min/1.73 m². Urea 5.0 mmol/l.",
+    "normalFemale": "Na 140 mmol/l, K 4.2 mmol/l. Creatinine 68 µmol/l (45 to 90), eGFR above 90 ml/min/1.73 m². Urea 4.6 mmol/l."
+  },
+  {
+    "id": "troponin_hs",
+    "name": "High-sensitivity troponin T",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "hs-TnT 6 ng/l (below 14). No change on repeat at 1 hour.",
+    "normalFemale": "hs-TnT 6 ng/l (below 14). No change on repeat at 1 hour."
+  },
+  {
+    "id": "d_dimer",
+    "name": "D-dimer",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "D-dimer 0.3 mg/l FEU (below 0.5).",
+    "normalFemale": "D-dimer 0.3 mg/l FEU (below 0.5)."
+  },
+  {
+    "id": "hba1c",
+    "name": "HbA1c",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "HbA1c 5.3 % (34 mmol/mol), normal below 5.7 %.",
+    "normalFemale": "HbA1c 5.3 % (34 mmol/mol), normal below 5.7 %."
+  },
+  {
+    "id": "lipid_profile",
+    "name": "Lipid profile",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "Total cholesterol 4.8 mmol/l, LDL 2.8 mmol/l, HDL 1.3 mmol/l, triglycerides 1.2 mmol/l.",
+    "normalFemale": "Total cholesterol 4.8 mmol/l, LDL 2.7 mmol/l, HDL 1.6 mmol/l, triglycerides 1.1 mmol/l."
+  },
+  {
+    "id": "testosterone_total",
+    "name": "Morning total testosterone",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "Total testosterone 18 nmol/l at 08:00 (above 12).",
+    "normalFemale": "Total testosterone 1.2 nmol/l at 08:00 (0.3 to 2.0)."
+  },
+  {
+    "id": "psa",
+    "name": "Prostate-specific antigen (PSA)",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "Total PSA 1.1 ng/ml (age-specific upper limit about 3 to 4).",
+    "normalFemale": "Not applicable for a female patient."
+  },
+  {
+    "id": "tumour_markers",
+    "name": "Tumour markers: AFP, beta-hCG and LDH",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "AFP 3 ng/ml (below 10). Beta-hCG below 2 IU/l (below 5). LDH 180 U/l (below 250).",
+    "normalFemale": "AFP 3 ng/ml (below 10). Beta-hCG below 2 IU/l (non-pregnant, below 5). LDH 180 U/l (below 250)."
+  },
+  {
+    "id": "urine_culture",
+    "name": "Urine culture",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "No significant growth (below 10^3 CFU/ml). Result after 48 hours.",
+    "normalFemale": "No significant growth (below 10^3 CFU/ml). Result after 48 hours."
+  },
+  {
+    "id": "liver_function_tests",
+    "name": "Liver function tests",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "ALT 24 U/l, AST 22 U/l, ALP 70 U/l, bilirubin 10 µmol/l, albumin 42 g/l. All within range.",
+    "normalFemale": "ALT 24 U/l, AST 22 U/l, ALP 70 U/l, bilirubin 10 µmol/l, albumin 42 g/l. All within range."
+  },
+  {
+    "id": "lipase",
+    "name": "Serum lipase",
+    "category": "lab",
+    "cost": 1,
+    "normalMale": "Lipase 35 U/l (below 60).",
+    "normalFemale": "Lipase 35 U/l (below 60)."
+  },
+  {
+    "id": "scrotal_ultrasound",
+    "name": "Scrotal ultrasound with Doppler",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "Both testes normal in size and homogeneous echotexture with normal Doppler flow. Epididymis normal. No focal lesion, hydrocele or varicocele.",
+    "normalFemale": "Not applicable for a female patient."
+  },
+  {
+    "id": "renal_bladder_ultrasound",
+    "name": "Renal and bladder ultrasound",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "Both kidneys normal in size, no hydronephrosis, no stones. Bladder unremarkable, no residual volume after voiding.",
+    "normalFemale": "Both kidneys normal in size, no hydronephrosis, no stones. Bladder unremarkable, no residual volume after voiding."
+  },
+  {
+    "id": "chest_xray",
+    "name": "Chest X-ray",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "Lungs clear. No pneumothorax, consolidation or effusion. Heart size normal. Mediastinum not widened.",
+    "normalFemale": "Lungs clear. No pneumothorax, consolidation or effusion. Heart size normal. Mediastinum not widened."
+  },
+  {
+    "id": "hand_xray",
+    "name": "Hand X-ray, three views",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "Posteroanterior, oblique and lateral views: no fracture or dislocation. Joint spaces normal. Soft tissue normal.",
+    "normalFemale": "Posteroanterior, oblique and lateral views: no fracture or dislocation. Joint spaces normal. Soft tissue normal."
+  },
+  {
+    "id": "ct_kub",
+    "name": "CT of kidneys, ureters and bladder (non-contrast)",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "No urinary tract stones. No hydronephrosis or perinephric stranding. Bladder normal.",
+    "normalFemale": "No urinary tract stones. No hydronephrosis or perinephric stranding. Bladder normal."
+  },
+  {
+    "id": "ct_aortic_angiography",
+    "name": "CT angiography of the aorta",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "Aorta normal in calibre along its full length. No dissection flap, intramural haematoma or aneurysm.",
+    "normalFemale": "Aorta normal in calibre along its full length. No dissection flap, intramural haematoma or aneurysm."
+  },
+  {
+    "id": "ct_pulmonary_angiography",
+    "name": "CT pulmonary angiography",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "No filling defects in the pulmonary arteries. Right ventricle normal in size. Lung fields clear.",
+    "normalFemale": "No filling defects in the pulmonary arteries. Right ventricle normal in size. Lung fields clear."
+  },
+  {
+    "id": "echocardiography",
+    "name": "Transthoracic echocardiography",
+    "category": "imaging",
+    "cost": 2,
+    "normalMale": "Normal left ventricular size and function, ejection fraction 60 %. No regional wall motion abnormality. No pericardial effusion. Valves normal.",
+    "normalFemale": "Normal left ventricular size and function, ejection fraction 60 %. No regional wall motion abnormality. No pericardial effusion. Valves normal."
+  }
+]

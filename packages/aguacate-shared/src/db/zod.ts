@@ -12,12 +12,27 @@ import {
   IsoDateTimeSchema,
   OPEN_ELIGIBILITY,
   PatientCodeSchema,
+  SessionExaminationSchema,
   StateLogEntrySchema,
   StudentReportSchema,
   TranscriptEntrySchema,
   UuidSchema,
 } from '../json';
-import { cases, clinicalFeatures, demographics, diagnoses, emotionalCues, facts, gradeReports, masks, patients, sessions, students } from './schema';
+import {
+  caseFindings,
+  cases,
+  clinicalFeatures,
+  demographics,
+  diagnoses,
+  emotionalCues,
+  examinations,
+  facts,
+  gradeReports,
+  masks,
+  patients,
+  sessions,
+  students,
+} from './schema';
 
 const uuids = z.array(UuidSchema);
 const strings = z.array(z.string());
@@ -90,6 +105,25 @@ const cueRefine = { id: UuidSchema, caseId: UuidSchema };
 export const EmotionalCueSchema = createSelectSchema(emotionalCues, cueRefine);
 export const EmotionalCueInsertSchema = createInsertSchema(emotionalCues, cueRefine);
 
+export const ExaminationIdSchema = z.string().regex(/^[a-z0-9_]+$/);
+
+const examinationRefine = {
+  id: ExaminationIdSchema,
+  name: z.string().trim().min(1),
+  cost: z.union([z.literal(1), z.literal(2)]),
+  normalMale: z.string().trim().min(1),
+  normalFemale: z.string().trim().min(1),
+};
+export const ExaminationSchema = createSelectSchema(examinations, examinationRefine);
+export const ExaminationInsertSchema = createInsertSchema(examinations, examinationRefine);
+
+const caseFindingRefine = { id: UuidSchema, caseId: UuidSchema, examinationId: ExaminationIdSchema };
+export const CaseFindingSchema = createSelectSchema(caseFindings, caseFindingRefine);
+export const CaseFindingInsertSchema = createInsertSchema(caseFindings, caseFindingRefine);
+
+/** A case finding without its row ids, as the case aggregate and the case seed files carry it. */
+export const ExamFindingSchema = CaseFindingSchema.pick({ examinationId: true, result: true, indicated: true });
+
 const studentRefine = { id: UuidSchema, birthDate: BirthDateSchema, createdAt: IsoDateTimeSchema };
 export const StudentSchema = createSelectSchema(students, studentRefine);
 export const StudentInsertSchema = createInsertSchema(students, studentRefine);
@@ -97,6 +131,8 @@ export const StudentInsertSchema = createInsertSchema(students, studentRefine);
 export const CaseAggregateSchema = CaseSchema.extend({
   facts: z.array(FactSchema),
   emotionalCues: z.array(EmotionalCueSchema),
+  // Snapshots stored before examinations existed have no findings.
+  examFindings: z.array(ExamFindingSchema).default([]),
 });
 
 const patientRefine = {
@@ -150,6 +186,7 @@ const sessionRefine = {
   transcript: z.array(TranscriptEntrySchema),
   stateLog: z.array(StateLogEntrySchema),
   report: StudentReportSchema.nullable(),
+  examinations: z.array(SessionExaminationSchema).default([]),
 };
 export const SessionSchema = createSelectSchema(sessions, sessionRefine);
 export const SessionInsertSchema = createInsertSchema(sessions, {
@@ -172,6 +209,9 @@ export type Patient = z.infer<typeof PatientSchema>;
 export type CaseSnapshot = z.infer<typeof CaseSnapshotSchema>;
 export type Fact = z.infer<typeof FactSchema>;
 export type EmotionalCue = z.infer<typeof EmotionalCueSchema>;
+export type Examination = z.infer<typeof ExaminationSchema>;
+export type CaseFinding = z.infer<typeof CaseFindingSchema>;
+export type ExamFinding = z.infer<typeof ExamFindingSchema>;
 export type Student = z.infer<typeof StudentSchema>;
 export type CaseAggregate = z.infer<typeof CaseAggregateSchema>;
 export type DiagnosisAggregate = z.infer<typeof DiagnosisAggregateSchema>;

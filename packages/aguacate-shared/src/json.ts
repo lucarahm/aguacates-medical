@@ -60,6 +60,14 @@ export const TranscriptEntrySchema = z.object({
 });
 export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
 
+/** One examination the student requested, in the order of the requests. `at` counts seconds since the session went live. */
+export const SessionExaminationSchema = z.object({
+  examinationId: z.string().min(1),
+  at,
+  result: z.string(),
+});
+export type SessionExamination = z.infer<typeof SessionExaminationSchema>;
+
 export const StateLogEntrySchema = z.object({
   at,
   state: EmotionalStateSchema,

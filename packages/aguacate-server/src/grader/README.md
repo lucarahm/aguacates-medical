@@ -21,7 +21,8 @@ Session row (transcript, state log, report, snapshots)
 | `labels.ts` | Zod schemas of everything stage 1 extracts | done |
 | `signals.ts` | `computeSignals`: numbers from transcript and state log | done |
 | `expected.ts` | `expectedResult`: diagnosis, differentials and next steps from the snapshot | done |
-| `rubric.ts` | all weights and thresholds, defaults until the medical reviewer confirms them | done |
+| `rubric.ts` | `RubricSchema`, `loadRubric`, `defaultRubric`: the rubric as validated data | done |
+| `rubrics/default.json` | the default rubric (Calgary-Cambridge, NURSE), `reviewedBy: null` until a reviewer confirms it | done |
 | `score.ts` | `scoreSession`: labels and signals to domain scores, with the parts behind each score | done |
 | `fixtures/session.json` | one full `Session` row (unstable angina patient), parsed with `SessionSchema` in tests | done |
 | `fixtures.ts` | `loadFixtureSession` and `fixtureLabels`, what a correct model run would extract | done |
@@ -32,6 +33,6 @@ Session row (transcript, state log, report, snapshots)
 
 Rules:
 
-- Change a weight only in `rubric.ts`. Extend `grader.test.ts` when you do.
+- Tune the grader only in a rubric file, never in the scoring code. Bump `version` on every change and extend `grader.test.ts`. Every grade records the rubric id and version that produced it.
 - A domain score is `null` when the session gives nothing to judge it on. The assembler decides what to show.
 - A fact that the patient contradicted (`affectsStudent`) is left out of history scoring.

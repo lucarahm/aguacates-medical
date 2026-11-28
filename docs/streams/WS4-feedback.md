@@ -158,6 +158,28 @@ Hybrid design, agreed 2026-11-28: the language model reads and labels, code scor
 - Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
 - Done and tested: fixture session, label schemas, signals, scoring. Not done: the model calls, prompts, the assembler to `GradePayload`, the routes. Model choice is being researched.
 
+### Trust, standards and tuning
+
+What the grader follows, and what makes a grade checkable:
+
+| Part | Follows | How it shows |
+|---|---|---|
+| Communication | Calgary-Cambridge guide, six items rated 0 to 2 | each rating carries a quote and a reason |
+| Empathy | NURSE responses to scripted cues, plus the patient state change and the tone of student turns | the parts behind the score are kept for the admin view |
+| History | station checklist with extra weight on red flags | every fact is ticked or open, with the quote and time |
+| Reasoning | working diagnosis, differentials and next steps against the case | the expected result comes from the reviewed case snapshot |
+| Overall | a weighted blend, like the global rating of an OSCE examiner | the weights are in the rubric |
+
+Tuning: the rubric is a validated file (`grader/rubrics/*.json`, `RubricSchema`). It holds the fact and red flag weights, one weight per Calgary-Cambridge item (0 switches it off), the empathy blend and the tone list, the reasoning weights and the overall weights. A bad rubric fails at load. The pass, borderline and fail cut-offs stay in `@aguacate/shared` because the stored overall band depends on them; a per-rubric cut-off would need an integrator change.
+
+Trust measures, in order of effort:
+
+1. Every score is reproducible: the model never outputs a number, so the same labels give the same scores.
+2. Every grade records the rubric id and version. Contract request, small addition to the payload: `rubric: { id: string, version: number }`.
+3. The default rubric is a draft (`reviewedBy: null`) until the medical reviewer confirms the weights.
+4. Calibration, not built yet: let two people rate the same sessions, compare the labels and scores with the grader, and report the agreement. OSCE practice also derives pass marks from the global rating (borderline group method); we use fixed cut-offs for now.
+5. The student feedback could carry a short "How this was graded" note naming the rubric version.
+
 ### Contract change request for the integrator
 
 The label types live locally in `grader/labels.ts` until this is merged. `grade_reports.payload` is a JSON column, so no migration is needed. Proposed additions to `GradePayloadSchema` in `packages/aguacate-shared/src/json.ts`:
@@ -183,10 +205,11 @@ export const GradePayloadSchema = z.object({
   hints: z.array(HintSchema),
   teacherFeedback: z.string(),
   tones: z.array(TurnToneSchema),
+  rubric: z.object({ id: z.string(), version: z.number().int().positive() }),
 });
 ```
 
-`StudentFeedbackSchema` in `api.ts` gets `hints` and `teacherFeedback`. `tones` stays admin only and also drives the timeline markers. Old rows without the new keys need defaults (`[]` and `''`) when read.
+`StudentFeedbackSchema` in `api.ts` gets `hints` and `teacherFeedback`. `tones` stays admin only and also drives the timeline markers. `rubric` records which rubric produced the grade. Old rows without the new keys need defaults (`[]` and `''`) when read.
 
 ### Contract gap for the integrator
 

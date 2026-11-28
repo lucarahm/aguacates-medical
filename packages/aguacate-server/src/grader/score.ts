@@ -1,9 +1,9 @@
 import type { Domain, Session } from '@aguacate/shared';
 
 import { expectedResult } from './expected';
-import { RUBRIC } from './rubric';
 
 import type { GradeLabels } from './labels';
+import type { Rubric } from './rubric';
 import type { Signals } from './signals';
 
 export interface DomainResult {
@@ -12,6 +12,12 @@ export interface DomainResult {
   score: number | null;
   /** The components behind the score, each 0 to 1 unless the key says otherwise. Admin and debug only. */
   parts: Record<string, number>;
+}
+
+export interface ScoreResult {
+  /** Which rubric produced these scores, so an old grade stays explainable after the rubric changes. */
+  rubric: { id: string; version: number };
+  domains: DomainResult[];
 }
 
 interface Raw {
@@ -23,7 +29,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Weighted mean over the parts that exist. Missing parts do not count as zero. */
 const blend = (parts: { value: number | null; weight: number }[]): number | null => {
-  const present = parts.filter((p): p is { value: number; weight: number } => p.value !== null);
+  const present = parts.filter((p): p is { value: number; weight: number } => p.value !== null && p.weight > 0);
   const total = present.reduce((sum, p) => sum + p.weight, 0);
   return total === 0 ? null : present.reduce((sum, p) => sum + p.value * p.weight, 0) / total;
 };
@@ -32,10 +38,10 @@ const mean = (values: number[]): number | null => (values.length === 0 ? null : 
 
 const toScore = (value: number | null): number | null => (value === null ? null : Math.min(10, Math.max(0, Math.round(value * 10))));
 
-const history = (session: Session, labels: GradeLabels): Raw => {
+const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
   const contradicted = new Set(labels.consistency.filter((c) => c.affectsStudent).map((c) => c.factId));
   const facts = session.caseSnapshot.facts.filter((f) => !contradicted.has(f.id));
-  const weight = (redFlag: boolean) => (redFlag ? RUBRIC.history.redFlagWeight : RUBRIC.history.factWeight);
+  const weight = (redFlag: boolean) => (redFlag ? rubric.history.redFlagWeight : rubric.history.factWeight);
   const elicited = (id: string) => labels.facts.find((l) => l.factId === id)?.elicited ?? false;
 
   const total = facts.reduce((sum, f) => sum + weight(f.redFlag), 0);
@@ -54,13 +60,13 @@ const history = (session: Session, labels: GradeLabels): Raw => {
   };
 };
 
-const communication = (labels: GradeLabels): Raw => {
-  const value = mean(labels.communication.map((c) => c.rating / 2));
+const communication = (labels: GradeLabels, rubric: Rubric): Raw => {
+  const value = blend(labels.communication.map((c) => ({ value: c.rating / 2, weight: rubric.communication.itemWeights[c.item] })));
   return { value, parts: { checklist: value ?? 0 } };
 };
 
-const empathy = (session: Session, labels: GradeLabels, signals: Signals): Raw => {
-  const { cueScore, negativeTones, trendSwing, weights } = RUBRIC.empathy;
+const empathy = (session: Session, labels: GradeLabels, signals: Signals, rubric: Rubric): Raw => {
+  const { cueScore, negativeTones, trendSwing, weights } = rubric.empathy;
 
   const cues = session.caseSnapshot.emotionalCues;
   const cueValue = mean(cues.map((cue) => cueScore[labels.cues.find((l) => l.cueId === cue.id)?.response ?? 'none']));
@@ -80,8 +86,8 @@ const empathy = (session: Session, labels: GradeLabels, signals: Signals): Raw =
   };
 };
 
-const reasoning = (session: Session, labels: GradeLabels): Raw => {
-  const { weights, diagnosisScore } = RUBRIC.reasoning;
+const reasoning = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
+  const { weights, diagnosisScore } = rubric.reasoning;
   const expected = expectedResult(session);
   const covered = (matched: string[], wanted: string[]) =>
     wanted.length === 0 ? null : wanted.filter((w) => matched.includes(w)).length / wanted.length;
@@ -105,28 +111,31 @@ const reasoning = (session: Session, labels: GradeLabels): Raw => {
 };
 
 /** Turns the labels of the language model and the numeric signals into scores. No model call, no randomness. */
-export const scoreSession = (input: { session: Session; labels: GradeLabels; signals: Signals }): DomainResult[] => {
-  const { session, labels, signals } = input;
+export const scoreSession = (input: { session: Session; labels: GradeLabels; signals: Signals; rubric: Rubric }): ScoreResult => {
+  const { session, labels, signals, rubric } = input;
   const raw = {
-    history: history(session, labels),
-    communication: communication(labels),
-    empathy: empathy(session, labels, signals),
-    reasoning: reasoning(session, labels),
+    history: history(session, labels, rubric),
+    communication: communication(labels, rubric),
+    empathy: empathy(session, labels, signals, rubric),
+    reasoning: reasoning(session, labels, rubric),
   };
 
   const globalValue = blend(
-    (Object.keys(RUBRIC.global.weights) as (keyof typeof RUBRIC.global.weights)[]).map((key) => ({
+    (Object.keys(rubric.global.weights) as (keyof typeof rubric.global.weights)[]).map((key) => ({
       value: raw[key].value,
-      weight: RUBRIC.global.weights[key],
+      weight: rubric.global.weights[key],
     })),
   );
 
-  return [
-    ...(['history', 'communication', 'empathy', 'reasoning'] as const).map((domain) => ({
-      domain,
-      score: toScore(raw[domain].value),
-      parts: raw[domain].parts,
-    })),
-    { domain: 'global', score: toScore(globalValue), parts: {} },
-  ];
+  return {
+    rubric: { id: rubric.id, version: rubric.version },
+    domains: [
+      ...(['history', 'communication', 'empathy', 'reasoning'] as const).map((domain) => ({
+        domain,
+        score: toScore(raw[domain].value),
+        parts: raw[domain].parts,
+      })),
+      { domain: 'global', score: toScore(globalValue), parts: {} },
+    ],
+  };
 };

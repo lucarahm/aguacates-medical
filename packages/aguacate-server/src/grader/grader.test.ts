@@ -3,16 +3,17 @@ import { describe, expect, test } from 'bun:test';
 import { expectedResult } from './expected';
 import { fixtureLabels, loadFixtureSession } from './fixtures';
 import { GradeLabelsSchema } from './labels';
+import { defaultRubric, parseRubric, type Rubric } from './rubric';
 import { scoreSession } from './score';
 import { computeSignals } from './signals';
 
-const scores = (result: ReturnType<typeof scoreSession>) => Object.fromEntries(result.map((r) => [r.domain, r.score]));
+const scores = (result: ReturnType<typeof scoreSession>) => Object.fromEntries(result.domains.map((r) => [r.domain, r.score]));
 
-const run = (mutate?: (s: ReturnType<typeof loadFixtureSession>, l: ReturnType<typeof fixtureLabels>) => void) => {
+const run = (mutate?: (s: ReturnType<typeof loadFixtureSession>, l: ReturnType<typeof fixtureLabels>) => void, rubric: Rubric = defaultRubric()) => {
   const session = loadFixtureSession();
   const labels = fixtureLabels();
   mutate?.(session, labels);
-  return scoreSession({ session, labels, signals: computeSignals(session) });
+  return scoreSession({ session, labels, signals: computeSignals(session), rubric });
 };
 
 describe('fixture', () => {
@@ -66,7 +67,7 @@ describe('scores', () => {
   });
 
   test('history weights red flags three times', () => {
-    const history = run().find((r) => r.domain === 'history');
+    const history = run().domains.find((r) => r.domain === 'history');
     expect(history?.parts.redFlagsFound).toBe(1);
     expect(history?.parts.redFlagsTotal).toBe(2);
     expect(history?.parts.weightedCoverage).toBeCloseTo(6 / 11);
@@ -109,10 +110,68 @@ describe('scores', () => {
   });
 
   test('all scores are integers from 0 to 10', () => {
-    for (const r of run()) {
+    for (const r of run().domains) {
       expect(Number.isInteger(r.score)).toBe(true);
       expect(r.score).toBeGreaterThanOrEqual(0);
       expect(r.score).toBeLessThanOrEqual(10);
     }
+  });
+});
+
+describe('rubric', () => {
+  const tuned = (change: (r: Rubric) => void) => {
+    const rubric = structuredClone(defaultRubric());
+    change(rubric);
+    return parseRubric(rubric);
+  };
+
+  test('the default rubric is valid and a draft until a reviewer confirms it', () => {
+    const rubric = defaultRubric();
+    expect(rubric.id).toBe('default');
+    expect(rubric.reviewedBy).toBeNull();
+  });
+
+  test('every grade records which rubric version produced it', () => {
+    expect(run().rubric).toEqual({ id: 'default', version: 1 });
+  });
+
+  test('lowering the red flag weight changes the history score', () => {
+    const flat = tuned((r) => {
+      r.history.redFlagWeight = 1;
+    });
+    expect(scores(run(undefined, flat)).history).toBe(6);
+  });
+
+  test('switching a Calgary-Cambridge item off removes it from communication', () => {
+    const noClose = tuned((r) => {
+      r.communication.itemWeights.close = 0;
+    });
+    expect(scores(run(undefined, noClose)).communication).toBe(6);
+  });
+
+  test('a tuned global weighting shifts the overall score', () => {
+    const onlyEmpathy = tuned((r) => {
+      r.global.weights = { history: 0, communication: 0, empathy: 1, reasoning: 0 };
+    });
+    const result = scores(run(undefined, onlyEmpathy));
+    expect(result.global).toBe(result.empathy as number);
+  });
+
+  test('invalid rubrics are rejected', () => {
+    expect(() =>
+      tuned((r) => {
+        r.global.weights = { history: 0, communication: 0, empathy: 0, reasoning: 0 };
+      }),
+    ).toThrow();
+    expect(() =>
+      tuned((r) => {
+        r.history.factWeight = -1;
+      }),
+    ).toThrow();
+    expect(() =>
+      tuned((r) => {
+        delete (r.communication.itemWeights as Partial<Rubric['communication']['itemWeights']>).close;
+      }),
+    ).toThrow();
   });
 });

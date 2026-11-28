@@ -1,23 +1,58 @@
-import type { Tone } from './labels';
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 
-/** All weights are defaults until the medical reviewer confirms them. Change them here, nowhere else. */
-export const RUBRIC = {
-  history: {
-    factWeight: 1,
-    redFlagWeight: 3,
-  },
-  empathy: {
-    weights: { cues: 0.5, trend: 0.25, tone: 0.25 },
-    cueScore: { none: 0, partial: 0.5, good: 1 },
-    negativeTones: ['dismissive', 'premature_reassurance', 'rushed'] as Tone[],
+import { CALGARY_ITEMS, TONES } from './labels';
+
+const weight = z.number().nonnegative();
+const unit = z.number().min(0).max(1);
+const hasWeight = (weights: Record<string, number>) => Object.values(weights).some((w) => w > 0);
+
+/**
+ * Everything a reviewer or teacher may tune. The scoring code reads only this object.
+ * A rubric is data: change the file, bump the version, and every grade records which version produced it.
+ * The pass, borderline and fail cut-offs are not part of it: they live in `bandForScore` in @aguacate/shared.
+ */
+export const RubricSchema = z.object({
+  id: z.string().min(1),
+  version: z.number().int().positive(),
+  name: z.string().min(1),
+  /** Who approved this rubric. Null means it is a draft that no medical reviewer has confirmed. */
+  reviewedBy: z.string().nullable(),
+  history: z
+    .object({
+      factWeight: weight,
+      redFlagWeight: weight,
+    })
+    .refine(hasWeight, 'history needs at least one positive weight'),
+  /** Calgary-Cambridge items. A weight of 0 switches an item off. */
+  communication: z.object({
+    itemWeights: z.record(z.enum(CALGARY_ITEMS), weight).refine(hasWeight, 'communication needs at least one positive weight'),
+  }),
+  /** NURSE responses to the scripted cues, the change in the patient state, and the tone of the student turns. */
+  empathy: z.object({
+    weights: z.object({ cues: weight, trend: weight, tone: weight }).refine(hasWeight, 'empathy needs at least one positive weight'),
+    cueScore: z.object({ none: unit, partial: unit, good: unit }),
+    negativeTones: z.array(z.enum(TONES)),
     /** A combined swing of this many points in the patient state moves the trend score from 0.5 to 0 or 1. */
-    trendSwing: 10,
-  },
-  reasoning: {
-    weights: { diagnosis: 0.5, differentials: 0.25, nextSteps: 0.25 },
-    diagnosisScore: { match: 1, related: 0.5, wrong: 0, missing: 0 },
-  },
-  global: {
-    weights: { history: 0.3, communication: 0.25, empathy: 0.25, reasoning: 0.2 },
-  },
-} as const;
+    trendSwing: z.number().positive(),
+  }),
+  reasoning: z.object({
+    weights: z
+      .object({ diagnosis: weight, differentials: weight, nextSteps: weight })
+      .refine(hasWeight, 'reasoning needs at least one positive weight'),
+    diagnosisScore: z.object({ match: unit, related: unit, wrong: unit, missing: unit }),
+  }),
+  global: z.object({
+    weights: z
+      .object({ history: weight, communication: weight, empathy: weight, reasoning: weight })
+      .refine(hasWeight, 'global needs at least one positive weight'),
+  }),
+});
+
+export type Rubric = z.infer<typeof RubricSchema>;
+
+export const parseRubric = (input: unknown): Rubric => RubricSchema.parse(input);
+
+export const loadRubric = (path: string | URL): Rubric => parseRubric(JSON.parse(readFileSync(path, 'utf8')));
+
+export const defaultRubric = (): Rubric => loadRubric(new URL('./rubrics/default.json', import.meta.url));

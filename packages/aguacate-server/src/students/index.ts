@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 
 import { IdentifyRequestSchema, StudentProfileSchema } from '@aguacate/shared';
 
-import { getStudent, identifyStudent, type Db } from '../db';
+import { createGuest, getStudent, identifyStudent, type Db } from '../db';
 import { getDb } from '../db/instance';
 
 /** POST /api/students/identify finds or creates a student by name and birth date. GET /api/students/:id returns the current role. */
@@ -15,6 +15,7 @@ export const createStudentRoutes = (resolve: () => Db) =>
       }
       return c.json(identifyStudent(resolve(), parsed.data), 200);
     })
+    .post('/students/guest', (c) => c.json(createGuest(resolve()), 201))
     .get('/students/:id', (c) => {
       const student = getStudent(resolve(), c.req.param('id'));
       return student ? c.json(StudentProfileSchema.parse(student), 200) : c.json({ error: 'student not found' }, 404);

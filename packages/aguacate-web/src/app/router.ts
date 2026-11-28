@@ -6,6 +6,7 @@ export type Route =
   | { name: 'history' }
   | { name: 'admin' }
   | { name: 'creator' }
+  | { name: 'patient'; code: string }
   | { name: 'voice-lab' };
 
 const parse = (hash: string): Route => {
@@ -13,14 +14,27 @@ const parse = (hash: string): Route => {
   if (first === 'feedback' && second) {
     return { name: 'feedback', sessionId: second };
   }
+  if (first === 'p' && second && /^\d{8}$/.test(second)) {
+    return { name: 'patient', code: second };
+  }
   if (first === 'history' || first === 'admin' || first === 'creator' || first === 'voice-lab') {
     return { name: first };
   }
   return { name: 'session' };
 };
 
-export const toHash = (route: Route): string =>
-  route.name === 'feedback' ? `#/feedback/${route.sessionId}` : `#/${route.name === 'session' ? '' : route.name}`;
+export const toHash = (route: Route): string => {
+  if (route.name === 'feedback') {
+    return `#/feedback/${route.sessionId}`;
+  }
+  if (route.name === 'patient') {
+    return `#/p/${route.code}`;
+  }
+  return `#/${route.name === 'session' ? '' : route.name}`;
+};
+
+/** A link that starts exactly this patient, for anyone, signed in or not. */
+export const patientLink = (code: string): string => `${window.location.origin}${window.location.pathname}${toHash({ name: 'patient', code })}`;
 
 export const navigate = (route: Route): void => {
   window.location.hash = toHash(route);

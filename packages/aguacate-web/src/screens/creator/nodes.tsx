@@ -21,9 +21,10 @@ import {
 
 export interface BoardActions {
   add: (column: Column) => void;
-  removeRow: (caseId: string, demographicId: string) => void;
-  removePatient: (patientId: string, code: string) => void;
-  copyCode: (code: string) => void;
+  /** Takes the demographic off the case in the editor. */
+  unlinkDemographic: () => void;
+  /** Takes the personality off the combination in the editor. */
+  unlinkMask: () => void;
 }
 
 export const BoardActionsContext = createContext<BoardActions | null>(null);
@@ -86,7 +87,7 @@ export const AddCard = ({ data }: NodeProps<AddNode>) => {
 export const DemographicCard = ({ data }: NodeProps<DemographicNode>) => {
   const { name, age, sex, job, country } = data.demographic;
   return (
-    <div className={`cnode cnode--person glass glass--frost ${data.dim ? 'is-dim' : ''}`}>
+    <div className={`cnode cnode--person glass glass--frost ${data.dim ? 'is-dim' : ''} ${data.active ? 'is-active' : ''}`}>
       <img className='cnode__avatar' src={avatarUrl(name)} alt='' width={32} height={32} loading='lazy' />
       <span className='cnode__text'>
         <strong>{name}</strong>
@@ -100,14 +101,14 @@ export const DemographicCard = ({ data }: NodeProps<DemographicNode>) => {
 };
 
 export const CaseCard = ({ id, data }: NodeProps<CaseNode>) => {
-  const { removeRow } = useActions();
+  const { unlinkDemographic } = useActions();
   const update = useUpdateNodeInternals();
   const handles = data.rows.map((r) => r.demographic.id).join(',');
   // Row handles appear and disappear at runtime; React Flow must measure them again.
   useEffect(() => update(id), [id, handles, update]);
   const { item } = data;
   return (
-    <div className={`cnode cnode--case glass glass--frost ${data.dim ? 'is-dim' : ''}`}>
+    <div className={`cnode cnode--case glass glass--frost ${data.dim ? 'is-dim' : ''} ${data.active ? 'is-active' : ''}`}>
       <Handle type='target' position={Position.Left} id='in' className='chandle' />
       <div className='cnode-case__head'>
         <span className={`cnode__block cnode__block--${item.block}`}>{BLOCK_LABEL[item.block]}</span>
@@ -118,18 +119,18 @@ export const CaseCard = ({ id, data }: NodeProps<CaseNode>) => {
       </div>
       {data.rows.length > 0 && (
         <ul className='cnode-case__rows'>
-          {data.rows.map(({ demographic, patients }) => (
-            <li key={demographic.id} className={`cnode-row ${patients === 0 ? 'is-pending' : ''}`}>
+          {data.rows.map(({ demographic, linked }) => (
+            <li key={demographic.id} className={`cnode-row ${linked ? '' : 'is-pending'}`}>
               <img src={avatarUrl(demographic.name)} alt='' width={18} height={18} loading='lazy' />
               <span className='cnode-row__name'>
                 {demographic.name}, {demographic.age}
               </span>
-              <span className='cnode-row__hint'>{patients === 0 ? 'Drag to a personality' : `${patients} linked`}</span>
+              <span className='cnode-row__hint'>{linked ? 'Linked' : 'Drag to a personality'}</span>
               <button
                 type='button'
                 className='cnode-row__remove nodrag nopan'
                 aria-label={`Remove ${demographic.name} from this case`}
-                onClick={() => removeRow(item.id, demographic.id)}>
+                onClick={unlinkDemographic}>
                 <Icon name='close' size='xs' />
               </button>
               <Handle type='source' position={Position.Right} id={rowHandle(demographic.id)} className='chandle chandle--row' />
@@ -144,7 +145,7 @@ export const CaseCard = ({ id, data }: NodeProps<CaseNode>) => {
 export const MaskCard = ({ data }: NodeProps<MaskNode>) => {
   const { name, difficulty, tone, verbosity } = data.mask;
   return (
-    <div className='cnode cnode--mask glass glass--frost'>
+    <div className={`cnode cnode--mask glass glass--frost ${data.active ? 'is-active' : ''}`}>
       <Handle type='target' position={Position.Left} id='in' className='chandle' />
       <span className='cnode__level' aria-label={`Difficulty ${difficulty}`}>
         {[1, 2, 3].map((n) => (
@@ -167,7 +168,7 @@ export const LinkLine = ({ id, ...props }: EdgeProps<LinkEdge>) => {
 };
 
 export const PatientLine = ({ id, data, ...props }: EdgeProps<PatientEdge>) => {
-  const { copyCode, removePatient } = useActions();
+  const { unlinkMask } = useActions();
   const [path, labelX, labelY] = getBezierPath(props);
   if (!data) {
     return null;
@@ -177,14 +178,8 @@ export const PatientLine = ({ id, data, ...props }: EdgeProps<PatientEdge>) => {
       <BaseEdge id={id} path={path} className='cedge cedge--patient' />
       <EdgeLabelRenderer>
         <div className='cedge-code nodrag nopan' style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}>
-          <button type='button' className='cedge-code__copy' title='Copy the patient code' onClick={() => copyCode(data.code)}>
-            {data.code}
-          </button>
-          <button
-            type='button'
-            className='cedge-code__remove'
-            aria-label={`Remove patient ${data.code}`}
-            onClick={() => removePatient(data.patientId, data.code)}>
+          <span className={`cedge-code__label ${data.code ? '' : 'is-new'}`}>{data.code ?? 'Not saved'}</span>
+          <button type='button' className='cedge-code__remove' aria-label='Take the personality off' onClick={unlinkMask}>
             <Icon name='close' size='xs' />
           </button>
         </div>

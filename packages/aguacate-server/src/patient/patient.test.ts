@@ -232,6 +232,23 @@ describe('POST /api/sessions', () => {
   });
 });
 
+describe('POST /api/students/guest', () => {
+  test('creates an anonymous guest that can start a shared patient but never counts for the scoreboard', async () => {
+    const db = seededDb();
+    const students = new Hono().route(
+      '/api',
+      createStudentRoutes(() => db),
+    );
+    const res = await post(students, '/api/students/guest', {});
+    expect(res.status).toBe(201);
+    const guest = (await res.json()) as Student;
+    expect(guest.role).toBe('guest');
+    expect(countsForScoreboard({ mode: 'test', viaCode: false }, guest)).toBe(false);
+    const second = (await (await post(students, '/api/students/guest', {})).json()) as Student;
+    expect(second.id).not.toBe(guest.id);
+  });
+});
+
 describe('POST /api/students/identify', () => {
   test('returns the same id for the same name and birth date', async () => {
     const db = openDatabase(':memory:');

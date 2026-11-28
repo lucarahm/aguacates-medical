@@ -32,6 +32,10 @@ export interface SessionFlowProps {
   student: Student;
   onIdentify: (displayName: string, birthDate: string) => Promise<Student>;
   onSignOut: () => void;
+  /** Starts at the briefing with this choice, for a shared patient link. */
+  initialChoice?: StationChoice;
+  /** Replaces the way back to the select screen, for a shared patient link. */
+  onExit?: () => void;
 }
 
 /** Null starts demo mode: the voice service is not configured or did not answer. */
@@ -88,9 +92,10 @@ const OverScene = ({ choice, room = false, children }: { choice: StationChoice; 
   </div>
 );
 
-export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps) => {
+export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onExit }: SessionFlowProps) => {
   const toast = useToast();
-  const [step, setStep] = useState<Step>({ name: 'select' });
+  const [step, setStep] = useState<Step>(() => (initialChoice ? { name: 'briefing', choice: initialChoice, start: undefined } : { name: 'select' }));
+  const exit = useRef(onExit);
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
 
   // Fetch the room and patient models while the student checks the microphone.
@@ -137,8 +142,12 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
         return;
       }
       if (start === 'unknown-code') {
-        setStep({ name: 'select' });
         toast(`No patient has the code ${briefingChoice.code}.`);
+        if (exit.current) {
+          exit.current();
+        } else {
+          setStep({ name: 'select' });
+        }
         return;
       }
       setStep((s) => (s.name === 'briefing' && s.choice === briefingChoice ? { ...s, start } : s));
@@ -180,7 +189,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
             timeLimitSec={timeLimitOf(choice)}
             loading={start === undefined}
             note={start === null ? DEMO_NOTE : undefined}
-            onBack={() => setStep({ name: 'select' })}
+            onBack={() => (onExit ? onExit() : setStep({ name: 'select' }))}
             onEnter={() => {
               if (start !== undefined) {
                 setStep({ name: 'live', choice, start });

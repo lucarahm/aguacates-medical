@@ -15,7 +15,8 @@ export const DOMAINS = ['history', 'communication', 'empathy', 'reasoning', 'glo
 export const BANDS = ['fail', 'borderline', 'pass'] as const;
 // Only the two most natural-sounding realtime voices; the others sound synthetic (team decision, 2026-11-28).
 export const VOICES = ['marin', 'cedar'] as const;
-export const ROLES = ['student', 'creator'] as const;
+// guest: an anonymous account from a shared patient link. It is never shown in the scoreboard.
+export const ROLES = ['student', 'creator', 'guest'] as const;
 
 export type Block = (typeof BLOCKS)[number];
 export type DisclosureTier = (typeof DISCLOSURE_TIERS)[number];

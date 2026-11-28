@@ -229,3 +229,37 @@ describe('AI-assisted case', () => {
     expect(res.status).toBe(422);
   });
 });
+
+describe('editing a patient', () => {
+  test('a new combination gets a new code; a duplicate or an ineligible one is refused', async () => {
+    const { call, creator } = setup();
+    const b = await board(call, creator.id);
+    const karlChest = b.patients.find((p) => b.demographics.find((d) => d.id === p.demographicId)?.name === 'Karl Huber')!;
+    const otherMask = b.masks.find((m) => m.id !== karlChest.maskId)!;
+    const moved = await call(`/api/creator/patients/${karlChest.id}`, {
+      method: 'PATCH',
+      as: creator.id,
+      body: { demographicId: karlChest.demographicId, caseId: karlChest.caseId, maskId: otherMask.id },
+    });
+    expect(moved.status).toBe(200);
+    const updated = PatientSchema.parse(await moved.json());
+    expect(updated.id).toBe(karlChest.id);
+    expect(updated.code).not.toBe(karlChest.code);
+
+    const eva = b.patients.find((p) => b.demographics.find((d) => d.id === p.demographicId)?.name === 'Eva Lindner')!;
+    const duplicate = await call(`/api/creator/patients/${eva.id}`, {
+      method: 'PATCH',
+      as: creator.id,
+      body: { demographicId: updated.demographicId, caseId: updated.caseId, maskId: updated.maskId },
+    });
+    expect(duplicate.status).toBe(409);
+
+    const maleOnly = b.cases.find((c) => !c.eligibility.sexes.includes('female'))!;
+    const ineligible = await call(`/api/creator/patients/${eva.id}`, {
+      method: 'PATCH',
+      as: creator.id,
+      body: { demographicId: eva.demographicId, caseId: maleOnly.id, maskId: eva.maskId },
+    });
+    expect(ineligible.status).toBe(422);
+  });
+});

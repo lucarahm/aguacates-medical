@@ -8,6 +8,9 @@ API for the patient creator, the tool for medical teachers to build demographics
 - Every write validates with the insert schemas (`DemographicInsertSchema`, `MaskInsertSchema`, `PatientInsertSchema`, ...).
 - A new patient is refused with 422 when the demographic does not meet the case `eligibility` (`isEligible` in `@aguacate/shared`).
 - Content from a creator is trusted: a new patient joins the random pool of its block at once, and its 8-digit code starts it directly.
+- `PATCH /creator/patients/:id` changes the combination of a patient. A changed combination gets a new code, so old codes and links stop working. A combination that another patient already has is refused with 409.
+- The UI shows a sortable, filterable table of all patients above one editor. The editor holds exactly one combination: empty for a new patient, or preloaded by Edit.
+- Copy link gives `#/p/<code>`. Anyone who opens it starts that patient in practice mode. A visitor who is not signed in gets a `guest` student from `POST /api/students/guest`; the browser does not keep it, and guests never count for the scoreboard.
 
 ## AI-assisted case
 

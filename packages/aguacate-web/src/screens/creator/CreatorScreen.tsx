@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { navigate } from '@/app/router';
+import { ApiError } from '@/app/api';
+import { navigate, patientLink } from '@/app/router';
 import { DashBackdrop } from '@/components/DashBackdrop';
 import { ConfirmDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
@@ -8,95 +9,117 @@ import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 
+import type { Patient } from '@aguacate/shared';
+
 import type { Student } from '@/lib/student';
 
 import { creatorApi, useBoard } from './api';
 import { Board } from './Board';
 import { CaseForm } from './CaseForm';
 import { DemographicForm } from './DemographicForm';
+import { EMPTY_DRAFT, type Column, type Draft } from './graph';
 import { MaskForm } from './MaskForm';
+import { PatientTable } from './PatientTable';
 
-import type { Column, Pair } from './graph';
 import type { BoardActions } from './nodes';
 
 import './creator.css';
 
 type Confirm = { title: string; text: string; label: string; run: () => Promise<void> } | null;
 
+const messageOf = (err: unknown) => {
+  if (err instanceof ApiError) {
+    try {
+      return (JSON.parse(err.message) as { error?: string }).error ?? err.message;
+    } catch {
+      return err.message;
+    }
+  }
+  return err instanceof Error ? err.message : String(err);
+};
+
 export const CreatorScreen = ({ student }: { student: Student }) => {
   const toast = useToast();
   const api = useMemo(() => creatorApi(student.id), [student.id]);
   const { board, error, reload } = useBoard(api);
-  const [pending, setPending] = useState<Pair[]>([]);
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [open, setOpen] = useState<Column | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [saving, setSaving] = useState(false);
+  const editor = useRef<HTMLElement>(null);
 
-  const fail = useCallback((err: unknown) => toast(err instanceof Error ? err.message : String(err)), [toast]);
+  const fail = useCallback((err: unknown) => toast(messageOf(err)), [toast]);
+  const editing = board?.patients.find((p) => p.id === draft.patientId) ?? null;
+  const unchanged = !!editing && editing.demographicId === draft.demographicId && editing.caseId === draft.caseId && editing.maskId === draft.maskId;
+  const complete = !!draft.demographicId && !!draft.caseId && !!draft.maskId;
 
-  const onLink = useCallback(
-    (pair: Pair) => {
-      setPending((list) => (list.some((p) => p.demographicId === pair.demographicId && p.caseId === pair.caseId) ? list : [...list, pair]));
-      toast('Linked. Now drag from the new row to a personality.');
+  const share = useCallback(
+    (code: string) => {
+      const link = patientLink(code);
+      void navigator.clipboard
+        ?.writeText(link)
+        .then(() => toast(`Link copied. Anyone with it can start patient ${code}.`))
+        .catch(() => toast(link));
     },
     [toast],
   );
 
-  const onPatient = useCallback(
-    async (pair: Pair, maskId: string) => {
-      try {
-        const patient = await api.addPatient({ ...pair, maskId });
+  const edit = (patient: Patient) => {
+    setDraft({ patientId: patient.id, demographicId: patient.demographicId, caseId: patient.caseId, maskId: patient.maskId });
+    editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const startNew = () => {
+    setDraft(EMPTY_DRAFT);
+    editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const save = async () => {
+    if (!complete || !draft.demographicId || !draft.caseId || !draft.maskId) {
+      return;
+    }
+    const body = { demographicId: draft.demographicId, caseId: draft.caseId, maskId: draft.maskId };
+    setSaving(true);
+    try {
+      const saved = draft.patientId ? await api.updatePatient(draft.patientId, body) : await api.addPatient(body);
+      await reload();
+      setDraft(EMPTY_DRAFT);
+      toast(draft.patientId ? `Patient saved. Its code is now ${saved.code}.` : `Patient ${saved.code} is in the pool.`);
+    } catch (err) {
+      fail(err);
+    }
+    setSaving(false);
+  };
+
+  const remove = (patient: Patient) =>
+    setConfirm({
+      title: `Remove patient ${patient.code}?`,
+      text: 'Students can no longer get this combination, and its code and link stop working. Past sessions keep their copy.',
+      label: 'Remove',
+      run: async () => {
+        await api.removePatient(patient.id);
+        if (draft.patientId === patient.id) {
+          setDraft(EMPTY_DRAFT);
+        }
         await reload();
-        setPending((list) => list.filter((p) => !(p.demographicId === pair.demographicId && p.caseId === pair.caseId)));
-        toast(`Patient ${patient.code} is in the pool.`);
-      } catch (err) {
-        fail(err);
-      }
-    },
-    [api, reload, toast, fail],
-  );
+      },
+    });
 
   const actions = useMemo<BoardActions>(
     () => ({
       add: setOpen,
-      copyCode: (code) => {
-        void navigator.clipboard
-          ?.writeText(code)
-          .then(() => toast(`Copied ${code}.`))
-          .catch(() => toast(code));
-      },
-      removePatient: (patientId, code) =>
-        setConfirm({
-          title: `Remove patient ${code}?`,
-          text: 'Students can no longer get this combination, and the code stops working. Past sessions keep their copy.',
-          label: 'Remove',
-          run: async () => {
-            await api.removePatient(patientId);
-            await reload();
-          },
-        }),
-      removeRow: (caseId, demographicId) => {
-        const linked = board?.patients.filter((p) => p.caseId === caseId && p.demographicId === demographicId) ?? [];
-        const drop = () => setPending((list) => list.filter((p) => !(p.caseId === caseId && p.demographicId === demographicId)));
-        if (linked.length === 0) {
-          drop();
-          return;
-        }
-        setConfirm({
-          title: `Remove ${linked.length} patient${linked.length === 1 ? '' : 's'}?`,
-          text: 'This removes the demographic from the case and every personality linked from this row. Their codes stop working.',
-          label: 'Remove',
-          run: async () => {
-            await Promise.all(linked.map((p) => api.removePatient(p.id)));
-            drop();
-            await reload();
-          },
-        });
-      },
+      unlinkDemographic: () => setDraft((d) => ({ ...d, demographicId: null, caseId: null, maskId: null })),
+      unlinkMask: () => setDraft((d) => ({ ...d, maskId: null })),
     }),
-    [api, board, reload, toast],
+    [],
   );
 
   const close = useCallback(() => setOpen(null), []);
+  const nameOf = {
+    demographic: board?.demographics.find((d) => d.id === draft.demographicId)?.name,
+    case: board?.cases.find((c) => c.id === draft.caseId)?.title,
+    mask: board?.masks.find((m) => m.id === draft.maskId)?.name,
+  };
 
   return (
     <div className='screen dash-screen creator-screen'>
@@ -117,8 +140,8 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
         <header className='creator__head'>
           <h1 className='creator__title'>Patient creator</h1>
           <p className='creator__lead'>
-            Drag a demographic onto a case, then drag from its row to a personality. Each finished line is one patient with its own code, and it joins
-            the random pool at once.
+            A patient is one demographic, one case and one personality. Every patient joins the random pool at once, and its code or link starts it
+            directly.
           </p>
         </header>
         {error && (
@@ -126,10 +149,53 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
             {error}
           </p>
         )}
-        {board ? (
-          <Board board={board} pending={pending} actions={actions} onLink={onLink} onPatient={(pair, maskId) => void onPatient(pair, maskId)} />
-        ) : (
-          !error && <p className='creator__loading'>Loading the board…</p>
+        {!board && !error && <p className='creator__loading'>Loading…</p>}
+        {board && (
+          <>
+            <PatientTable board={board} editingId={draft.patientId} onEdit={edit} onShare={share} onRemove={remove} onNew={startNew} />
+
+            <section ref={editor} className='editor glass glass--frost' aria-labelledby='editor-title'>
+              <div className='editor__bar'>
+                <div>
+                  <h2 className='editor__title' id='editor-title'>
+                    {editing ? `Edit patient ${editing.code}` : 'New patient'}
+                  </h2>
+                  <p className='editor__steps'>
+                    <span className={nameOf.demographic ? 'is-set' : ''}>{nameOf.demographic ?? 'Demographic'}</span>
+                    <Icon name='chevRight' size='xs' />
+                    <span className={nameOf.case ? 'is-set' : ''}>{nameOf.case ?? 'Case'}</span>
+                    <Icon name='chevRight' size='xs' />
+                    <span className={nameOf.mask ? 'is-set' : ''}>{nameOf.mask ?? 'Personality'}</span>
+                  </p>
+                </div>
+                <div className='editor__actions'>
+                  {editing && (
+                    <button className='btn' type='button' onClick={() => share(editing.code)} disabled={!unchanged}>
+                      Copy link
+                    </button>
+                  )}
+                  <button
+                    className='btn'
+                    type='button'
+                    onClick={() =>
+                      setDraft(
+                        editing ? { ...draft, demographicId: editing.demographicId, caseId: editing.caseId, maskId: editing.maskId } : EMPTY_DRAFT,
+                      )
+                    }>
+                    {editing ? 'Undo changes' : 'Clear'}
+                  </button>
+                  <button className='btn btn--primary' type='button' disabled={!complete || unchanged || saving} onClick={() => void save()}>
+                    {saving ? 'Saving…' : editing ? 'Save changes' : 'Save patient'}
+                  </button>
+                </div>
+              </div>
+              <p className='editor__hint'>
+                Drag from a demographic to a case. Cases the demographic cannot have fade out. Then drag from the new row on the case to a
+                personality.
+              </p>
+              <Board board={board} draft={draft} savedCode={unchanged ? (editing?.code ?? null) : null} actions={actions} onChange={setDraft} />
+            </section>
+          </>
         )}
       </main>
 
@@ -153,7 +219,7 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
             const made = await api.addCase(body);
             await reload();
             close();
-            toast(`"${made.title}" added. Link demographics to it.`);
+            toast(`"${made.title}" added.`);
           }}
         />
       )}

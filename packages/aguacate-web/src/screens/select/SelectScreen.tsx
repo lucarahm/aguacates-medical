@@ -134,20 +134,18 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const start = (event?: FormEvent) => {
     event?.preventDefault();
     markTutorialSeen();
-    if (code.length > 0 && !hasCode) {
+    onStart({ block, level, mode, tutorial, subtitles: mode === 'practice' && subtitles, timeLimitSec, feedbackFocus: focus });
+  };
+
+  /** A code always starts in practice mode: the student may know the patient, so it never counts for the scoreboard. */
+  const startCode = (event: FormEvent) => {
+    event.preventDefault();
+    if (!hasCode) {
       toast('A patient code has 8 digits.');
       return;
     }
-    onStart({
-      block,
-      level,
-      mode,
-      tutorial,
-      subtitles: mode === 'practice' && subtitles,
-      timeLimitSec,
-      feedbackFocus: focus,
-      ...(hasCode ? { code } : {}),
-    });
+    markTutorialSeen();
+    onStart({ block, level: practiceLevel, mode: 'practice', tutorial, subtitles, timeLimitSec: Number(practiceLimit), feedbackFocus: focus, code });
   };
 
   return (
@@ -311,12 +309,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
             </h2>
           </div>
           <form className='start' onSubmit={start}>
-            <Field
-              id='f-mode'
-              label='Mode'
-              hint={
-                mode === 'test' && hasCode ? 'Exam conditions. A session with a patient code does not count for the scoreboard.' : MODE_NOTE[mode]
-              }>
+            <Field id='f-mode' label='Mode' hint={MODE_NOTE[mode]}>
               <Segmented
                 name='mode'
                 label='Mode'
@@ -334,24 +327,6 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 value={block}
                 onChange={setBlock}
                 options={BLOCKS.map((b) => ({ value: b.value, label: BLOCK_LABEL[b.value], icon: b.icon, description: BLOCK_DESCRIPTION[b.value] }))}
-              />
-            </Field>
-
-            <Field
-              id='f-code'
-              label='Patient code'
-              hint='Optional. Eight digits start exactly one patient, and the block comes from that patient. A session with a code never counts for the scoreboard.'>
-              <input
-                id='f-code'
-                className='input start-code'
-                inputMode='numeric'
-                autoComplete='off'
-                placeholder='e.g. 48201937'
-                aria-labelledby='f-code-label'
-                aria-describedby='f-code-hint'
-                aria-invalid={code.length > 0 && !hasCode}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
               />
             </Field>
 
@@ -423,11 +398,11 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
 
             <div className='start__station'>
               <p className='start__station-line'>
-                {hasCode ? `Patient ${code}` : BLOCK_LABEL[block]} · {LEVEL_LABEL[level]} · {MODE_LABEL[mode]} · {timeLimitSec / 60} min
+                {BLOCK_LABEL[block]} · {LEVEL_LABEL[level]} · {MODE_LABEL[mode]} · {timeLimitSec / 60} min
               </p>
               <p className='hint-text'>
-                {hasCode ? 'Exactly the patient with this code.' : 'A random patient from this block.'}{' '}
-                {countsForScoreboard({ mode, viaCode: hasCode }) ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check the
+                A random patient from this block.{' '}
+                {countsForScoreboard({ mode, viaCode: false }) ? 'Counts for the scoreboard.' : 'Does not count for the scoreboard.'} You check the
                 microphone before the patient enters.
               </p>
             </div>
@@ -438,6 +413,35 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
                 <Icon name='arrowRight' size='sm' />
               </button>
             </div>
+          </form>
+
+          <form className='code-start' onSubmit={startCode} aria-labelledby='code-start-title'>
+            <span className='code-start__icon' aria-hidden='true'>
+              <Icon name='keys' size='sm' />
+            </span>
+            <div className='code-start__text'>
+              <h3 className='code-start__title' id='code-start-title'>
+                Start a specific patient
+              </h3>
+              <p className='hint-text' id='code-start-hint'>
+                Enter the 8-digit code from your teacher. Practice mode, any block. Does not count for the scoreboard.
+              </p>
+            </div>
+            <input
+              className='input code-start__input'
+              inputMode='numeric'
+              autoComplete='off'
+              placeholder='00000000'
+              aria-label='Patient code'
+              aria-describedby='code-start-hint'
+              aria-invalid={code.length > 0 && !hasCode}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            />
+            <button className='btn code-start__go' type='submit' disabled={!hasCode}>
+              Start
+              <Icon name='arrowRight' size='sm' />
+            </button>
           </form>
         </section>
       </main>

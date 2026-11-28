@@ -492,8 +492,58 @@
   }
 }
 
-.start-code {
-  max-width: 180px;
+/* Its own way in: one exact patient by code, below the random session and apart from it. */
+.code-start {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 132px auto;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 14px 22px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0 0 var(--r-window) var(--r-window);
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.code-start__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--slate-700);
+}
+
+.code-start__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.code-start__text .hint-text {
+  margin: 2px 0 0;
+}
+
+.code-start__input {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .code-start {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 16px calc(14px + var(--safe-b));
+  }
+
+  .code-start__icon {
+    display: none;
+  }
+
+  .code-start__text {
+    grid-column: 1 / -1;
+  }
 }

@@ -33,4 +33,6 @@ UPDATE students SET role = 'creator' WHERE name_key = '<lower-case display name>
 
 **Scoreboard is still a mock:** `screens/select/scoreboard.ts` shows mock rows. Sessions store `viaCode`, and `countsForScoreboard` in `@aguacate/shared` excludes code sessions. The real scoreboard route must use that rule.
 
+**Guest rows:** every visit of a shared link creates one `guest` student and one session. In development, React StrictMode runs the start effect twice, so a visit creates two. Nothing cleans old guests up yet.
+
 **Draft spend guard:** the case draft uses one `SpendGuard` per server process with `GRADER_MAX_SPEND_USD`. After that limit, drafts answer 502 until the server restarts.

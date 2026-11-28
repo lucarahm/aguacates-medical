@@ -18,6 +18,14 @@ import {
   type NewPatient,
 } from '@aguacate/shared';
 
+const sendJson = async (path: string, method: string, body: unknown, headers: Record<string, string>) => {
+  const res = await fetch(`/api${path}`, { method, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    throw new ApiError(res.status, await res.text());
+  }
+  return PatientSchema.parse(await res.json());
+};
+
 /** Creator calls carry the student id; the server checks the role on each one. */
 export const creatorApi = (studentId: string) => {
   const init = { headers: { [CREATOR_HEADER]: studentId } };
@@ -28,6 +36,7 @@ export const creatorApi = (studentId: string) => {
     draftCase: (body: CaseDraftRequest) => postJson('/creator/cases/draft', body, CaseDraftResponseSchema, init),
     addCase: (body: CaseDraft) => postJson('/creator/cases', body, CreatorCaseSchema, init),
     addPatient: (body: NewPatient) => postJson('/creator/patients', body, PatientSchema, init),
+    updatePatient: (id: string, body: NewPatient) => sendJson(`/creator/patients/${id}`, 'PATCH', body, init.headers),
     removePatient: async (id: string) => {
       const res = await fetch(`/api/creator/patients/${id}`, { method: 'DELETE', headers: init.headers });
       if (!res.ok) {

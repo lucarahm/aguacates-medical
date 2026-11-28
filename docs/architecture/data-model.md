@@ -604,7 +604,7 @@ erDiagram
     text name_key UK "lower(trim(display_name)) + birth_date"
     text birth_date "dd-mm-yyyy"
     text created_at
-    text role "student or creator"
+    text role "student, creator or guest"
   }
   sessions {
     text id PK
@@ -670,6 +670,7 @@ erDiagram
 | `liveAt` and `schemaVersion` on the session | `at` needs a clear zero; old snapshots must stay readable | `startedAt` as zero; validating old rows with the newest schema |
 | Patients as explicit rows with an 8-digit code | one exact combination is reproducible and shareable; the random pool is the table | links from demographics to cases and from cases to masks, combined at random |
 | A session started with a patient code never counts for the scoreboard (`countsForScoreboard`) | a student could practise a known patient, share its code and then score it in test mode | codes in practice mode only; no codes at all |
+| Shared patient links start as an anonymous `guest` student that the browser does not keep | a link works without sign-in, and the session still has a student row for grading and feedback | links that need a sign-in; sessions without a student |
 | `role` on `students`, set by hand in the database | the creator needs a gate, and the demo has no accounts | an admin password; a separate users table |
 | Every id is a UUID | one id format; the creator generates them | readable slugs |
 | `channel` on `TranscriptEntry` | text fallback lines must be visible in feedback and admin | a separate text log |

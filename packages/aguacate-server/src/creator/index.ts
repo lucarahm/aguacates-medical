@@ -15,6 +15,7 @@ import {
   NewPatientSchema,
   PatientSchema,
   type CreatorBoard,
+  type NewPatient,
   type Student,
 } from '@aguacate/shared';
 import { tables } from '@aguacate/shared/db';
@@ -44,6 +45,20 @@ export const loadBoard = (db: Db): CreatorBoard =>
     patients: listPatients(db),
     diagnoses: db.select({ id: diagnoses.id, name: diagnoses.name, block: diagnoses.block }).from(diagnoses).all(),
   });
+
+/** The three parts exist and the demographic meets the case eligibility. */
+const checkCombination = (db: Db, { demographicId, caseId, maskId }: NewPatient): { ok: true } | { error: string; status: 404 | 422 } => {
+  const person = db.select().from(demographics).where(eq(demographics.id, demographicId)).get();
+  const item = db.select().from(cases).where(eq(cases.id, caseId)).get();
+  const mask = db.select().from(masks).where(eq(masks.id, maskId)).get();
+  if (!person || !item || !mask) {
+    return { error: 'demographic, case or personality not found', status: 404 };
+  }
+  if (!isEligible(item.eligibility, person)) {
+    return { error: `${person.name} does not meet the eligibility of "${item.title}"`, status: 422 };
+  }
+  return { ok: true };
+};
 
 /** Creator routes on an injected database. Each call reads the role from the database, never from the client. */
 export const createCreatorRoutes = (resolve: () => Db, drafter: () => Drafter | null) => {
@@ -89,14 +104,9 @@ export const createCreatorRoutes = (resolve: () => Db, drafter: () => Drafter | 
       }
       const { demographicId, caseId, maskId } = parsed.data;
       const db = resolve();
-      const person = db.select().from(demographics).where(eq(demographics.id, demographicId)).get();
-      const item = db.select().from(cases).where(eq(cases.id, caseId)).get();
-      const mask = db.select().from(masks).where(eq(masks.id, maskId)).get();
-      if (!person || !item || !mask) {
-        return c.json({ error: 'demographic, case or personality not found' }, 404);
-      }
-      if (!isEligible(item.eligibility, person)) {
-        return c.json({ error: `${person.name} does not meet the eligibility of "${item.title}"` }, 422);
+      const checked = checkCombination(db, parsed.data);
+      if ('error' in checked) {
+        return c.json({ error: checked.error }, checked.status);
       }
       const existing = listPatients(db).find((p) => p.demographicId === demographicId && p.caseId === caseId && p.maskId === maskId);
       if (existing) {
@@ -149,6 +159,31 @@ export const createCreatorRoutes = (resolve: () => Db, drafter: () => Drafter | 
         }
         throw error;
       }
+    })
+    .patch('/creator/patients/:id', async (c) => {
+      const parsed = NewPatientSchema.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) {
+        return c.json(invalid(parsed.error.issues), 400);
+      }
+      const db = resolve();
+      const id = c.req.param('id');
+      const current = db.select().from(patients).where(eq(patients.id, id)).get();
+      if (!current) {
+        return c.json({ error: 'patient not found' }, 404);
+      }
+      const checked = checkCombination(db, parsed.data);
+      if ('error' in checked) {
+        return c.json({ error: checked.error }, checked.status);
+      }
+      const { demographicId, caseId, maskId } = parsed.data;
+      const other = listPatients(db).find((p) => p.id !== id && p.demographicId === demographicId && p.caseId === caseId && p.maskId === maskId);
+      if (other) {
+        return c.json({ error: `this combination already exists as patient ${other.code}` }, 409);
+      }
+      const unchanged = current.demographicId === demographicId && current.caseId === caseId && current.maskId === maskId;
+      const code = unchanged ? current.code : freeCode(db, demographicId, caseId, maskId);
+      db.update(patients).set({ demographicId, caseId, maskId, code }).where(eq(patients.id, id)).run();
+      return c.json(PatientSchema.parse({ ...current, demographicId, caseId, maskId, code }), 200);
     })
     .delete('/creator/patients/:id', (c) => {
       resolve()

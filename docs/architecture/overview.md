@@ -13,7 +13,7 @@ The project is a hackaTUM 2026 prototype for the Avelios challenge "VIP: Virtual
 
 ## Modes
 
-The student selects a block, a difficulty and a mode. The server draws a random patient (one demographic, one case, one mask) from the block. A student may instead enter the 8-digit code of one patient; such a session never counts for the scoreboard.
+The student selects a block, a difficulty and a mode. The server draws a random patient (one demographic, one case, one mask) from the block. A student may instead enter the 8-digit code of one patient in a separate block at the bottom of the New session pane, or open a shared link `#/p/<code>`. Both start practice mode and never count for the scoreboard. A visitor without an account gets an anonymous guest account for the link.
 
 | Feature | Practice | Test |
 |---|---|---|

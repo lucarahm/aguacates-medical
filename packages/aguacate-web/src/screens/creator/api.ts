@@ -8,6 +8,10 @@ import {
   DemographicSchema,
   MaskSchema,
   PatientSchema,
+  CaseDraftResponseSchema,
+  CreatorCaseSchema,
+  type CaseDraft,
+  type CaseDraftRequest,
   type CreatorBoard,
   type NewDemographic,
   type NewMask,
@@ -21,6 +25,8 @@ export const creatorApi = (studentId: string) => {
     board: () => getJson('/creator/board', CreatorBoardSchema, init),
     addDemographic: (body: NewDemographic) => postJson('/creator/demographics', body, DemographicSchema, init),
     addMask: (body: NewMask) => postJson('/creator/masks', body, MaskSchema, init),
+    draftCase: (body: CaseDraftRequest) => postJson('/creator/cases/draft', body, CaseDraftResponseSchema, init),
+    addCase: (body: CaseDraft) => postJson('/creator/cases', body, CreatorCaseSchema, init),
     addPatient: (body: NewPatient) => postJson('/creator/patients', body, PatientSchema, init),
     removePatient: async (id: string) => {
       const res = await fetch(`/api/creator/patients/${id}`, { method: 'DELETE', headers: init.headers });

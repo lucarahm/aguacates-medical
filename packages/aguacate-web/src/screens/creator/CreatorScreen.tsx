@@ -12,6 +12,7 @@ import type { Student } from '@/lib/student';
 
 import { creatorApi, useBoard } from './api';
 import { Board } from './Board';
+import { CaseForm } from './CaseForm';
 import { DemographicForm } from './DemographicForm';
 import { MaskForm } from './MaskForm';
 
@@ -56,7 +57,7 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
 
   const actions = useMemo<BoardActions>(
     () => ({
-      add: (column) => (column === 'cases' ? toast('The case editor follows.') : setOpen(column)),
+      add: setOpen,
       copyCode: (code) => {
         void navigator.clipboard
           ?.writeText(code)
@@ -140,6 +141,19 @@ export const CreatorScreen = ({ student }: { student: Student }) => {
             await reload();
             close();
             toast(`${made.name} added.`);
+          }}
+        />
+      )}
+      {open === 'cases' && board && (
+        <CaseForm
+          board={board}
+          draft={api.draftCase}
+          onClose={close}
+          onSave={async (body) => {
+            const made = await api.addCase(body);
+            await reload();
+            close();
+            toast(`"${made.title}" added. Link demographics to it.`);
           }}
         />
       )}

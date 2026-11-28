@@ -5,15 +5,18 @@ import { Icon } from '@/components/Icon';
 export interface ModalProps {
   title: string;
   submitLabel: string;
-  busy?: boolean;
+  /** True, or the label to show while busy. */
+  busy?: boolean | string;
   wide?: boolean;
+  /** Replaces Cancel, for example Back in a two-step form. */
+  secondary?: { label: string; onClick: () => void };
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
 }
 
 /** The station-card sheet as a modal form over the board. */
-export const Modal = ({ title, submitLabel, busy, wide, onSubmit, onClose, children }: ModalProps) => {
+export const Modal = ({ title, submitLabel, busy, wide, secondary, onSubmit, onClose, children }: ModalProps) => {
   const id = useId();
   const ref = useRef<HTMLFormElement>(null);
 
@@ -60,11 +63,11 @@ export const Modal = ({ title, submitLabel, busy, wide, onSubmit, onClose, child
         </div>
         <div className='sheet__body creator-modal__body'>{children}</div>
         <div className='sheet__actions creator-modal__actions'>
-          <button className='btn' type='button' onClick={onClose}>
-            Cancel
+          <button className='btn' type='button' onClick={secondary?.onClick ?? onClose}>
+            {secondary?.label ?? 'Cancel'}
           </button>
-          <button className='btn btn--primary' type='submit' disabled={busy}>
-            {busy ? 'Saving…' : submitLabel}
+          <button className='btn btn--primary' type='submit' disabled={!!busy}>
+            {busy ? (typeof busy === 'string' ? busy : 'Saving…') : submitLabel}
             {!busy && <Icon name='arrowRight' size='sm' />}
           </button>
         </div>

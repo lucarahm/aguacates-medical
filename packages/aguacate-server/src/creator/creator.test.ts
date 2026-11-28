@@ -2,22 +2,65 @@ import { describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 
-import { CREATOR_HEADER, CreatorBoardSchema, PatientSchema } from '@aguacate/shared';
+import { CaseDraftResponseSchema, CREATOR_HEADER, CreatorBoardSchema, PatientSchema, type Eligibility } from '@aguacate/shared';
 import { tables } from '@aguacate/shared/db';
 
 import { identifyStudent, openDatabase } from '../db';
 import { seedDatabase } from '../patient/seed';
 import { createCreatorRoutes } from './index';
 
+import type { ModelDraft } from './draft';
+
+const fakeDraft = (featureId: string): ModelDraft => ({
+  title: 'Patient with a sudden swollen calf',
+  backstory: 'The patient came back from a long trip two days ago. Their partner noticed the swelling.',
+  openingLine: 'My leg looks strange since yesterday.',
+  challengeQuestions: ['Is it dangerous?'],
+  hints: ['Ask about recent travel.'],
+  facts: [
+    {
+      featureId,
+      category: 'symptom',
+      topic: 'calf',
+      content: 'My left calf is swollen and tight.',
+      present: true,
+      tier: 'volunteer',
+      redFlag: false,
+      vagueAnswer: null,
+    },
+    {
+      featureId: '00000000-0000-4000-8000-000000000000',
+      category: 'symptom',
+      topic: 'fever',
+      content: 'No fever',
+      present: false,
+      tier: 'on_ask',
+      redFlag: false,
+      vagueAnswer: null,
+    },
+  ],
+  emotionalCues: [{ statement: 'Could this kill me?', expectedResponse: 'Name the fear and explain the next steps.' }],
+  suggestedEligibility: { sexes: ['female', 'male'], minAge: null, maxAge: null },
+});
+
 const setup = () => {
   const db = openDatabase(':memory:');
+  const prompts: string[] = [];
   seedDatabase(db);
   const student = identifyStudent(db, { displayName: 'Anna Muster', birthDate: '07-03-2001' });
   const creator = identifyStudent(db, { displayName: 'Dr Weber', birthDate: '01-01-1980' });
   db.update(tables.students).set({ role: 'creator' }).where(eq(tables.students.id, creator.id)).run();
   const app = new Hono().route(
     '/api',
-    createCreatorRoutes(() => db),
+    createCreatorRoutes(
+      () => db,
+      () =>
+        async ({ user }) => {
+          prompts.push(user);
+          const featureId = /^([0-9a-f-]{36}) \|/m.exec(user)?.[1] ?? null;
+          return fakeDraft(featureId!);
+        },
+    ),
   );
   const call = (path: string, init: { method?: string; body?: unknown; as?: string } = {}) =>
     app.request(path, {
@@ -25,7 +68,7 @@ const setup = () => {
       headers: { 'Content-Type': 'application/json', ...(init.as ? { [CREATOR_HEADER]: init.as } : {}) },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
-  return { db, call, student, creator };
+  return { db, call, student, creator, prompts };
 };
 
 const board = async (call: ReturnType<typeof setup>['call'], as: string) =>
@@ -121,5 +164,50 @@ describe('creator routes', () => {
     });
     expect(res.status).toBe(201);
     expect((await board(call, creator.id)).masks.map((m) => m.name)).toContain('Chatty optimist');
+  });
+});
+
+describe('AI-assisted case', () => {
+  test('a draft keeps catalogue feature ids, drops invented ones and takes the eligibility from the request', async () => {
+    const { call, creator, prompts } = setup();
+    const b = await board(call, creator.id);
+    const diagnosis = b.diagnoses[0]!;
+    const eligibility: Eligibility = { sexes: ['female', 'male'], minAge: 18, maxAge: null };
+    const res = await call('/api/creator/cases/draft', {
+      method: 'POST',
+      as: creator.id,
+      body: { diagnosisId: diagnosis.id, brief: 'Long-haul traveller, anxious, downplays the pain.', difficulty: 2, eligibility },
+    });
+    expect(res.status).toBe(200);
+    const { draft, suggestedEligibility } = CaseDraftResponseSchema.parse(await res.json());
+    expect(suggestedEligibility.sexes).toHaveLength(2);
+    expect(prompts[0]).toContain(diagnosis.name);
+    expect(prompts[0]).toContain('Long-haul traveller');
+    expect(draft.eligibility).toEqual(eligibility);
+    expect(draft.primaryDiagnosisId).toBe(diagnosis.id);
+    expect(draft.facts[0]!.featureId).not.toBeNull();
+    expect(draft.facts[1]!.featureId).toBeNull();
+
+    const saved = await call('/api/creator/cases', { method: 'POST', as: creator.id, body: draft });
+    expect(saved.status).toBe(201);
+    const after = await board(call, creator.id);
+    expect(after.cases).toHaveLength(4);
+    expect(after.cases.find((c) => c.title === draft.title)?.eligibility.minAge).toBe(18);
+  });
+
+  test('saving a case with an unknown diagnosis is refused', async () => {
+    const { call, creator } = setup();
+    const { suggestedEligibility: _, ...model } = fakeDraft('00000000-0000-4000-8000-000000000000');
+    const draft = {
+      ...model,
+      difficulty: 1,
+      eligibility: { sexes: ['male'], minAge: null, maxAge: null },
+      primaryDiagnosisId: '00000000-0000-4000-8000-000000000001',
+      comorbidityIds: [],
+      differentialIds: [],
+      nextSteps: [],
+    };
+    const res = await call('/api/creator/cases', { method: 'POST', as: creator.id, body: draft });
+    expect(res.status).toBe(422);
   });
 });

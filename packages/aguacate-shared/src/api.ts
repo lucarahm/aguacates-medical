@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
 import {
+  CaseInsertSchema,
   CaseSchema,
   DemographicInsertSchema,
   DemographicSchema,
   DiagnosisSchema,
+  EmotionalCueInsertSchema,
+  FactInsertSchema,
   MaskInsertSchema,
   MaskSchema,
   PatientInsertSchema,
@@ -15,7 +18,9 @@ import { BLOCKS, LEVELS, MODES, VOICES } from './enums';
 import {
   BandSchema,
   BirthDateSchema,
+  DifficultySchema,
   DomainScoreSchema,
+  EligibilitySchema,
   EmotionalStateSchema,
   FindingSchema,
   IsoDateTimeSchema,
@@ -110,7 +115,7 @@ export type HistoryItem = z.infer<typeof HistoryItemSchema>;
  * POST   /api/creator/masks             NewMask                -> Mask
  * POST   /api/creator/patients          NewPatient             -> Patient (422 when the demographic does not meet the case eligibility)
  * DELETE /api/creator/patients/:id      -                      -> 204
- * POST   /api/creator/cases/draft       CaseDraftRequest       -> CaseDraft
+ * POST   /api/creator/cases/draft       CaseDraftRequest       -> CaseDraftResponse
  * POST   /api/creator/cases             CaseDraft              -> CreatorCase
  */
 export const CREATOR_HEADER = 'X-Student-Id';
@@ -138,3 +143,26 @@ export const CreatorBoardSchema = z.object({
   diagnoses: z.array(DiagnosisSchema.pick({ id: true, name: true, block: true })),
 });
 export type CreatorBoard = z.infer<typeof CreatorBoardSchema>;
+
+/** What the teacher enters before the model drafts the rest of the case. */
+export const CaseDraftRequestSchema = z.object({
+  diagnosisId: UuidSchema,
+  brief: z.string().trim().min(10).max(3000),
+  difficulty: DifficultySchema,
+  eligibility: EligibilitySchema,
+});
+export type CaseDraftRequest = z.infer<typeof CaseDraftRequestSchema>;
+
+/** A complete case without ids. The model drafts it, the teacher edits it, the server stores it. */
+export const CaseDraftSchema = CaseInsertSchema.omit({ id: true, reviewedBy: true }).extend({
+  facts: z.array(FactInsertSchema.omit({ id: true, caseId: true })).min(1),
+  emotionalCues: z.array(EmotionalCueInsertSchema.omit({ id: true, caseId: true })),
+});
+export type CaseDraft = z.infer<typeof CaseDraftSchema>;
+
+/** The draft plus the model's view of who can have the condition, which the teacher may apply. */
+export const CaseDraftResponseSchema = z.object({
+  draft: CaseDraftSchema,
+  suggestedEligibility: EligibilitySchema,
+});
+export type CaseDraftResponse = z.infer<typeof CaseDraftResponseSchema>;

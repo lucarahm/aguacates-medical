@@ -3,6 +3,8 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
 import {
+  CaseDraftRequestSchema,
+  CaseDraftSchema,
   CREATOR_HEADER,
   CreatorBoardSchema,
   DemographicSchema,
@@ -13,13 +15,17 @@ import {
   NewPatientSchema,
   PatientSchema,
   type CreatorBoard,
+  type Student,
 } from '@aguacate/shared';
 import { tables } from '@aguacate/shared/db';
 
 import { getStudent, type Db } from '../db';
 import { getDb } from '../db/instance';
+import { env } from '../env';
+import { LlmError } from '../grader/openai';
 import { freeCode } from '../patient/code';
 import { listDemographics, listMasks, listPatients } from '../patient/loader';
+import { buildDraftPrompt, completeDraft, DraftError, openAiDrafter, saveCase, type Drafter } from './draft';
 
 const { cases, demographics, diagnoses, masks, patients } = tables;
 
@@ -40,8 +46,8 @@ export const loadBoard = (db: Db): CreatorBoard =>
   });
 
 /** Creator routes on an injected database. Each call reads the role from the database, never from the client. */
-export const createCreatorRoutes = (resolve: () => Db) => {
-  const requireCreator = createMiddleware(async (c, next) => {
+export const createCreatorRoutes = (resolve: () => Db, drafter: () => Drafter | null) => {
+  const requireCreator = createMiddleware<{ Variables: { creator: Student } }>(async (c, next) => {
     const id = c.req.header(CREATOR_HEADER);
     const student = id ? getStudent(resolve(), id) : undefined;
     if (!student) {
@@ -50,10 +56,11 @@ export const createCreatorRoutes = (resolve: () => Db) => {
     if (student.role !== 'creator') {
       return c.json({ error: 'the creator role is required' }, 403);
     }
+    c.set('creator', student);
     return next();
   });
 
-  return new Hono()
+  return new Hono<{ Variables: { creator: Student } }>()
     .use('/creator/*', requireCreator)
     .get('/creator/board', (c) => c.json(loadBoard(resolve()), 200))
     .post('/creator/demographics', async (c) => {
@@ -106,6 +113,43 @@ export const createCreatorRoutes = (resolve: () => Db) => {
       db.insert(patients).values(row).run();
       return c.json(PatientSchema.parse(row), 201);
     })
+    .post('/creator/cases/draft', async (c) => {
+      const parsed = CaseDraftRequestSchema.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) {
+        return c.json(invalid(parsed.error.issues), 400);
+      }
+      const draft = drafter();
+      if (!draft) {
+        return c.json({ error: 'drafting needs OPENAI_API_KEY on the server' }, 503);
+      }
+      const prompt = buildDraftPrompt(resolve(), parsed.data);
+      if (!prompt) {
+        return c.json({ error: 'diagnosis not found' }, 404);
+      }
+      try {
+        const model = await draft({ system: prompt.system, user: prompt.user });
+        return c.json(completeDraft(parsed.data, prompt.diagnosis, new Set(prompt.features.map((f) => f.id)), model), 200);
+      } catch (error) {
+        return c.json({ error: error instanceof LlmError ? error.message : 'the draft failed' }, 502);
+      }
+    })
+    .post('/creator/cases', async (c) => {
+      const parsed = CaseDraftSchema.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) {
+        return c.json(invalid(parsed.error.issues), 400);
+      }
+      const db = resolve();
+      try {
+        const id = saveCase(db, parsed.data, c.get('creator').displayName);
+        const item = loadBoard(db).cases.find((x) => x.id === id);
+        return c.json(item, 201);
+      } catch (error) {
+        if (error instanceof DraftError) {
+          return c.json({ error: error.message }, 422);
+        }
+        throw error;
+      }
+    })
     .delete('/creator/patients/:id', (c) => {
       resolve()
         .delete(patients)
@@ -115,4 +159,6 @@ export const createCreatorRoutes = (resolve: () => Db) => {
     });
 };
 
-export const creatorRoutes = createCreatorRoutes(getDb);
+export const creatorRoutes = createCreatorRoutes(getDb, () =>
+  env.OPENAI_API_KEY ? openAiDrafter({ apiKey: env.OPENAI_API_KEY, model: env.GRADER_MODEL }) : null,
+);

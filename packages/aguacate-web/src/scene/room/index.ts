@@ -10,6 +10,15 @@ export const loadConsultationRoom = async () => {
     throw new Error('Missing student camera');
   }
 
+  const chair = asset.scene.getObjectByName('Patient_chair');
+  if (!chair) {
+    throw new Error('Missing patient chair');
+  }
+  const parkedZ = chair.position.z;
+  const setChairOffset = (z: number) => {
+    chair.position.z = parkedZ + z;
+  };
+
   const scene = new Scene();
   scene.background = new Color(0xe9e9eb);
   asset.scene.traverse((object) => {
@@ -32,5 +41,5 @@ export const loadConsultationRoom = async () => {
   daylight.shadow.normalBias = 0.002;
   daylight.shadow.bias = -0.00012;
   scene.add(asset.scene, fill, daylight, daylight.target);
-  return { scene, camera };
+  return { scene, camera, setChairOffset };
 };

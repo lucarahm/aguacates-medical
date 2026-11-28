@@ -30,7 +30,9 @@ services:
     env_file: .env
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in deploy/.env}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:?set ELEVENLABS_API_KEY in deploy/.env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in deploy/.env}
+      DATABASE_PATH: /data/cate.db
     volumes:
       - app_data:/data
     healthcheck:

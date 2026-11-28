@@ -22,8 +22,8 @@ export interface DemoSessionOptions {
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Splits a line into chunks of whole sentences, each short enough for two subtitle lines. */
-const chunks = (line: string): string[] => {
-  const sentences = (line.match(/[^.!?]+[.!?]+/g) ?? [line]).map((s) => s.trim());
+export const chunks = (line: string): string[] => {
+  const sentences = (line.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [line]).map((s) => s.trim()).filter(Boolean);
   const out: string[] = [];
   for (const sentence of sentences) {
     const last = out.at(-1);

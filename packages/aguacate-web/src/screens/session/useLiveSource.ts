@@ -5,7 +5,7 @@ import { useSession } from '@/session';
 import type { Block, EndReason, Mode, Mood, SessionPhase, SessionRecord, StartSessionResponse } from '@aguacate/shared';
 
 import { DEMO_SCRIPTS } from './demo';
-import { useDemoSession, type Subtitle } from './useDemoSession';
+import { chunks, useDemoSession, type Subtitle } from './useDemoSession';
 
 export interface LiveLine {
   /** Seconds since the session went live. */
@@ -184,8 +184,8 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
   const running = phase === 'live' || phase === 'closing';
   const timeLeftSec = running ? session.timeLeftSec : timeLimitSec;
   const transcript = session.transcript.map((line) => ({ at: Math.floor(line.at / 1000), speaker: line.speaker, text: line.text }));
-  const last = transcript.at(-1);
-  const subtitleWords = session.speaking === 'patient' && last?.speaker === 'patient' ? last.text.split(/\s+/) : null;
+  const subtitleText = session.speaking === 'patient' && session.patientLine ? chunks(session.patientLine.trim()).at(-1) : undefined;
+  const subtitleWords = subtitleText ? subtitleText.split(/\s+/) : null;
 
   return {
     demo: false,

@@ -17,6 +17,7 @@ import {
   type FeedbackFocus,
   type StationChoice,
 } from '@/lib/labels';
+import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { preloadScene } from '@/scene';
 
 import type { Block, Level, Mode } from '@aguacate/shared';
@@ -84,6 +85,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
   const [mode, setMode] = useState<Mode>('practice');
   const [practiceLevel, setPracticeLevel] = useState<Level>('medium');
   const [tutorial, setTutorial] = useState(false);
+  const [subtitles, setSubtitles] = useState(readSubtitlesPreference);
   const [practiceLimit, setPracticeLimit] = useState(String(TEST_TIME_LIMIT_SEC));
   const [focus, setFocus] = useState<FeedbackFocus>('all');
   const timeLimitSec = mode === 'test' ? TEST_TIME_LIMIT_SEC : Number(practiceLimit);
@@ -100,7 +102,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
 
   const start = (event?: FormEvent) => {
     event?.preventDefault();
-    onStart({ block, level, mode, tutorial, timeLimitSec, feedbackFocus: focus });
+    onStart({ block, level, mode, tutorial, subtitles: mode === 'practice' && subtitles, timeLimitSec, feedbackFocus: focus });
   };
 
   return (
@@ -335,6 +337,26 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
               <input type='checkbox' role='switch' aria-checked={tutorial} checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} />
               <span className='switch__track' />
             </label>
+
+            {mode === 'practice' && (
+              <label className='switch tutorial-toggle' aria-label='Subtitles'>
+                <span className='tutorial-toggle__text'>
+                  <span className='tutorial-toggle__title'>Subtitles</span>
+                  <span className='hint-text'>Shows the patient's words at the bottom of the screen while they speak.</span>
+                </span>
+                <input
+                  type='checkbox'
+                  role='switch'
+                  aria-checked={subtitles}
+                  checked={subtitles}
+                  onChange={(e) => {
+                    setSubtitles(e.target.checked);
+                    writeSubtitlesPreference(e.target.checked);
+                  }}
+                />
+                <span className='switch__track' />
+              </label>
+            )}
 
             <dl className='summary'>
               <div>

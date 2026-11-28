@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Menu, MenuBar, MenuItem, MenuSeparator, SubMenu } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, shortcut, stationLine, type StationChoice } from '@/lib/labels';
+import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { useMicrophone } from '@/lib/useMicrophone';
 import { PatientScene } from '@/scene';
 
@@ -254,7 +255,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
   const [order, setOrder] = useState<WinName[]>(practice ? [] : ['station']);
   const focused = order.findLast((name) => windows[name] === 'open') ?? null;
 
-  const [subtitles, setSubtitles] = useState(practice);
+  const [subtitles, setSubtitles] = useState(() => practice && (choice.subtitles ?? readSubtitlesPreference()));
   const [zoomManual, setZoomManual] = useState(false);
   const [autoZoom, setAutoZoom] = useState(true);
   const [pan, setPan] = useState(true);
@@ -532,7 +533,12 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
           )}
           <MenuSeparator />
           {practice && (
-            <MenuItem checked={subtitles} onSelect={() => setSubtitles((v) => !v)}>
+            <MenuItem
+              checked={subtitles}
+              onSelect={() => {
+                setSubtitles(!subtitles);
+                writeSubtitlesPreference(!subtitles);
+              }}>
               Subtitles
             </MenuItem>
           )}

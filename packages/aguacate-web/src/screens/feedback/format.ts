@@ -1,11 +1,19 @@
 import type { Band, Domain } from '@aguacate/shared';
 
 export const DOMAIN_LABELS: Record<Domain, string> = {
-  history: 'History',
+  history: 'History taking',
   communication: 'Communication',
   empathy: 'Empathy',
   reasoning: 'Clinical reasoning',
-  global: 'Global',
+  global: 'Overall',
+};
+
+export const DOMAIN_HINTS: Record<Domain, string> = {
+  history: 'The facts you uncovered',
+  communication: 'Structure, clarity and closing',
+  empathy: "Responding to the patient's feelings",
+  reasoning: 'Diagnosis and next steps',
+  global: 'Your whole consultation',
 };
 
 export const BAND_LABELS: Record<Band, string> = {
@@ -14,10 +22,22 @@ export const BAND_LABELS: Record<Band, string> = {
   pass: 'Pass',
 };
 
-export const BAND_COLORS: Record<Band, string> = {
-  fail: '#b91c1c',
-  borderline: '#b45309',
-  pass: '#047857',
+export const BAND_DOT: Record<Band, string> = {
+  fail: '#ff3b30',
+  borderline: '#ff9500',
+  pass: '#34c759',
+};
+
+export const BAND_TEXT: Record<Band, string> = {
+  fail: '#c4180d',
+  borderline: '#b25000',
+  pass: '#1d7a37',
+};
+
+export const BAND_TINT: Record<Band, string> = {
+  fail: '#ffefee',
+  borderline: '#fff3e0',
+  pass: '#e8f8ed',
 };
 
 export const formatTime = (ms: number): string => {

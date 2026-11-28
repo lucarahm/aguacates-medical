@@ -13,10 +13,10 @@ const EMOTION_DIMENSIONS: EmotionDimension[] = ['anxiety', 'trust', 'frustration
 const label = (dim: EmotionDimension) => dim.charAt(0).toUpperCase() + dim.slice(1);
 
 const COLORS: Record<EmotionDimension, string> = {
-  anxiety: '#b45309',
-  trust: '#047857',
-  frustration: '#b91c1c',
-  understanding: '#1d4ed8',
+  anxiety: '#ff9500',
+  trust: '#34c759',
+  frustration: '#ff3b30',
+  understanding: '#0a84ff',
 };
 
 const nearestValue = (log: StateLogEntry[], at: number, dim: EmotionDimension): number => {
@@ -37,7 +37,7 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
       <div className='h-72 w-full' role='img' aria-label='Patient emotional state over the session'>
         <ResponsiveContainer width='100%' height='100%'>
           <LineChart data={data} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
-            <CartesianGrid stroke='#e5e5e5' vertical={false} />
+            <CartesianGrid stroke='#e5e5ea' vertical={false} />
             <XAxis dataKey='at' type='number' domain={['dataMin', 'dataMax']} tickFormatter={formatTime} tick={{ fill: '#737373', fontSize: 12 }} />
             <YAxis
               domain={[0, 10]}

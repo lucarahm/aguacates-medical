@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Icon } from '@/components/Icon';
 
-import type { Band, StudentReport } from '@aguacate/shared';
+import type { Band, ReportMatch, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
 import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS, formatTime } from './format';
@@ -47,6 +47,55 @@ export const BandPill = ({ band }: { band: Band }) => <span className={`tag tag-
 
 const Stamp = ({ at }: { at: number }) => <time className='feedback-stamp'>{formatTime(at)}</time>;
 
+const VERDICT_TEXT = {
+  match: 'Your working diagnosis matches.',
+  related: 'Your working diagnosis is related: right area, different specifics.',
+  wrong: 'Your working diagnosis does not match.',
+  missing: 'No report was submitted.',
+} as const;
+
+/** The clinical reasoning has no transcript quotes: it is the report against the expected result, so show what was covered and missed. */
+const ReportBreakdown = ({ data }: { data: FeedbackData }) => {
+  const { reportMatch } = data.feedback;
+  const { expected } = data;
+  if (!reportMatch || !expected) {
+    return <p className='feedback-muted'>No report was submitted, so there is nothing to compare.</p>;
+  }
+  const covered = (found: string[], wanted: string[]) => ({
+    found: wanted.filter((w) => found.includes(w)),
+    missed: wanted.filter((w) => !found.includes(w)),
+  });
+  const parts = [
+    { label: 'Differentials', ...covered(reportMatch.differentials, expected.differentials) },
+    { label: 'Next steps', ...covered(reportMatch.nextSteps, expected.nextSteps) },
+  ];
+
+  return (
+    <div className='feedback-breakdown'>
+      <p className='feedback-quote__line'>{VERDICT_TEXT[reportMatch.diagnosis]}</p>
+      {parts.map((p) => (
+        <div key={p.label} className='feedback-breakdown__part'>
+          <p className='feedback-eyebrow'>
+            {p.label}: {p.found.length} of {p.found.length + p.missed.length}
+          </p>
+          <ul>
+            {p.found.map((item) => (
+              <li key={item} className='is-matched'>
+                {item}
+              </li>
+            ))}
+            {p.missed.map((item) => (
+              <li key={item} className='is-missed'>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data: FeedbackData }) => {
   const evidence = findingsFor(domain, data.feedback.findings).filter((f) => f.quote !== null);
 
@@ -57,18 +106,22 @@ export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data:
         <BandPill band={domain.band} />
       </header>
       <p className='feedback-evidence__summary'>{domain.summary}</p>
-      <ul className='feedback-quotes'>
-        {evidence.map((f) => (
-          <li key={f.id} className='feedback-quote'>
-            <p className='feedback-quote__line'>
-              {f.at !== null && <Stamp at={f.at} />}
-              &ldquo;{f.quote}&rdquo;
-            </p>
-            <p className='feedback-quote__why'>{f.reasoning}</p>
-          </li>
-        ))}
-        {evidence.length === 0 && <li className='feedback-muted'>No quotes for this domain.</li>}
-      </ul>
+      {domain.domain === 'reasoning' ? (
+        <ReportBreakdown data={data} />
+      ) : (
+        <ul className='feedback-quotes'>
+          {evidence.map((f) => (
+            <li key={f.id} className='feedback-quote'>
+              <p className='feedback-quote__line'>
+                {f.at !== null && <Stamp at={f.at} />}
+                &ldquo;{f.quote}&rdquo;
+              </p>
+              <p className='feedback-quote__why'>{f.reasoning}</p>
+            </li>
+          ))}
+          {evidence.length === 0 && <li className='feedback-muted'>No quotes for this domain.</li>}
+        </ul>
+      )}
     </article>
   );
 };
@@ -90,7 +143,7 @@ export const ConsistencyNotes = ({ data, facts }: { data: FeedbackData; facts?: 
   </ul>
 );
 
-const Compare = ({ label, student, expected }: { label: string; student: string[]; expected: string[] }) => (
+const Compare = ({ label, student, expected, matched }: { label: string; student: string[]; expected: string[]; matched: string[] }) => (
   <div className='feedback-compare__line'>
     <span className='feedback-compare__label'>{label}</span>
     <ul className='feedback-compare__list'>
@@ -101,28 +154,39 @@ const Compare = ({ label, student, expected }: { label: string; student: string[
     </ul>
     <ul className='feedback-compare__list'>
       <li className='feedback-compare__caption'>Expected</li>
-      {expected.map((e) => {
-        const matched = student.some((s) => s.toLowerCase() === e.toLowerCase());
-        return (
-          <li key={e} className={matched ? 'is-matched' : undefined}>
-            {e}
-          </li>
-        );
-      })}
+      {expected.map((e) => (
+        <li key={e} className={matched.includes(e) ? 'is-matched' : undefined}>
+          {e}
+        </li>
+      ))}
     </ul>
   </div>
 );
 
-export const ReasoningCompare = ({ studentReport, expected }: { studentReport: StudentReport; expected: ExpectedResult }) => (
+/** Your report next to the expected result. What counts as covered comes from the grader (`reportMatch`), not from comparing text here. */
+export const ReasoningCompare = ({
+  studentReport,
+  expected,
+  match,
+}: {
+  studentReport: StudentReport;
+  expected: ExpectedResult;
+  match: ReportMatch | null;
+}) => (
   <div className='feedback-compare'>
     <div className='feedback-compare__head' aria-hidden='true'>
       <span />
       <span>Your answer</span>
       <span>Expected</span>
     </div>
-    <Compare label='Working diagnosis' student={[studentReport.workingDiagnosis]} expected={[expected.workingDiagnosis]} />
-    <Compare label='Differentials' student={studentReport.differentials} expected={expected.differentials} />
-    <Compare label='Next steps' student={studentReport.nextSteps} expected={expected.nextSteps} />
+    <Compare
+      label='Working diagnosis'
+      student={[studentReport.workingDiagnosis]}
+      expected={[expected.workingDiagnosis]}
+      matched={match?.diagnosis === 'match' ? [expected.workingDiagnosis] : []}
+    />
+    <Compare label='Differentials' student={studentReport.differentials} expected={expected.differentials} matched={match?.differentials ?? []} />
+    <Compare label='Next steps' student={studentReport.nextSteps} expected={expected.nextSteps} matched={match?.nextSteps ?? []} />
   </div>
 );
 

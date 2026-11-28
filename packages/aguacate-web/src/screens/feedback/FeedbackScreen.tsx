@@ -111,8 +111,10 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The header of the page, built like the head of the dashboard: logo, the session in one line, the station, and stat chips. */
 const FeedbackHead = ({ data }: { data: FeedbackData }) => {
   const { feedback, session, facts } = data;
-  const asked = facts?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
-  const flags = facts?.filter((f) => f.redFlag);
+  // Only what the patient had: the ruled-out facts are counted in their own group of the case file.
+  const had = facts?.filter((f) => f.present);
+  const asked = had?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
+  const flags = had?.filter((f) => f.redFlag);
   const flagsAsked = flags?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
 
   return (
@@ -129,9 +131,9 @@ const FeedbackHead = ({ data }: { data: FeedbackData }) => {
         <span>
           <b>{feedback.overallScore}</b>/10 overall
         </span>
-        {facts && asked !== undefined && (
+        {had && asked !== undefined && (
           <span>
-            Asked <b>{asked}</b> of {facts.length}
+            Asked <b>{asked}</b> of {had.length}
           </span>
         )}
         {flags && flags.length > 0 && (
@@ -216,7 +218,7 @@ const Report = ({ data }: { data: FeedbackData }) => {
 
       {studentReport && expected && (
         <Section id='reasoning' title='Your reasoning' hint='Your report next to the expected result'>
-          <ReasoningCompare studentReport={studentReport} expected={expected} />
+          <ReasoningCompare studentReport={studentReport} expected={expected} match={feedback.reportMatch} />
         </Section>
       )}
     </>

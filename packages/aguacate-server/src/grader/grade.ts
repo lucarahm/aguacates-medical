@@ -8,7 +8,7 @@ import { buildLabelsPrompt, buildReportPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
 import { verifyQuotes } from './quotes';
 import { defaultRubric, type Rubric } from './rubric';
-import { scoreSession, type ScoreResult } from './score';
+import { reportCoverage, scoreSession, type ScoreResult } from './score';
 import { computeSignals } from './signals';
 import { WritingSchema, type Writing } from './writing';
 
@@ -156,6 +156,7 @@ export const assemblePayload = (input: {
     tones: labels.tones,
     rubric: scores.rubric,
     profile: skillProfile(labels, scores, input.rubric ?? defaultRubric()),
+    reportMatch: session.report ? reportCoverage(session, labels) : null,
   });
 };
 

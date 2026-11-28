@@ -84,3 +84,19 @@ describe('writing prompt and patient errors', () => {
     expect(user).not.toContain('Smoking | not asked');
   });
 });
+
+describe('labels prompt context', () => {
+  test('tells the model that a vague answer without a follow-up does not elicit the fact', () => {
+    const { system } = buildLabelsPrompt({ session, rubric: defaultRubric() });
+    expect(system).toContain('never followed up to get the precise fact');
+  });
+
+  test('tells the model why the consultation ended', () => {
+    const base = loadFixtureSession();
+    const prompt = (endReason: 'student' | 'timeout' | 'walkout') =>
+      buildLabelsPrompt({ session: { ...base, endReason }, rubric: defaultRubric() }).user;
+    expect(prompt('student')).toContain('The student ended the consultation.');
+    expect(prompt('timeout')).toContain('The time ran out');
+    expect(prompt('walkout')).toContain('The patient walked out');
+  });
+});

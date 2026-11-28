@@ -13,6 +13,7 @@ import {
   IsoDateTimeSchema,
   PatientConsistencyFlagSchema,
   ProfileScoreSchema,
+  ReportMatchSchema,
   StateLogEntrySchema,
   StudentReportSchema,
   UuidSchema,
@@ -102,6 +103,8 @@ export const StudentFeedbackSchema = z.object({
   context: FeedbackContextSchema,
   /** The skill profile behind the four domain scores, shown on the radar. */
   profile: z.array(ProfileScoreSchema),
+  /** What the report covered of the expected result. Null when no report was submitted. */
+  reportMatch: ReportMatchSchema.nullable(),
 });
 export type StudentFeedback = z.infer<typeof StudentFeedbackSchema>;
 

@@ -306,3 +306,25 @@ describe('a dismissed cue is found from the transcript, not from the model times
     expect(empathy?.parts.dismissedCues).toBe(0);
   });
 });
+
+describe('reportCoverage', () => {
+  test('is the same result that scoring uses, including literal and model matches', async () => {
+    const { reportCoverage } = await import('./score');
+    const session = loadFixtureSession();
+    session.report = { workingDiagnosis: 'MI', differentials: ['Musculoskeletal pain'], nextSteps: ['ecg', 'Troponin'] };
+    const labels = fixtureLabels();
+    labels.report = { diagnosis: 'match', differentials: ['Myocardial infarction'], nextSteps: [], reasoning: 'MI is the abbreviation.' };
+    expect(reportCoverage(session, labels)).toEqual({
+      diagnosis: 'match',
+      differentials: ['Myocardial infarction', 'Musculoskeletal pain'],
+      nextSteps: ['12-lead ECG', 'Troponin'],
+    });
+  });
+
+  test('no report gives nothing covered', async () => {
+    const { reportCoverage } = await import('./score');
+    const session = loadFixtureSession();
+    session.report = null;
+    expect(reportCoverage(session, fixtureLabels())).toEqual({ diagnosis: 'missing', differentials: [], nextSteps: [] });
+  });
+});

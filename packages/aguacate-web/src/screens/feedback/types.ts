@@ -4,6 +4,8 @@ export interface FeedbackFact {
   id: string;
   topic: string;
   redFlag: boolean;
+  /** False for a pertinent negative: something the patient does not have, such as "no fever". Asking about it still counts. */
+  present: boolean;
 }
 
 export interface ExpectedResult {

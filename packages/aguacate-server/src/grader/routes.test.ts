@@ -291,3 +291,28 @@ describe('student feedback carries the written feedback and the session context'
     expect(grade?.payload.rubric).toBeNull();
   });
 });
+
+describe('the page shows what the grader scored for the report', () => {
+  test('a paraphrase the model matched is reported as covered, so the page cannot disagree with the grade', async () => {
+    const t = setup(async (s) => {
+      const out = fakeOutput(s);
+      return {
+        ...out,
+        payload: { ...out.payload, reportMatch: { diagnosis: 'match', differentials: ['Myocardial infarction'], nextSteps: ['12-lead ECG'] } },
+      };
+    });
+    await t.finish();
+    await gradingInFlight(t.id);
+    const body = StudentFeedbackSchema.parse(await (await t.feedback()).json());
+    expect(body.reportMatch?.diagnosis).toBe('match');
+    expect(body.reportMatch?.differentials).toEqual(['Myocardial infarction']);
+  });
+
+  test('without a report there is no match to show', async () => {
+    const t = setup();
+    await t.finish({ ...t.record, report: null });
+    await gradingInFlight(t.id);
+    const body = StudentFeedbackSchema.parse(await (await t.feedback()).json());
+    expect(body.reportMatch).toBeNull();
+  });
+});

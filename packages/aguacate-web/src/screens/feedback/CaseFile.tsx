@@ -7,6 +7,14 @@ import type { FeedbackContext } from './types';
 /** The report is optional: after a walkout the case file still shows what the patient had. */
 export type CaseFileContext = Pick<FeedbackContext, 'patient' | 'expected' | 'facts'> & { studentReport?: FeedbackContext['studentReport'] };
 
+/** The badge next to the student's diagnosis, from the grader's report match. */
+const DIAGNOSIS_VERDICT = {
+  match: { label: 'Matches', tag: 'tag--pass' },
+  related: { label: 'Related', tag: 'tag--borderline' },
+  wrong: { label: 'Differs', tag: 'tag--fail' },
+  missing: { label: 'Differs', tag: 'tag--fail' },
+} as const;
+
 const Checkbox = ({ checked }: { checked: boolean }) => (
   <span aria-hidden='true' className={`feedback-check ${checked ? 'is-checked' : ''}`}>
     {checked && (
@@ -19,11 +27,53 @@ const Checkbox = ({ checked }: { checked: boolean }) => (
 
 const Label = ({ children }: { children: string }) => <p className='feedback-eyebrow'>{children}</p>;
 
+interface FactRow {
+  fact: CaseFileContext['facts'][number];
+  finding: StudentFeedback['findings'][number] | undefined;
+}
+
+/** A group of facts as a checklist. A ruled-out fact is a pertinent negative: the patient does not have it, and asking about it earns credit. */
+const FactList = ({ label, unit, rows, ruledOut = false }: { label: string; unit: string; rows: FactRow[]; ruledOut?: boolean }) => {
+  const asked = rows.filter((r) => r.finding?.elicited).length;
+  return (
+    <div className='feedback-casefile__facts'>
+      <div className='feedback-casefile__facts-head'>
+        <Label>{label}</Label>
+        <p className='feedback-muted'>
+          You {unit} {asked} of {rows.length}
+        </p>
+      </div>
+      <ul className='feedback-facts'>
+        {rows.map(({ fact, finding }) => {
+          const found = finding?.elicited ?? false;
+          const at = finding?.at ?? null;
+          return (
+            <li key={fact.id} className={`feedback-fact ${!found && fact.redFlag ? 'is-missed-flag' : ''} ${found ? 'is-found' : ''}`}>
+              <Checkbox checked={found} />
+              <div className='feedback-fact__body'>
+                <p className='feedback-fact__topic'>
+                  {fact.topic}
+                  {fact.redFlag && <span className='tag tag--fail'>Red flag</span>}
+                </p>
+                {!found && finding && <p className='feedback-fact__why'>{finding.reasoning}</p>}
+              </div>
+              {found && at !== null ? (
+                <time className='feedback-stamp feedback-stamp--plain'>{formatTime(at)}</time>
+              ) : (
+                <span className='feedback-fact__status'>{ruledOut ? 'Not checked' : 'Not asked'}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
 export const CaseFile = ({ context, feedback }: { context: CaseFileContext; feedback: StudentFeedback }) => {
   const { patient, expected, studentReport, facts } = context;
   const rows = facts.map((fact) => ({ fact, finding: feedback.findings.find((f) => f.factId === fact.id) }));
-  const asked = rows.filter((r) => r.finding?.elicited).length;
-  const matched = studentReport?.workingDiagnosis.trim().toLowerCase() === expected.workingDiagnosis.trim().toLowerCase();
+  const verdict = DIAGNOSIS_VERDICT[feedback.reportMatch?.diagnosis ?? 'wrong'];
 
   return (
     <article id='case-file' className='feedback-pane feedback-casefile glass glass--frost' aria-label='Case file'>
@@ -44,7 +94,7 @@ export const CaseFile = ({ context, feedback }: { context: CaseFileContext; feed
           {studentReport ? (
             <p className='feedback-casefile__diagnosis feedback-casefile__diagnosis--yours'>
               {studentReport.workingDiagnosis}
-              <span className={`tag ${matched ? 'tag--pass' : 'tag--borderline'}`}>{matched ? 'Matches' : 'Differs'}</span>
+              <span className={`tag ${verdict.tag}`}>{verdict.label}</span>
             </p>
           ) : (
             <p className='feedback-casefile__diagnosis feedback-casefile__diagnosis--yours'>
@@ -55,37 +105,8 @@ export const CaseFile = ({ context, feedback }: { context: CaseFileContext; feed
         </div>
       </div>
 
-      <div className='feedback-casefile__facts'>
-        <div className='feedback-casefile__facts-head'>
-          <Label>What the patient had</Label>
-          <p className='feedback-muted'>
-            You asked about {asked} of {rows.length}
-          </p>
-        </div>
-        <ul className='feedback-facts'>
-          {rows.map(({ fact, finding }) => {
-            const found = finding?.elicited ?? false;
-            const at = finding?.at ?? null;
-            return (
-              <li key={fact.id} className={`feedback-fact ${!found && fact.redFlag ? 'is-missed-flag' : ''} ${found ? 'is-found' : ''}`}>
-                <Checkbox checked={found} />
-                <div className='feedback-fact__body'>
-                  <p className='feedback-fact__topic'>
-                    {fact.topic}
-                    {fact.redFlag && <span className='tag tag--fail'>Red flag</span>}
-                  </p>
-                  {!found && finding && <p className='feedback-fact__why'>{finding.reasoning}</p>}
-                </div>
-                {found && at !== null ? (
-                  <time className='feedback-stamp feedback-stamp--plain'>{formatTime(at)}</time>
-                ) : (
-                  <span className='feedback-fact__status'>Not asked</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <FactList label='What the patient had' unit='asked about' rows={rows.filter((r) => r.fact.present)} />
+      {rows.some((r) => !r.fact.present) && <FactList label='Ruled out' unit='checked' rows={rows.filter((r) => !r.fact.present)} ruledOut />}
     </article>
   );
 };

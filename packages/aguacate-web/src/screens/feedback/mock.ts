@@ -15,6 +15,8 @@ const fact = {
   smoking: id(5),
   family: id(6),
   sweating: id(7),
+  noFever: id(8),
+  noCough: id(9),
 };
 
 const cue = { worry: id(21), heart: id(22) };
@@ -32,6 +34,8 @@ const find = {
   greeting: id(113),
   summary: id(114),
   diagnosis: id(115),
+  noFever: id(108),
+  noCough: id(109),
 };
 
 const draft: MockDraft = {
@@ -42,6 +46,7 @@ const draft: MockDraft = {
     sessionId: id(900),
     overallBand: 'borderline',
     overallScore: 6,
+    reportMatch: { diagnosis: 'related', differentials: ['Musculoskeletal pain'], nextSteps: ['12-lead ECG', 'Troponin'] },
     profile: [
       { axis: 'opening', score: 9 },
       { axis: 'gathering', score: 6 },
@@ -146,6 +151,24 @@ const draft: MockDraft = {
         reasoning: 'You did not ask about sweating or other symptoms with the pain.',
       },
       {
+        id: find.noFever,
+        factId: fact.noFever,
+        cueId: null,
+        elicited: true,
+        at: s(3, 5),
+        quote: 'Have you had a fever?',
+        reasoning: 'Asked, and the patient has none. Asking about a pertinent negative earns credit.',
+      },
+      {
+        id: find.noCough,
+        factId: fact.noCough,
+        cueId: null,
+        elicited: false,
+        at: null,
+        quote: null,
+        reasoning: 'You did not check for a cough.',
+      },
+      {
         id: find.dismissed,
         factId: null,
         cueId: cue.worry,
@@ -203,13 +226,15 @@ const draft: MockDraft = {
     { at: s(7, 40), mood: 'neutral', state: { anxiety: 5, trust: 7, frustration: 2, understanding: 8 } },
   ],
   facts: [
-    { id: fact.onset, topic: 'Onset of the chest tightness', redFlag: false },
-    { id: fact.exertion, topic: 'Triggered by climbing stairs', redFlag: false },
-    { id: fact.radiation, topic: 'Radiation into the left arm', redFlag: true },
-    { id: fact.medication, topic: 'Blood-pressure tablets, often forgotten', redFlag: false },
-    { id: fact.smoking, topic: 'Twenty cigarettes a day for thirty years', redFlag: false },
-    { id: fact.family, topic: 'Father had a heart attack at 58', redFlag: false },
-    { id: fact.sweating, topic: 'Cold sweat during the last episode', redFlag: true },
+    { id: fact.onset, topic: 'Onset of the chest tightness', redFlag: false, present: true },
+    { id: fact.exertion, topic: 'Triggered by climbing stairs', redFlag: false, present: true },
+    { id: fact.radiation, topic: 'Radiation into the left arm', redFlag: true, present: true },
+    { id: fact.medication, topic: 'Blood-pressure tablets, often forgotten', redFlag: false, present: true },
+    { id: fact.smoking, topic: 'Twenty cigarettes a day for thirty years', redFlag: false, present: true },
+    { id: fact.family, topic: 'Father had a heart attack at 58', redFlag: false, present: true },
+    { id: fact.sweating, topic: 'Cold sweat during the last episode', redFlag: true, present: true },
+    { id: fact.noFever, topic: 'No fever', redFlag: false, present: false },
+    { id: fact.noCough, topic: 'No cough', redFlag: false, present: false },
   ],
   studentReport: {
     workingDiagnosis: 'Stable angina',
@@ -265,7 +290,7 @@ export const mockFeedback: FeedbackData = {
       level: 'medium',
       mode: 'practice',
       patient: draft.patient,
-      facts: draft.facts.map((f) => ({ ...f, present: true })),
+      facts: draft.facts,
       stateLog: draft.stateLog,
       report: draft.studentReport,
       expected: draft.expected,

@@ -285,6 +285,7 @@ classDiagram
       tones: TurnTone[]
       rubric: RubricRef?
       profile: ProfileScore[]
+      reportMatch: ReportMatch?
     }
     class DomainScore {
       domain: Domain

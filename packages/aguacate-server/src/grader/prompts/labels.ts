@@ -31,11 +31,21 @@ Rules:
 - Quote only text that appears in the transcript, copied word for word from one line. The "at" value must be the millisecond value written on that line.
 - When you are unsure whether the student uncovered a fact, answer elicited false.
 - A fact counts as elicited only when the patient actually said it in the transcript because of the student's question.
+- Some facts list an approved vague answer. If the patient gave only that vague answer and the student never followed up to get the precise fact, label the fact elicited false, unless the vague answer already carried the whole fact.
 - Use null for "at" and "quote" when there is no line to point to.
 - Keep every "reasoning" to one short sentence.
 - Label every student turn once in "tones".
 - Report a patient statement that contradicts a fact of the case under "consistency". A vague or imprecise answer is not a contradiction: some facts list an approved vague first answer, and the patient may use it before giving the precise fact. Flag only statements that say the opposite of a fact or deny it outright.
 - When the student asked about a fact and the patient denied it although the case says the patient has it, you must report it under "consistency" with affectsStudent true, and label that fact elicited false.`;
+
+/** Why the consultation ended, so that a closing the student never had time for is not marked as an omission. */
+const END_REASON_TEXT = {
+  student: 'The student ended the consultation.',
+  timeout:
+    'The time ran out. The student may not have had time to explain the diagnosis or to close; do not rate these items down for a closing that time did not allow, but do rate what was said.',
+  walkout:
+    'The patient walked out, usually after rude or dismissive behaviour. Items such as explaining and closing may be absent for that reason; rate what happened, and treat the behaviour that led to the walkout as part of relationship and tone.',
+} as const;
 
 const mmss = (ms: number) => {
   const total = Math.round(ms / 1000);
@@ -64,6 +74,9 @@ ${facts}
 
 EMOTIONAL CUES (id | cue | good response)
 ${cues || '(none)'}
+
+HOW THE CONSULTATION ENDED
+${END_REASON_TEXT[session.endReason ?? 'student']}
 
 COMMUNICATION ITEMS to rate with 0 (absent), 1 (poor), 2 (partly), 3 (good) or 4 (excellent). Rate exactly these items:
 ${enabledItems.map((i) => `- ${i}: ${CALGARY_DEFINITIONS[i]}`).join('\n')}

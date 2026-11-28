@@ -113,3 +113,6 @@ Do these before or alongside the agent work. Write each result as a short note i
 ## Results
 
 _Write your research results here._
+
+- **RoboEyes licence:** the team draws the eyes from scratch with the RoboEyes idea (rounded eyes, eyelid moods, blink, glances). No GPL-3.0 code is ported. Code: `packages/aguacate-web/src/scene/eyes/roboEyes.ts`.
+- **Visor:** cyan pixel LED eyes on the black visor.

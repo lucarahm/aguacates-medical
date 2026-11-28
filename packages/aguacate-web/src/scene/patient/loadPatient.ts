@@ -15,5 +15,9 @@ export const loadPatient = async (model: PatientModel) => {
       object.receiveShadow = true;
     }
   });
-  return { scene, rig: createPatientRig(scene, model === 'masculine' ? 1.26 : 1.18) };
+  const visor = scene.getObjectByName('VisorDisplay');
+  if (!(visor instanceof Mesh)) {
+    throw new Error(`The ${model} patient has no VisorDisplay mesh`);
+  }
+  return { scene, visor, rig: createPatientRig(scene, model === 'masculine' ? 1.26 : 1.18) };
 };

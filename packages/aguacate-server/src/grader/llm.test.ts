@@ -42,6 +42,23 @@ const fakeLlm = (answers: (() => Response)[]) => {
   return { config: { apiKey: 'test-key', model: 'gpt-5.4-mini', fetch: fetchFn }, calls };
 };
 
+/** A fake OpenAI that answers each call by the name of its JSON schema, so parallel calls need no fixed order. */
+const fakeByName = (answers: Record<string, () => Response>) => {
+  const names: string[] = [];
+  const fetchFn = (async (_url: string | URL | Request, init?: RequestInit) => {
+    const name = (JSON.parse(String(init?.body)) as { text: { format: { name: string } } }).text.format.name;
+    names.push(name);
+    const answer = answers[name];
+    if (!answer) {
+      throw new Error(`unexpected call ${name} to the fake OpenAI`);
+    }
+    return answer();
+  }) as typeof fetch;
+  return { config: { apiKey: 'test-key', model: 'gpt-5.4-mini', fetch: fetchFn }, names };
+};
+
+const { report: reportLabels, ...transcriptLabels } = fixtureLabels();
+
 describe('prompts', () => {
   test('the labels prompt lists every fact and cue id and only the enabled communication items', () => {
     const session = loadFixtureSession();
@@ -199,29 +216,65 @@ describe('cleanLabels', () => {
 });
 
 describe('gradeSession', () => {
-  test('runs both stages with exactly two calls and sums the cost', async () => {
-    const { config, calls } = fakeLlm([() => reply(fixtureLabels()), () => reply(writing)]);
+  test('runs transcript labels, report match and writing, and sums the cost', async () => {
+    const { config, names } = fakeByName({
+      grade_labels: () => reply(transcriptLabels),
+      grade_report: () => reply(reportLabels),
+      grade_writing: () => reply(writing),
+    });
     const out = await gradeSession({ session: loadFixtureSession(), llm: config, guard: new SpendGuard(1) });
-    expect(calls).toHaveLength(2);
+    expect(names.toSorted()).toEqual(['grade_labels', 'grade_report', 'grade_writing']);
     expect(out.warnings).toEqual([]);
     expect(out.scores.domains.find((d) => d.domain === 'global')?.score).toBe(6);
     expect(out.extras.teacherFeedback).toContain('opened well');
     expect(out.extras.rubric).toEqual({ id: 'default', version: 2 });
-    expect(out.usage.inputTokens).toBe(2000);
+    expect(out.usage.inputTokens).toBe(3000);
     expect(WritingSchema.safeParse(writing).success).toBe(true);
   });
 
+  test('early transcript labels replace the labels call', async () => {
+    const { config, names } = fakeByName({ grade_report: () => reply(reportLabels), grade_writing: () => reply(writing) });
+    const early = Promise.resolve({ labels: transcriptLabels, usage: { inputTokens: 500, outputTokens: 0, costUsd: 0 } });
+    const out = await gradeSession({ session: loadFixtureSession(), llm: config, guard: new SpendGuard(1), early });
+    expect(names).not.toContain('grade_labels');
+    expect(out.scores.domains.find((d) => d.domain === 'global')?.score).toBe(6);
+    expect(out.usage.inputTokens).toBe(2500);
+  });
+
+  test('failed early labels are made again', async () => {
+    const { config, names } = fakeByName({
+      grade_labels: () => reply(transcriptLabels),
+      grade_report: () => reply(reportLabels),
+      grade_writing: () => reply(writing),
+    });
+    const early = Promise.reject(new Error('early failed'));
+    const out = await gradeSession({ session: loadFixtureSession(), llm: config, guard: new SpendGuard(1), early });
+    expect(names).toContain('grade_labels');
+    expect(out.payload.domains).toHaveLength(5);
+  });
+
+  test('a session without a report makes no report call', async () => {
+    const { config, names } = fakeByName({ grade_labels: () => reply(transcriptLabels), grade_writing: () => reply(writing) });
+    const out = await gradeSession({ session: { ...loadFixtureSession(), report: null }, llm: config, guard: new SpendGuard(1) });
+    expect(names).not.toContain('grade_report');
+    expect(out.labels.report.diagnosis).toBe('missing');
+  });
+
   test('a failed writing stage keeps the grade and reports a warning', async () => {
-    const { config } = fakeLlm([() => reply(fixtureLabels()), () => new Response('{}', { status: 500 })]);
+    const { config } = fakeByName({
+      grade_labels: () => reply(transcriptLabels),
+      grade_report: () => reply(reportLabels),
+      grade_writing: () => new Response('{}', { status: 500 }),
+    });
     const out = await gradeSession({ session: loadFixtureSession(), llm: config, guard: new SpendGuard(1) });
     expect(out.warnings[0]).toContain('writing stage failed');
     expect(out.payload.domains).toHaveLength(5);
     expect(out.extras.teacherFeedback).toBe('');
   });
 
-  test('a failed labels stage fails the grade and makes no second stage call', async () => {
-    const { config, calls } = fakeLlm([() => new Response('{}', { status: 500 })]);
+  test('a failed labels stage fails the grade and makes no writing call', async () => {
+    const { config, names } = fakeByName({ grade_labels: () => new Response('{}', { status: 500 }), grade_report: () => reply(reportLabels) });
     await expect(gradeSession({ session: loadFixtureSession(), llm: config, guard: new SpendGuard(1) })).rejects.toThrow('500');
-    expect(calls).toHaveLength(1);
+    expect(names).not.toContain('grade_writing');
   });
 });

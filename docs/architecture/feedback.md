@@ -2,6 +2,15 @@
 
 After the session, a grader scores the student. The grader is a separate call to an OpenAI reasoning model with Structured Outputs. It runs after the session, so it adds no latency to the conversation.
 
+## Timing
+
+The grading starts in two steps, so the student waits less for the feedback.
+
+1. The consultation ends and the patient walks out. The client sends the transcript and the state log without a report (`POST /api/sessions/:id/transcript`). The server starts stage 1a: the model labels facts, cues, tones, communication items and patient consistency.
+2. The student submits the report (`POST /api/sessions/:id/finish`). The server starts stage 1b, the report match, and takes the stage 1a result. Then code scores, and stage 2 writes the hints and the feedback.
+
+The stage 1a result lives in server memory for 30 minutes. If it is missing, failed or was made from another transcript, the grade runs stage 1a again. A failure of the early step never marks the session failed.
+
 ## Inputs
 
 - The transcript with timestamps.
@@ -61,4 +70,5 @@ One route behind a shared password. It lists all sessions, the raw 0 to 10 score
 | Radar chart without axis numbers | axis numbers would expose the hidden scores | numeric axes |
 | Scoreboard shows period averages as numbers | the team wants a visible ranking across domains; averages over many sessions say less about one attempt than a single score | bands on the scoreboard |
 | Grader after the session | no live latency | live scoring per turn |
+| Transcript labels start when the consultation ends, the report match after the report | the student waits for the short report call only; an abandoned session costs one labels call | one labels call after the report; live labelling during the consultation |
 | Evidence quotes per score | the student and the judges can check each score | scores without evidence |

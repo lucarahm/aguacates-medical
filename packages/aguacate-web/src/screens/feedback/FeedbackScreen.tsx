@@ -4,6 +4,7 @@ import { navigate } from '@/app/router';
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuBar, MenuItem } from '@/components/Menu';
+import { PatientScene } from '@/scene';
 
 import { BandRadar } from './BandRadar';
 import { CaseFile, type CaseFileContext } from './CaseFile';
@@ -200,12 +201,19 @@ const sectionsOf = (data: FeedbackData) =>
     { id: 'reasoning', label: 'Reasoning', shown: data.studentReport !== undefined && data.expected !== undefined },
   ].filter((s) => s.shown);
 
+const noop = () => {};
+
 export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
   const { state, retry } = useFeedback(sessionId);
   const data = state.status === 'ready' ? state.data : null;
 
   return (
-    <div className='screen feedback-screen'>
+    <div className={`screen feedback-screen ${data ? '' : 'is-waiting'}`}>
+      {!data && (
+        <div className='sheet-room' aria-hidden='true'>
+          <PatientScene phase='briefing' mood='neutral' speaking={null} onSeated={noop} lookAround={false} />
+        </div>
+      )}
       <MenuBar label='Feedback menu bar'>
         <span className='menubar__brand'>
           <Logo className='menubar__logo' />

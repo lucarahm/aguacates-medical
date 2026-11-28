@@ -27,7 +27,8 @@ After the session, the student learns exactly what went well and what went wrong
 
 | Goal | Done when |
 |---|---|
-| Finish route | `POST /api/sessions/:id/finish` stores the record and starts the grading. |
+| Transcript route | `POST /api/sessions/:id/transcript` takes the record without a report when the consultation ends and starts the transcript labels in memory. |
+| Finish route | `POST /api/sessions/:id/finish` stores the record and starts the grading. It reuses the transcript labels when the transcript is the same. |
 | Feedback route | `GET /api/sessions/:id/feedback` returns `202` while grading and a `StudentFeedback` (bands only) when done. |
 | Live feedback | The feedback screen shows the real result of a real session. |
 
@@ -154,7 +155,8 @@ The first screen holds everything the student needs, split into a factual and an
 
 Hybrid design, agreed 2026-11-28: the language model reads and labels, code scores. Details and file states are in `packages/aguacate-server/src/grader/README.md`.
 
-- Stage 1, labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, the report matched against the expected result, patient consistency flags.
+- Stage 1a, transcript labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, patient consistency flags. Starts when the consultation ends.
+- Stage 1b, report match: the report matched against the expected result. A second short call after the report.
 - Code: `signals.ts` (talk share, late start, emotion change), then `score.ts` with weights in `rubric.ts`. Same labels always give the same integer scores.
 - Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
 - Done and tested: fixture session, label schemas, signals, scoring, rubric, both model stages, prompts, the assembler to `GradePayload`, `bands.ts`, the background runner, and the finish and feedback routes. Not done: storing hints and teacher feedback (needs the contract change), and an end-to-end run through the real server (needs `POST /api/sessions` from WS3).

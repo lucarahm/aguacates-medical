@@ -931,3 +931,18 @@
   background: var(--slate-700);
   box-shadow: 0 0 0 4px rgba(57, 84, 103, 0.18);
 }
+
+/* The consultation is over: tools fade out while the patient walks out of the room. */
+.live.is-leaving .win,
+.live.is-leaving .dock,
+.live.is-leaving .subtitle,
+.live.is-leaving .tour {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms var(--ease);
+}
+
+.live.is-leaving .menubar__end button {
+  pointer-events: none;
+  opacity: 0.5;
+}

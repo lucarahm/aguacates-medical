@@ -69,6 +69,7 @@ export const mintEphemeralKey = async ({
         type: 'realtime',
         model,
         instructions,
+        reasoning: { effort: env.REALTIME_REASONING },
         ...(enableStateTool
           ? {
               tools: [

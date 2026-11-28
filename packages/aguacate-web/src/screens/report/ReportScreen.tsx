@@ -50,7 +50,8 @@ export const ReportScreen = ({ endReason, onSubmit }: ReportScreenProps) => {
     <Sheet title='Report' titleId='report-title' className='report'>
       <form className='sheet__body' onSubmit={(e) => void submit(e)} noValidate>
         <p className='report__lead'>
-          {endReason === 'timeout' ? 'The time is up. ' : ''}Write down your clinical reasoning. The grading starts when you submit.
+          {endReason === 'timeout' ? 'The time is up. ' : ''}Write down your clinical reasoning. The grading of the consultation already runs, and
+          your report completes it.
         </p>
         <label className='field'>
           <span className='label'>Working diagnosis</span>

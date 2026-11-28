@@ -14,7 +14,7 @@ import { bandForScore, FinishSessionRequestSchema } from '@aguacate/shared';
 import { getGradeReport, identifyStudent, insertSession, openDatabase } from '../db';
 import { env } from '../env';
 import { GRADER_DEFAULTS, priceFor } from './config';
-import { gradeSession, type GradeOutput } from './grade';
+import { gradeSession, labelTranscript, type GradeOutput } from './grade';
 import { createGradeRoutes } from './index';
 import { loadMockExam } from './mockExam';
 import { SpendGuard } from './openai';
@@ -87,6 +87,7 @@ const app = new Hono().route(
       captured = await gradeSession({ session, rubric, guard, llm: { apiKey: env.OPENAI_API_KEY, model: env.GRADER_MODEL } });
       return captured;
     },
+    labelTranscript: (session) => labelTranscript({ session, rubric, guard, llm: { apiKey: env.OPENAI_API_KEY, model: env.GRADER_MODEL } }),
   })),
 );
 

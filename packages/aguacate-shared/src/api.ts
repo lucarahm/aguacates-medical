@@ -24,6 +24,7 @@ import { SessionRecordSchema } from './session';
  *
  * POST /api/students/identify        IdentifyRequest      -> Student
  * POST /api/sessions                 StartSessionRequest  -> StartSessionResponse
+ * POST /api/sessions/:id/transcript  SessionRecord        -> 202 (report null: grading of the transcript starts early)
  * POST /api/sessions/:id/finish      SessionRecord        -> 202
  * GET  /api/sessions/:id/feedback    -                    -> StudentFeedback (202 while grading)
  * GET  /api/history?studentId=       -                    -> HistoryItem[]

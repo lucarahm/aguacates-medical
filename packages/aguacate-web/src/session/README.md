@@ -19,6 +19,7 @@
 | `speaking` | `student`, `patient` or `null` |
 | `transcript` | Final `TranscriptEntry` items. Voice turns have `channel: 'voice'`, `sendText` turns have `channel: 'text'`. |
 | `partial` | The student's in-progress voice transcript, `null` when no turn is in progress |
+| `patientLine` | Text of the patient's current or last spoken response, filled from the transcript deltas while the audio plays. The live screen shows it as subtitles. |
 | `timeLeftSec` | Seconds left on the countdown. In test mode the hook mutes the microphone at zero and sets `closing`. In practice mode the countdown stays at zero and the session continues. |
 | `paused`, `togglePause()` | Practice mode only: mutes the microphone and stops the countdown. In test mode `togglePause` does nothing. |
 | `extend(seconds)` | Adds time to a running countdown |

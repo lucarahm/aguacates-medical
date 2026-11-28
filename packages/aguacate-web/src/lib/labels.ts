@@ -6,6 +6,8 @@ export interface StationChoice {
   mode: Mode;
   /** Show the guided tour of the controls before the timer starts. */
   tutorial?: boolean;
+  /** Practice mode only: show the patient's words at the bottom of the screen while they speak. */
+  subtitles?: boolean;
   /** Practice mode only; test mode is always 8 minutes. */
   timeLimitSec?: number;
   /** Domain the feedback explains in more depth. Grading does not change. */

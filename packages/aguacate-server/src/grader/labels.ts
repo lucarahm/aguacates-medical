@@ -61,9 +61,13 @@ export const GradeLabelsSchema = z.object({
   consistency: z.array(ConsistencyLabelSchema),
 });
 
+/** Stage 1a: everything that needs only the transcript, so it can run before the report arrives. */
+export const TranscriptLabelsSchema = GradeLabelsSchema.omit({ report: true });
+
 export type CalgaryItem = (typeof CALGARY_ITEMS)[number];
 export type FactLabel = z.infer<typeof FactLabelSchema>;
 export type CueLabel = z.infer<typeof CueLabelSchema>;
 export type ChecklistRating = z.infer<typeof ChecklistRatingSchema>;
 export type ReportMatch = z.infer<typeof ReportMatchSchema>;
 export type GradeLabels = z.infer<typeof GradeLabelsSchema>;
+export type TranscriptLabels = z.infer<typeof TranscriptLabelsSchema>;

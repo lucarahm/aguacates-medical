@@ -2,7 +2,7 @@
 
 **Owner:** WS4 (Luca). Brief: `docs/streams/WS4-feedback.md`. Design: `docs/architecture/feedback.md`.
 
-**Contract:** `index.ts` exports `gradeRoutes`: `POST /api/sessions/:id/finish`, `GET /api/sessions/:id/feedback`.
+**Contract:** `index.ts` exports `gradeRoutes`: `POST /api/sessions/:id/transcript`, `POST /api/sessions/:id/finish`, `GET /api/sessions/:id/feedback`.
 
 ## Pipeline
 
@@ -11,7 +11,9 @@ The language model reads and labels. Code scores. The model never outputs a numb
 ```text
 Session row (transcript, state log, report, snapshots)
   |-- signals.ts   numbers without a model: talk share, late start, emotion change
-  |-- Stage 1      model labels: facts, cue responses, tones, Calgary-Cambridge items, report match, consistency
+  |-- Stage 1a     model labels from the transcript: facts, cue responses, tones, Calgary-Cambridge items, consistency
+  |                (starts when the consultation ends, before the report exists)
+  |-- Stage 1b     model matches the report against the expected result (after the report, parallel to 1a if 1a did not run yet)
   |-- score.ts     labels + signals -> integer 0 to 10 per domain (weights in rubric.ts)
   |-- Stage 2      model writes: improvement hints and teacher feedback, from labels and scores only
 ```
@@ -27,15 +29,15 @@ Session row (transcript, state log, report, snapshots)
 | `fixtures/session.json` | one full `Session` row (unstable angina patient), parsed with `SessionSchema` in tests | done |
 | `fixtures.ts` | `loadFixtureSession` and `fixtureLabels`, what a correct model run would extract | done |
 | `grader.test.ts` | tests for signals and scoring with hand-computed expectations | done |
-| `grade.ts` | `gradeSession`: stage 1 labels, code scoring, stage 2 writing, and `assemblePayload` | done, one live run verified |
+| `grade.ts` | `labelTranscript` (stage 1a), `matchReport` (stage 1b), `gradeSession`: both stages, code scoring, stage 2 writing, and `assemblePayload` | done, one live run verified before the split |
 | `openai.ts` | `callStructured` over the Responses API, `SpendGuard`, strict JSON schema from Zod | done |
 | `config.ts` | model, token caps, retry count, spend limit and price table | done |
 | `dev.ts` | dry run by default, `--live` for one real grade on the fixture | done |
 | `bands.ts` | `toStudentFeedback`: stored grade to `StudentFeedback`, bands only, patient slips only when they affected the student | done |
-| `runner.ts` | `startGrading`: background grade after finish, one at a time per session, failed sessions are never retried by polling | done |
-| `index.ts` | `gradeRoutes`: `POST /sessions/:id/finish` (202), `GET /sessions/:id/feedback` (202 grading, 200 feedback, 409 not finished, 500 failed) | done |
+| `runner.ts` | `startEarlyLabels`: stage 1a when the consultation ends, once per session, kept 30 min; `startGrading`: background grade after finish, one at a time per session, failed sessions are never retried by polling | done |
+| `index.ts` | `gradeRoutes`: `POST /sessions/:id/transcript` (202, 200 without a student turn, 409 after finish), `POST /sessions/:id/finish` (202), `GET /sessions/:id/feedback` (202 grading, 200 feedback, 409 not finished, 500 failed) | done |
 | `routes.test.ts` | route tests with an in-memory database and a fake grader | done |
-| `prompts/` | `labels.ts` and `writing.ts`, the prompts of both stages | done |
+| `prompts/` | `labels.ts` (stage 1a and 1b) and `writing.ts` (stage 2) | done |
 
 Rules:
 

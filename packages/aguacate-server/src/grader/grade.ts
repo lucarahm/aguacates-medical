@@ -1,9 +1,9 @@
 import { GradePayloadSchema, type GradePayload, type Hint, type Session } from '@aguacate/shared';
 
 import { GRADER_DEFAULTS } from './config';
-import { GradeLabelsSchema, type GradeLabels, type TurnTone } from './labels';
+import { ReportMatchSchema, TranscriptLabelsSchema, type GradeLabels, type ReportMatch, type TranscriptLabels, type TurnTone } from './labels';
 import { callStructured, LlmError, type LlmConfig, type LlmUsage, type SpendGuard } from './openai';
-import { buildLabelsPrompt } from './prompts/labels';
+import { buildLabelsPrompt, buildReportPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
 import { verifyQuotes } from './quotes';
 import { defaultRubric, type Rubric } from './rubric';
@@ -153,40 +153,89 @@ export const assemblePayload = (input: {
   });
 };
 
+/** The result of stage 1a, which may run before the report exists. */
+export interface TranscriptStage {
+  labels: TranscriptLabels;
+  usage: LlmUsage;
+}
+
+const NO_USAGE: LlmUsage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
+
+/** Stage 1a: labels everything that needs only the transcript. */
+export const labelTranscript = async (input: {
+  session: Session;
+  llm: LlmConfig;
+  guard: SpendGuard;
+  rubric?: Rubric;
+  effort?: string;
+}): Promise<TranscriptStage> => {
+  const rubric = input.rubric ?? defaultRubric();
+  const result = await callStructured({
+    config: input.llm,
+    guard: input.guard,
+    ...buildLabelsPrompt({ session: input.session, rubric }),
+    schema: TranscriptLabelsSchema,
+    name: 'grade_labels',
+    maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.labels,
+    effort: input.effort,
+  });
+  return { labels: result.data, usage: result.usage };
+};
+
+const NO_REPORT: ReportMatch = { diagnosis: 'missing', differentials: [], nextSteps: [], reasoning: 'The student did not submit a report.' };
+
+/** Stage 1b: matches the report against the expected result. Without a report there is nothing to ask the model. */
+export const matchReport = async (input: {
+  session: Session;
+  llm: LlmConfig;
+  guard: SpendGuard;
+}): Promise<{ report: ReportMatch; usage: LlmUsage }> => {
+  if (!input.session.report) {
+    return { report: NO_REPORT, usage: NO_USAGE };
+  }
+  const result = await callStructured({
+    config: input.llm,
+    guard: input.guard,
+    ...buildReportPrompt({ session: input.session }),
+    schema: ReportMatchSchema,
+    name: 'grade_report',
+    maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.report,
+  });
+  return { report: result.data, usage: result.usage };
+};
+
 export interface GradeInput {
   session: Session;
   llm: LlmConfig;
   rubric?: Rubric;
   guard: SpendGuard;
   newId?: () => string;
+  /** Stage 1a started when the consultation ended. If it failed, the grade runs it again. */
+  early?: Promise<TranscriptStage>;
 }
 
 /**
- * Stage 1: the model labels. Code: signals and scores. Stage 2: the model writes hints and feedback from labels and bands.
- * Two model calls per session, each with a token cap and counted against the spend limit.
+ * Stage 1a: the model labels the transcript. Stage 1b, in parallel: the model matches the report. Code: signals and scores.
+ * Stage 2: the model writes hints and feedback from labels and bands.
+ * Three model calls per session, each with a token cap and counted against the spend limit.
  */
 export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
   const { session, llm } = input;
   const rubric = input.rubric ?? defaultRubric();
   const { guard } = input;
   const warnings: string[] = [];
-  const usage: LlmUsage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
+  const usage: LlmUsage = { ...NO_USAGE };
   const add = (u: LlmUsage) => {
     usage.inputTokens += u.inputTokens;
     usage.outputTokens += u.outputTokens;
     usage.costUsd += u.costUsd;
   };
 
-  const stage1 = await callStructured({
-    config: llm,
-    guard,
-    ...buildLabelsPrompt({ session, rubric }),
-    schema: GradeLabelsSchema,
-    name: 'grade_labels',
-    maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.labels,
-  });
-  add(stage1.usage);
-  const checked = verifyQuotes(cleanLabels(stage1.data, session, rubric), session);
+  const fresh = () => labelTranscript({ session, llm, guard, rubric });
+  const [stage1a, stage1b] = await Promise.all([input.early ? input.early.catch(fresh) : fresh(), matchReport({ session, llm, guard })]);
+  add(stage1a.usage);
+  add(stage1b.usage);
+  const checked = verifyQuotes(cleanLabels({ ...stage1a.labels, report: stage1b.report }, session, rubric), session);
   const { labels } = checked;
   warnings.push(...checked.notes.map((note) => `quote check: ${note}`));
 

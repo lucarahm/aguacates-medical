@@ -39,6 +39,8 @@ export interface SessionController {
   transcript: TranscriptEntry[];
   /** The student's in-progress voice transcript, cleared when the turn completes. */
   partial: string | null;
+  /** The text of the patient's current or last spoken response, filled while the audio plays. For subtitles. */
+  patientLine: string | null;
   timeLeftSec: number;
   paused: boolean;
   connection: ConnectionStatus;
@@ -112,6 +114,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const [speaking, setSpeaking] = useState<Speaker | null>(null);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [partial, setPartial] = useState<string | null>(null);
+  const [patientLine, setPatientLine] = useState<string | null>(null);
   const [timeLeftSec, setTimeLeftSec] = useState(0);
   const [paused, setPaused] = useState(false);
   const [connection, setConnection] = useState<ConnectionStatus>('connecting');
@@ -145,6 +148,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const outputTextRef = useRef(new Map<string, string>());
   const inputTextRef = useRef(new Map<string, string>());
   const pendingResponseRef = useRef(false);
+  const responseSpokeRef = useRef(false);
   const mountedRef = useRef(true);
   const connectAbortRef = useRef<AbortController | null>(null);
 
@@ -244,9 +248,14 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           break;
         case 'response.created':
           responseAwaitingAudioRef.current = studentSpeechStoppedAtRef.current !== null;
+          responseSpokeRef.current = false;
+          if (mountedRef.current) {
+            setPatientLine(null);
+          }
           break;
         case 'response.output_audio.delta':
         case 'response.audio.delta':
+          responseSpokeRef.current = true;
           if (mountedRef.current) {
             setSpeaking('patient');
           }
@@ -281,6 +290,9 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           }
           const previous = outputTextRef.current.get(event.item_id) ?? '';
           outputTextRef.current.set(event.item_id, previous + event.delta);
+          if (mountedRef.current) {
+            setPatientLine(previous + event.delta);
+          }
           break;
         }
         case 'response.output_audio_transcript.done':
@@ -288,6 +300,9 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           const text = event.transcript ?? (event.item_id ? outputTextRef.current.get(event.item_id) : undefined);
           if (text) {
             addTranscript('patient', 'voice', text);
+            if (mountedRef.current) {
+              setPatientLine(text);
+            }
           }
           if (event.item_id) {
             outputTextRef.current.delete(event.item_id);
@@ -330,10 +345,12 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           if (mountedRef.current) {
             setSpeaking(null);
           }
-          if (pendingResponseRef.current) {
-            pendingResponseRef.current = false;
+          // Ask for a follow-up only if the turn was a bare set_state call. If the patient already spoke,
+          // a second response makes the model fill the silence with meta talk ("Let me share this...").
+          if (pendingResponseRef.current && !responseSpokeRef.current) {
             sendEvent({ type: 'response.create' });
           }
+          pendingResponseRef.current = false;
           break;
       }
     },
@@ -392,6 +409,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       setMood(moodRef.current);
       setTranscript([]);
       setPartial(null);
+      setPatientLine(null);
       setPaused(false);
       setTimeLeftSec(start.timeLimitSec);
       setConnection('connecting');
@@ -660,6 +678,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     speaking,
     transcript,
     partial,
+    patientLine,
     timeLeftSec,
     paused,
     connection,

@@ -801,3 +801,8 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+
+/* While grading, the empty consultation room shows through, blurred, as on the briefing and report. */
+.feedback-screen.is-waiting {
+  background: var(--mint-50);
+}

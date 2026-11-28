@@ -429,10 +429,14 @@ sequenceDiagram
   S->>UI: End consultation
   UI->>VS: end(reason)
   VS-->>UI: SessionRecord
+  UI->>API: POST /api/sessions/:id/transcript (record, no report)
+  API->>GR: label transcript (in memory)
+  GR->>OA: Structured Outputs, stage 1a
+  S->>UI: report
   UI->>API: POST /api/sessions/:id/finish (record + report)
   API->>DB: update Session (status finished)
-  API->>GR: grade(session, snapshots)
-  GR->>OA: Structured Outputs
+  API->>GR: grade(session, snapshots, early labels)
+  GR->>OA: Structured Outputs, report match and writing
   OA-->>GR: GradeReport
   GR->>DB: insert GradeReport (status graded)
   UI->>API: GET /api/sessions/:id/feedback

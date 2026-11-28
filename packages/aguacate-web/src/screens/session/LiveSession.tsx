@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Menu, MenuBar, MenuItem, MenuSeparator, SubMenu } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, shortcut, stationLine, type StationChoice } from '@/lib/labels';
+import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { useMicrophone } from '@/lib/useMicrophone';
 import { PatientScene } from '@/scene';
 
@@ -27,6 +28,8 @@ export interface LiveSessionProps {
   /** Null starts demo mode. */
   start: StartSessionResponse | null;
   onEnd: (reason: EndReason, record: SessionRecord | null) => void;
+  /** The consultation ended and the patient starts to leave. Fires before `onEnd`, which waits for the walkout. */
+  onConsultationEnd?: (record: SessionRecord) => void;
 }
 
 interface LiveViewProps {
@@ -35,11 +38,15 @@ interface LiveViewProps {
   session: LiveSource;
   touring: boolean;
   onTourDone: () => void;
+  /** The consultation ended: the patient stands up and walks out before the report opens. */
+  leaving: boolean;
+  onLeft: () => void;
 }
 
 /** The patient is seated after the entrance; this caps the wait if the scene loads slowly. */
 const SEAT_TIMEOUT_MS = 15_000;
 const EXTEND_SEC = 120;
+const LEAVE_TIMEOUT_MS = 12_000;
 
 const TITLES: Record<WinName, string> = {
   transcript: 'Transcript',
@@ -143,11 +150,55 @@ const RealLive = ({ start, onFailed, ...props }: HostProps & { start: StartSessi
   return <LiveView {...props} session={session} />;
 };
 
-export const LiveSession = ({ choice, timeLimitSec, start, onEnd }: LiveSessionProps) => {
+export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultationEnd }: LiveSessionProps) => {
   const toast = useToast();
   const [touring, setTouring] = useState(Boolean(choice.tutorial));
   const [demo, setDemo] = useState(start === null);
-  const host = { choice, timeLimitSec, touring, onTourDone: () => setTouring(false), onEnd };
+  const [ended, setEnded] = useState<{ reason: EndReason; record: SessionRecord | null } | null>(null);
+  const endedRef = useRef(ended);
+  useEffect(() => {
+    endedRef.current = ended;
+  }, [ended]);
+  const onEndRef = useRef(onEnd);
+  useEffect(() => {
+    onEndRef.current = onEnd;
+  }, [onEnd]);
+  const left = useCallback(() => {
+    const done = endedRef.current;
+    if (done) {
+      endedRef.current = null;
+      onEndRef.current(done.reason, done.record);
+    }
+  }, []);
+
+  // The voice session is already closed; this only caps the walkout if the scene never reports it.
+  useEffect(() => {
+    if (!ended) {
+      return;
+    }
+    const id = window.setTimeout(left, LEAVE_TIMEOUT_MS);
+    return () => window.clearTimeout(id);
+  }, [ended, left]);
+
+  const host = {
+    choice,
+    timeLimitSec,
+    touring,
+    onTourDone: () => setTouring(false),
+    leaving: ended !== null,
+    onLeft: left,
+    onEnd: (reason: EndReason, record: SessionRecord | null) => {
+      if (endedRef.current) {
+        return;
+      }
+      const done = { reason, record };
+      endedRef.current = done;
+      setEnded(done);
+      if (record) {
+        onConsultationEnd?.(record);
+      }
+    },
+  };
 
   if (demo || !start) {
     return <DemoLive {...host} start={start} />;
@@ -164,7 +215,7 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd }: LiveSessionP
   );
 };
 
-const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveViewProps) => {
+const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving, onLeft }: LiveViewProps) => {
   const toast = useToast();
   const practice = choice.mode === 'practice';
   const [ending, setEnding] = useState(false);
@@ -187,6 +238,12 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
     return () => window.clearTimeout(id);
   }, [scenePhase, sceneFailed, onSeated]);
 
+  useEffect(() => {
+    if (leaving && sceneFailed) {
+      onLeft();
+    }
+  }, [leaving, sceneFailed, onLeft]);
+
   const [windows, setWindows] = useState<Record<WinName, WindowState>>({
     transcript: 'closed',
     station: practice ? 'closed' : 'open',
@@ -198,7 +255,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
   const [order, setOrder] = useState<WinName[]>(practice ? [] : ['station']);
   const focused = order.findLast((name) => windows[name] === 'open') ?? null;
 
-  const [subtitles, setSubtitles] = useState(practice);
+  const [subtitles, setSubtitles] = useState(() => practice && (choice.subtitles ?? readSubtitlesPreference()));
   const [zoomManual, setZoomManual] = useState(false);
   const [autoZoom, setAutoZoom] = useState(true);
   const [pan, setPan] = useState(true);
@@ -325,7 +382,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (ending || touring) {
+      if (ending || touring || leaving) {
         return;
       }
       if (event.key === 'Escape') {
@@ -357,7 +414,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ending, touring, focused, toggle, practice, session, hideAll, setWin]);
+  }, [ending, touring, leaving, focused, toggle, practice, session, hideAll, setWin]);
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -368,23 +425,25 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
     }
   };
 
-  const speakingLabel = touring
-    ? 'The patient enters after the tour'
-    : session.waiting
-      ? 'Connecting to the patient…'
-      : session.paused
-        ? 'Timer paused'
-        : state === 'lost'
-          ? 'Connection lost. End the consultation to keep your progress.'
-          : state === 'patient'
-            ? 'Patient speaking'
-            : micOff
-              ? 'Microphone off. Type instead or allow the microphone.'
-              : studentTalking
-                ? 'You are speaking'
-                : pushToTalk && !realVoice
-                  ? 'Hold Space to talk'
-                  : 'Listening';
+  const speakingLabel = leaving
+    ? 'The patient is leaving the room'
+    : touring
+      ? 'The patient enters after the tour'
+      : session.waiting
+        ? 'Connecting to the patient…'
+        : session.paused
+          ? 'Timer paused'
+          : state === 'lost'
+            ? 'Connection lost. End the consultation to keep your progress.'
+            : state === 'patient'
+              ? 'Patient speaking'
+              : micOff
+                ? 'Microphone off. Type instead or allow the microphone.'
+                : studentTalking
+                  ? 'You are speaking'
+                  : pushToTalk && !realVoice
+                    ? 'Hold Space to talk'
+                    : 'Listening';
 
   const windowProps = (name: WinName) => ({
     name,
@@ -402,14 +461,15 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
     <div
       ref={rootRef}
       data-talking={studentTalking}
-      className={`screen live ${largeText ? 'large-text' : ''} ${session.paused ? 'is-paused' : ''} ${lastMinute ? 'is-last-minute' : ''}`}
+      className={`screen live ${leaving ? 'is-leaving' : ''} ${largeText ? 'large-text' : ''} ${session.paused ? 'is-paused' : ''} ${lastMinute ? 'is-last-minute' : ''}`}
       data-state={state}
       data-mode={choice.mode}>
       <div className='live__stage' onDoubleClick={() => setZoomManual((z) => !z)}>
-        <div className={`stage ${zoomManual || (autoZoom && state === 'patient') ? 'is-zoomed' : ''} ${pan ? 'is-panning' : ''}`}>
+        <div className={`stage ${!leaving && (zoomManual || (autoZoom && state === 'patient')) ? 'is-zoomed' : ''} ${pan ? 'is-panning' : ''}`}>
           <div className='stage__pan'>
             <PatientScene
-              phase={scenePhase}
+              phase={leaving ? 'walkout' : scenePhase}
+              onLeft={onLeft}
               mood={session.mood}
               speaking={session.speaking ?? (studentTalking ? 'student' : null)}
               onSeated={onSeated}
@@ -473,7 +533,12 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone }: LiveVi
           )}
           <MenuSeparator />
           {practice && (
-            <MenuItem checked={subtitles} onSelect={() => setSubtitles((v) => !v)}>
+            <MenuItem
+              checked={subtitles}
+              onSelect={() => {
+                setSubtitles(!subtitles);
+                writeSubtitlesPreference(!subtitles);
+              }}>
               Subtitles
             </MenuItem>
           )}

@@ -22,5 +22,11 @@
     "demographicId": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e04",
     "caseId": "a254fc4e-cdf0-4c0d-91a6-5e7d99a0aadd",
     "maskId": "419797ff-e2c3-4797-a559-0f1547af2648"
+  },
+  {
+    "id": "bb4ead7d-3c52-450b-8623-74bf8cb78bd9",
+    "demographicId": "5b7e2f0a-3c1d-4e8b-9a6f-1d2c3b4a5e02",
+    "caseId": "3ac8c25e-7c89-45b3-a4d8-45c9c2779a9e",
+    "maskId": "419797ff-e2c3-4797-a559-0f1547af2648"
   }
 ]

@@ -1,0 +1,187 @@
+{
+  "id": "3ac8c25e-7c89-45b3-a4d8-45c9c2779a9e",
+  "title": "Pain and swelling after a hand injury",
+  "difficulty": 1,
+  "eligibility": {
+    "sexes": ["female", "male"],
+    "minAge": 18,
+    "maxAge": null
+  },
+  "backstory": "The patient was moving boxes at home this morning and hurt their right hand. They tried to carry on, but the swelling grew and it became hard to hold things. They came to the emergency department because they rely on that hand for everyday tasks and are worried about how long it might take to recover.",
+  "openingLine": "I hurt my right hand this morning. It's swollen, and it really hurts when I try to hold anything.",
+  "primaryDiagnosisId": "3e7dd31a-4501-4264-9c43-1a5a901af06b",
+  "comorbidityIds": [],
+  "differentialIds": ["3487b579-f6a6-4d4c-b40d-788e1da524d8", "083a9425-9a27-486a-a787-d00ab554d51c"],
+  "nextSteps": [
+    "Offer pain relief",
+    "Check the skin, finger alignment and rotation, tendon function, sensation and circulation",
+    "Obtain three-view X-rays of the right hand",
+    "For a confirmed stable closed fracture without clinical malrotation, use buddy taping and encourage early gentle finger movement",
+    "Seek urgent hand surgery assessment if there is an open fracture, malrotation or neurovascular compromise",
+    "Explain aftercare and when to return urgently, including new numbness, pale or cold fingers, or worsening pain"
+  ],
+  "challengeQuestions": ["Will I need a cast?", "When will I be able to use my hand normally again?"],
+  "hints": [
+    "Ask how the injury happened and which part of the hand took the impact.",
+    "Find out where it hurts most and what the patient can still do with their hand.",
+    "Ask about broken skin and changes in feeling, colour or temperature in the fingers."
+  ],
+  "reviewedBy": null,
+  "facts": [
+    {
+      "id": "8fb30ce2-8b78-482e-a6a7-6d47a6166e94",
+      "featureId": "9c7dadca-6df4-45e8-bb9b-aa3977d19cf8",
+      "category": "complaint",
+      "topic": "pain near the little-finger knuckle",
+      "content": "My right hand started hurting straight away. The sorest spot is just behind the little-finger knuckle, on the back of my hand.",
+      "present": true,
+      "tier": "volunteer",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "66fd7aa3-0cc3-454f-beea-5a806c82c59e",
+      "featureId": null,
+      "category": "history",
+      "topic": "mechanism and timing",
+      "content": "About three hours ago I was carrying a box by its handle and knocked the knuckles of my closed right hand hard into a doorframe.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": "It happened earlier this morning while I was carrying a box through a doorway."
+    },
+    {
+      "id": "46d718c8-4da3-4e1c-bb57-bb7dcf8f464b",
+      "featureId": "06d9d75a-fd49-47e0-80cb-d70475c8d5d9",
+      "category": "symptom",
+      "topic": "swelling and bruising",
+      "content": "The outside of my hand puffed up over the next hour or so, and there's a bruise starting to show.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "e660a0f7-e133-436c-b97b-0d548d8f1102",
+      "featureId": "c0430f71-d621-4360-a3d1-f23fcd41b10c",
+      "category": "symptom",
+      "topic": "pain on gripping",
+      "content": "I can bend and straighten my little finger, but it hurts to make a fist. I had to put my mug down and pick it up with my other hand.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "8a79e679-45b3-488c-b21f-338c7a9a5e4c",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "pain severity and character",
+      "content": "It's a dull ache when I keep the hand still, about a three out of ten. It goes up to about a six and feels sharp if I try to grip something.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "20e843f0-00b8-4df7-ab57-bd76e9f90991",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "open wound or bite",
+      "content": "The skin didn't break and there was no bleeding. I only hit the doorframe.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "244929d2-59a0-4618-88c7-ee80e181ab46",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "numbness or tingling",
+      "content": "I can feel my fingertips normally. There's no numbness or pins and needles.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "c79cda99-034b-40c3-bcc9-052bde3a2eca",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "cold or discoloured fingers",
+      "content": "My fingers feel as warm as on the other hand and their colour hasn't changed. The bruise is on the back of the hand.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": true,
+      "vagueAnswer": null
+    },
+    {
+      "id": "7c14d608-3b71-4243-8625-d986ca519daf",
+      "featureId": null,
+      "category": "symptom",
+      "topic": "other injury or wrist pain",
+      "content": "I didn't fall or hit anything else. My wrist doesn't hurt.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "92161723-0191-4c35-a7de-7ff6fbc20151",
+      "featureId": null,
+      "category": "history",
+      "topic": "hand dominance",
+      "content": "I'm right-handed. That's the hand I write with and use for most things.",
+      "present": true,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "955f6698-cdca-48b0-b8d5-ba338d65b9e2",
+      "featureId": null,
+      "category": "history",
+      "topic": "prior injury to this hand",
+      "content": "I've never broken or had surgery on this hand before.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "0e60202e-1059-43ad-90b8-f81c63fd46cd",
+      "featureId": null,
+      "category": "medication",
+      "topic": "pain relief so far",
+      "content": "I haven't taken any painkillers for it yet.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    },
+    {
+      "id": "8e34a4f5-4aba-47d6-96d2-34557dfe263c",
+      "featureId": null,
+      "category": "allergy",
+      "topic": "allergies",
+      "content": "No medication allergies that I know of.",
+      "present": false,
+      "tier": "on_ask",
+      "redFlag": false,
+      "vagueAnswer": null
+    }
+  ],
+  "emotionalCues": [
+    {
+      "id": "672314c7-ecfb-454c-86a5-f6798ce85d38",
+      "statement": "It's my right hand. If I can't grip anything, even getting through the day will be awkward.",
+      "expectedResponse": "Acknowledge how much the patient relies on the dominant hand, ask which activities matter most and explain what the examination and X-rays will help decide."
+    },
+    {
+      "id": "cc4d3f7a-e6bc-440f-b9cc-d45c894dfd32",
+      "statement": "I'm worried it'll heal crooked and I won't be able to use my little finger properly.",
+      "expectedResponse": "Take the concern seriously and explain how alignment and finger movement are checked and why the findings guide treatment."
+    }
+  ]
+}

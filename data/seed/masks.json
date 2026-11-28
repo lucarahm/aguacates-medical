@@ -95,5 +95,29 @@
       "Okay. Okay. Sorry. I just... I haven't really slept."
     ],
     "speechSpeed": 1.0
+  },
+  {
+    "id": "5fbdcbec-5646-4e1c-bb1a-ba3c7c063320",
+    "name": "Calm and forthcoming",
+    "difficulty": 1,
+    "tone": "friendly, straightforward, mildly concerned",
+    "pace": "steady and conversational, with brief pauses to think",
+    "verbosity": "normal",
+    "quirks": ["uses everyday words", "takes a moment to recall details", "asks for clarification when something is unclear"],
+    "fears": ["uncertainty about what is causing the symptoms"],
+    "startState": {
+      "anxiety": 2,
+      "trust": 5,
+      "frustration": 1,
+      "understanding": 5
+    },
+    "anxietySensitivity": 1,
+    "trustSensitivity": 1,
+    "frustrationSensitivity": 1,
+    "understandingSensitivity": 1,
+    "rapportThreshold": 6,
+    "delivery": "Speak in an easy conversational tone with natural pauses. Answer directly in plain language and add a little context when it helps. Sound mildly concerned when discussing the symptoms and listen calmly to explanations.",
+    "sampleLines": ["Sure. I can tell you what happened.", "Let me think for a second.", "Okay, that makes sense. What happens next?"],
+    "speechSpeed": 1.0
   }
 ]

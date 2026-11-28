@@ -921,5 +921,72 @@
         "defaultTier": "on_ask"
       }
     ]
+  },
+  {
+    "id": "3e7dd31a-4501-4264-9c43-1a5a901af06b",
+    "name": "Fifth metacarpal neck fracture",
+    "icd10": "S62.33",
+    "block": "emergency",
+    "differentialIds": ["3487b579-f6a6-4d4c-b40d-788e1da524d8", "083a9425-9a27-486a-a787-d00ab554d51c"],
+    "nextSteps": [
+      "Offer pain relief and examine the skin, finger rotation, tendon function and neurovascular status",
+      "Obtain three-view hand radiographs",
+      "For a stable closed fracture with acceptable alignment, use buddy taping and early finger movement when appropriate",
+      "Arrange urgent hand surgery assessment for an open fracture, malrotation or neurovascular compromise",
+      "Give written aftercare and return precautions with follow-up according to local practice"
+    ],
+    "reviewedBy": null,
+    "features": [
+      {
+        "id": "9c7dadca-6df4-45e8-bb9b-aa3977d19cf8",
+        "category": "complaint",
+        "topic": "pain near the little-finger knuckle",
+        "clinical": "Focal pain over the fifth metacarpal neck after impact to the knuckles",
+        "layExample": "It hurts just behind my little-finger knuckle.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "volunteer"
+      },
+      {
+        "id": "06d9d75a-fd49-47e0-80cb-d70475c8d5d9",
+        "category": "symptom",
+        "topic": "swelling and bruising",
+        "clinical": "Swelling and bruising along the little-finger side of the hand",
+        "layExample": "The outside of my hand puffed up and went purple.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      },
+      {
+        "id": "c0430f71-d621-4360-a3d1-f23fcd41b10c",
+        "category": "symptom",
+        "topic": "pain on gripping",
+        "clinical": "Pain limiting fist closure or grip following injury",
+        "layExample": "It hurts when I try to make a fist or hold a cup.",
+        "prevalence": "common",
+        "redFlag": false,
+        "defaultTier": "on_ask"
+      }
+    ]
+  },
+  {
+    "id": "3487b579-f6a6-4d4c-b40d-788e1da524d8",
+    "name": "Hand contusion",
+    "icd10": "S60.2",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
+  },
+  {
+    "id": "083a9425-9a27-486a-a787-d00ab554d51c",
+    "name": "Little-finger metacarpophalangeal joint sprain",
+    "icd10": "S63.61",
+    "block": "emergency",
+    "differentialIds": [],
+    "nextSteps": [],
+    "reviewedBy": null,
+    "features": []
   }
 ]

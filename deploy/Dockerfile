@@ -24,10 +24,11 @@ COPY package.json tsconfig.base.json ./
 COPY packages/aguacate-shared packages/aguacate-shared
 COPY packages/aguacate-server packages/aguacate-server
 COPY data data
-RUN mkdir -p /data && chown bun:bun /data
-USER bun
+RUN apk add --no-cache su-exec && mkdir -p /data && chown bun:bun /data
 WORKDIR /app/packages/aguacate-server
 EXPOSE 8787
+# A named volume created before the chown above stays root-owned, so fix it at each start.
+ENTRYPOINT ["sh", "-c", "d=$(dirname \"$DATABASE_PATH\") && mkdir -p \"$d\" && chown -R bun:bun \"$d\" && exec su-exec bun \"$@\"", "--"]
 CMD ["bun", "src/index.ts"]
 
 FROM caddy:2-alpine AS caddy

@@ -2,12 +2,13 @@ import { z } from 'zod';
 
 const EnvSchema = z.object({
   OPENAI_API_KEY: z.string().default(''),
+  ELEVENLABS_API_KEY: z.string().trim().default(''),
   PORT: z.coerce.number().int().positive().default(8787),
   ADMIN_PASSWORD: z.string().default(''),
   DATABASE_PATH: z.string().default('./cate.db'),
-  REALTIME_MODEL: z.string().min(1).default('gpt-realtime-2.1-mini'),
-  // Lower reasoning means fewer spoken preambles ("Let me...") and lower latency.
-  REALTIME_REASONING: z.enum(['minimal', 'low', 'medium', 'high']).default('minimal'),
+  ELEVENLABS_REALTIME_MODEL: z.enum(['eleven_realtime_v1_max', 'eleven_realtime_v1_mini']).default('eleven_realtime_v1_max'),
+  ELEVENLABS_VOICE_MARIN: z.string().trim().min(1).default('sarah'),
+  ELEVENLABS_VOICE_CEDAR: z.string().trim().min(1).default('brian'),
   GRADER_MODEL: z.string().min(1).default('gpt-5.4-mini'),
   GRADER_MAX_SPEND_USD: z.coerce.number().positive().default(1),
   // Empty: resolve next to the source tree. Set both when the server runs from a bundle.

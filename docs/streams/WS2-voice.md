@@ -21,7 +21,7 @@ The student talks to the patient as to a person. The patient answers fast, lets 
 | Goal | Done when |
 |---|---|
 | Ephemeral key | `mintEphemeralKey({ voice, instructions })` in `packages/aguacate-server/src/realtime/` returns a short-lived key. The real API key never reaches the browser. |
-| WebRTC session | The browser connects to the OpenAI Realtime API, sends microphone audio and plays the patient audio. |
+| Voice session | The browser opens a same-origin WebSocket to the server relay, which connects to Eleven Realtime. The browser sends microphone audio and plays the patient audio. |
 | Events | Transcript entries for the student and the patient, with timestamps, in the `TranscriptEntry` shape. |
 | `set_state` | The tool is registered. Each call is validated with `SetStateArgsSchema` and logged as a `StateLogEntry`. |
 | Latency | Each turn is measured: end of student speech to first patient audio. The numbers go to the debug console and to `TODO.md`; they are not stored per session. |
@@ -62,7 +62,7 @@ Write each result as a short note in this file under "Results".
 Read the current OpenAI Realtime documentation. Do not trust memory or older blog posts; this API changes often.
 
 - Current model names (full and mini) and their prices per minute of audio in and out.
-- The WebRTC connection flow and the endpoint for ephemeral client secrets. How long does a key live?
+- The Eleven Realtime client secret endpoint. A client secret lives 600 seconds; the CATE ticket is single-use.
 - The `session.update` fields: instructions, voice, tools, `turn_detection`, input transcription.
 - `turn_detection` options: `server_vad` and `semantic_vad`, silence duration, eagerness.
 - The list of voices. Which voices follow style instructions ("speak anxiously, fast, with hesitation")?
@@ -130,7 +130,7 @@ Manuel wants an innovation here. Brainstorm, then test the two most promising id
 
 ## Risks
 
-- The venue network blocks UDP, so WebRTC fails. Test with a phone hotspot.
+- The venue network blocks secure WebSocket connections. Test with a phone hotspot.
 - The capped API key runs out during development. Use the mini model and short sessions.
 - The patient hears itself through the laptop speakers and answers its own voice.
 

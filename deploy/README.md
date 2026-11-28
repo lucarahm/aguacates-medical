@@ -13,7 +13,7 @@ Caddy serves HTTPS for `$DOMAIN`. It serves the built frontend from `/srv` and s
 | `Dockerfile.dockerignore` | keeps `node_modules`, `.env`, databases and `.git` out of the build context |
 | `Caddyfile` | HTTPS for `$DOMAIN` with automatic certificates, `/api/*` to `app:8787`, everything else from `/srv` |
 | `.env.example` | template for `.env` |
-| `.env` | not committed; holds `DOMAIN`, `OPENAI_API_KEY`, `ADMIN_PASSWORD` |
+| `.env` | not committed; holds `DOMAIN`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`, `ADMIN_PASSWORD` |
 
 ## Data
 
@@ -35,14 +35,14 @@ The server applies the migrations and the seed files from `data/seed` at each st
 
 ```sh
 cd aguacates-medical/deploy
-cp .env.example .env         # then set DOMAIN, OPENAI_API_KEY and ADMIN_PASSWORD
+cp .env.example .env         # then set DOMAIN, OPENAI_API_KEY, ELEVENLABS_API_KEY and ADMIN_PASSWORD
 docker compose up -d --build
 docker compose logs -f caddy   # wait for "certificate obtained successfully"
 ```
 
 6. Open `https://<domain>`. `https://<domain>/api/health` returns `{"ok":true}`.
 
-Compose stops with an error if `DOMAIN`, `OPENAI_API_KEY` or `ADMIN_PASSWORD` is not set.
+Compose stops with an error if `DOMAIN`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY` or `ADMIN_PASSWORD` is not set. `ELEVENLABS_API_KEY` drives the patient voice, `OPENAI_API_KEY` the grader.
 
 ## Update
 

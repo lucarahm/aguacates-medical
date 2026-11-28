@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Scripted session for demo mode, used when the voice service is not configured.
+import { wordTime } from '@/session';
+
 import type { Block, Mode, Mood } from '@aguacate/shared';
 
 import { DEMO_SCRIPTS, type DemoLine } from './demo';
@@ -35,9 +37,6 @@ export const chunks = (line: string): string[] => {
   }
   return out;
 };
-
-/** Roughly the pace of calm speech, with a pause after punctuation. */
-const wordTime = (word: string) => 120 + word.length * 42 + (/[.,!?]$/.test(word) ? 260 : 0);
 
 export const useDemoSession = ({ block, mode, timeLimitSec, ready = true, onTimeout }: DemoSessionOptions) => {
   const script = DEMO_SCRIPTS[block];

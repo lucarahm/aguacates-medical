@@ -150,7 +150,7 @@ Each surface lists its job, its content and its states. The data shapes come fro
 ## Capabilities and Constraints
 
 - English only, for speech and for the interface.
-- Voice runs through the OpenAI Realtime API over WebRTC. Low latency is graded. Nothing in the interface may delay the voice.
+- Voice runs through Eleven Realtime over a same-origin WebSocket relay. Low latency is graded. Nothing in the interface may delay the voice.
 - The scoreboard shows each student's average test scores (0 to 10) per domain over the chosen period. The feedback for a single session shows bands only.
 - The patient's emotion is shown only through the visor eyes and the voice. The interface does not show the live emotion values to the student during the session.
 - Terminology, used the same way everywhere: **diagnosis**, **clinical feature**, **fact** (objective truth), **finding** (what the student uncovered), **case**, **mask**, **block**, **station**, **difficulty** (Easy, Medium, Hard), **mode** (practice, test), **disclosure tier**, **vague answer**, **pertinent negative**, **emotional state**, **pass / borderline / fail**, **patient creator**.

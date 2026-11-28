@@ -116,6 +116,23 @@ export const useDemoSource = ({ block, mode, timeLimitSec, ready, onEnd, briefin
   };
 };
 
+/** The chunk that holds the newest spoken word, revealed up to that word. A new chunk starts with its first spoken word. */
+const captionFor = (line: string | null, spoken: number): Subtitle | null => {
+  if (!line || spoken <= 0) {
+    return null;
+  }
+  let before = 0;
+  for (const chunk of chunks(line)) {
+    const words = chunk.split(/\s+/).filter(Boolean);
+    if (spoken <= before + words.length) {
+      return { words, shown: spoken - before };
+    }
+    before += words.length;
+  }
+  const last = chunks(line).at(-1)?.split(/\s+/).filter(Boolean);
+  return last ? { words: last, shown: last.length } : null;
+};
+
 export interface RealSourceOptions extends SourceOptions {
   start: StartSessionResponse;
   /** The voice connection failed before the session went live. */
@@ -191,8 +208,7 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
   const running = phase === 'live' || phase === 'closing';
   const timeLeftSec = running ? session.timeLeftSec : timeLimitSec;
   const transcript = session.transcript.map((line) => ({ at: Math.floor(line.at / 1000), speaker: line.speaker, text: line.text }));
-  const subtitleText = session.speaking === 'patient' && session.patientLine ? chunks(session.patientLine.trim()).at(-1) : undefined;
-  const subtitleWords = subtitleText ? subtitleText.split(/\s+/) : null;
+  const subtitle = captionFor(session.patientLine, session.patientWordsShown);
 
   return {
     demo: false,
@@ -202,7 +218,7 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
     onSeated,
     transcript,
     partial: session.partial,
-    subtitle: subtitleWords ? { words: subtitleWords, shown: subtitleWords.length } : null,
+    subtitle,
     speaking: session.speaking,
     mood: session.mood,
     elapsedSec: Math.max(0, timeLimitSec + extendedSec - timeLeftSec),

@@ -38,7 +38,7 @@ Every folder that a stream owns has a `README.md` with the owner, the content an
             ├── main.tsx      entry (integrator)
             ├── app/          router.ts, api.ts (integrator)
             ├── scene/        WS1: PatientScene (room, patient, eyes, camera, dev)
-            ├── session/      WS2: useSession (WebRTC, tools, latency, timer); no separate dev harness
+            ├── session/      WS2: useSession (voice connection, tools, latency, timer); no separate dev harness
             ├── screens/
             │   ├── identify/ WS0: sign-in with display name and birth date
             │   ├── session/  WS0: SessionFlow, live screen, demo mode

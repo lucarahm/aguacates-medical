@@ -6,7 +6,7 @@
 
 **Risk:** the design has the patient model call `set_state` with every reply (`docs/architecture/patient-model.md`). The call sets the emotional state, drives RoboEyes and unlocks `on_rapport` facts. The design assumes that the call adds no delay. This is not verified.
 
-**Why:** in the OpenAI Realtime API, a tool call can end the model's turn. The client must then send the tool result back and request a new response. That is an extra round trip before the patient speaks. Voice latency is a graded criterion.
+**Why:** in the Realtime event protocol, a tool call can end the model's turn. The client must then send the tool result back and request a new response. That is an extra round trip before the patient speaks. Voice latency is a graded criterion.
 
 **Check:**
 
@@ -21,7 +21,13 @@
 - Do not wait for the tool result before the next response. Acknowledge the call without a follow-up response.
 - Derive the emotional state from the transcript in the background with a separate fast model, outside the voice path.
 
-**Result:** not measured yet.
+**Result:** not measured yet. Since the switch to Eleven Realtime, the patient voice runs over a WebSocket relay. Read the latency samples in the debug overlay and record them here.
+
+### Eleven Realtime: `set_state` scale drift
+
+**Risk:** in one live test, `set_state` returned values on a 0 to 1 scale instead of 0 to 10. The schema accepts these values, so the mood and the disclosure gates read a calm, distrustful patient.
+
+**Check:** watch the state log in the admin view for values below 1 on all four dimensions. If it recurs, state the scale with examples in the tool description or in the prompt.
 
 ### Patient creator: accepted risks
 

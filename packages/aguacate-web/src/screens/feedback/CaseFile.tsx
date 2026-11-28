@@ -1,6 +1,6 @@
 import type { StudentFeedback } from '@aguacate/shared';
 
-import { formatTime } from './format';
+import { Stamp } from './Stamp';
 
 import type { FeedbackContext } from './types';
 
@@ -58,7 +58,7 @@ const FactList = ({ label, unit, rows, ruledOut = false }: { label: string; unit
                 {!found && finding && <p className='feedback-fact__why'>{finding.reasoning}</p>}
               </div>
               {found && at !== null ? (
-                <time className='feedback-stamp feedback-stamp--plain'>{formatTime(at)}</time>
+                <Stamp at={at} plain />
               ) : (
                 <span className='feedback-fact__status'>{ruledOut ? 'Not checked' : 'Not asked'}</span>
               )}

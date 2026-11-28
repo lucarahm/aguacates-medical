@@ -1,8 +1,10 @@
-import { bandForScore, type Domain } from '@aguacate/shared';
+import { bandForScore, type Domain, type Session } from '@aguacate/shared';
 
+import { expectedResult } from '../expected';
 import { RATING_LABELS, type GradeLabels } from '../labels';
+import { reportCoverage, type ScoreResult } from '../score';
 
-import type { ScoreResult } from '../score';
+import type { Signals } from '../signals';
 
 export const WRITING_SYSTEM = `You are a supportive OSCE teacher. You write feedback for a medical student after a practice consultation.
 You receive what the examiner found and the result per domain. You do not see the transcript.
@@ -23,12 +25,38 @@ const mmss = (ms: number) => {
 };
 
 /** Stage 2 sees the labels and the bands, never the transcript and never raw numbers. */
+/** Plain notes about how the conversation went, from numbers the grader already has. No raw numbers reach the writer. */
+const conversationNotes = (session: Session, signals: Signals): string[] => {
+  const notes: string[] = [];
+  if (signals.patientOpened) {
+    notes.push('The student did not open the consultation, so the patient had to speak first.');
+  }
+  if (signals.studentWords + signals.patientWords > 0) {
+    if (signals.talkShare > 0.65) {
+      notes.push('The student did most of the talking and left the patient little room.');
+    } else if (signals.talkShare < 0.35) {
+      notes.push('The student said little and the patient led the conversation.');
+    }
+  }
+  if (signals.textTurns > 0) {
+    notes.push('Some turns were typed instead of spoken.');
+  }
+  if (session.endReason === 'timeout') {
+    notes.push('The time ran out before the consultation ended.');
+  } else if (session.endReason === 'walkout') {
+    notes.push('The patient walked out.');
+  }
+  return notes;
+};
+
 export const buildWritingPrompt = (input: {
+  session: Session;
+  signals: Signals;
   score: ScoreResult;
   labels: GradeLabels;
   factTopics: Record<string, string>;
 }): { system: string; user: string } => {
-  const { score, labels, factTopics } = input;
+  const { session, signals, score, labels, factTopics } = input;
 
   const bands = score.domains.map((d) => `- ${d.domain}: ${d.score === null ? 'not assessable' : bandForScore(d.score)}`).join('\n');
   const line = (at: number | null, quote: string | null) => (quote && at !== null ? ` | ${mmss(at)} | at=${at} | "${quote}"` : '');
@@ -43,7 +71,10 @@ export const buildWritingPrompt = (input: {
   const facts = labels.facts
     .map((f) => `- ${factTopics[f.factId] ?? 'a fact'} | ${status(f.factId, f.elicited)}${line(f.at, f.quote)} | ${f.reasoning}`)
     .join('\n');
-  const cues = labels.cues.map((c) => `- response ${c.response}${line(c.at, c.quote)} | ${c.reasoning}`).join('\n');
+  const statementOf = (cueId: string) => session.caseSnapshot.emotionalCues.find((c) => c.id === cueId)?.statement;
+  const cues = labels.cues
+    .map((c) => `- the patient said: "${statementOf(c.cueId) ?? 'a cue'}" | response ${c.response}${line(c.at, c.quote)} | ${c.reasoning}`)
+    .join('\n');
   const tones = labels.tones
     .filter((t) => t.tone !== 'neutral')
     .map((t) => `- ${t.tone} | ${mmss(t.at)} | at=${t.at} | "${t.quote}"`)
@@ -51,6 +82,18 @@ export const buildWritingPrompt = (input: {
   const communication = labels.communication.map((c) => `- ${c.item} | ${RATING_LABELS[c.rating]}${line(c.at, c.quote)} | ${c.reasoning}`).join('\n');
 
   const domains: Domain[] = score.domains.map((d) => d.domain);
+  const notes = conversationNotes(session, signals);
+
+  const expected = expectedResult(session);
+  const coverage = reportCoverage(session, labels);
+  const list = (items: string[]) => (items.length === 0 ? 'none' : items.join('; '));
+  const missed = (wanted: string[], found: string[]) => wanted.filter((w) => !found.includes(w));
+  const written = session.report;
+  const reportDetail = written
+    ? `Expected diagnosis: ${expected.diagnosis}. The student wrote: ${written.workingDiagnosis}.
+Differentials the student covered: ${list(coverage.differentials)}. Missed: ${list(missed(expected.differentials, coverage.differentials))}.
+Next steps the student covered: ${list(coverage.nextSteps)}. Missed: ${list(missed(expected.nextSteps, coverage.nextSteps))}.`
+    : 'The student did not submit a report.';
 
   const user = `RESULT PER DOMAIN
 ${bands}
@@ -68,7 +111,11 @@ COMMUNICATION FINDINGS
 ${communication}
 
 REPORT FINDING
-Diagnosis ${labels.report.diagnosis}. ${labels.report.reasoning}
+Diagnosis ${coverage.diagnosis}. ${labels.report.reasoning}
+${reportDetail}
+
+HOW THE CONVERSATION WENT
+${notes.length === 0 ? '(nothing notable)' : notes.map((n) => `- ${n}`).join('\n')}
 
 Write summaries for these domains: ${domains.join(', ')}.`;
 

@@ -12,6 +12,7 @@ import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
 import { BAND_LABELS } from './format';
 import { ConsistencyNotes, DomainEvidence, KeyMoments, Pane, ReasoningCompare, ScoreRows, Section, TeacherFeedback } from './Sections';
+import { TranscriptViewer } from './TranscriptViewer';
 import { DEMO_SESSION_ID, useFeedback, type FailReason, type FeedbackState } from './useFeedback';
 
 import type { FeedbackData } from './types';
@@ -23,7 +24,7 @@ export interface FeedbackScreenProps {
 }
 
 const GRADING_STEPS = ['Session saved', 'Matching your questions to the case', 'Rating each skill', 'Writing your feedback'];
-const STEP_MS = 4000;
+const STEP_MS = 2500;
 
 const FAILURES: Record<FailReason, { title: string; text: string; retry: boolean }> = {
   not_finished: {
@@ -147,7 +148,7 @@ const FeedbackHead = ({ data }: { data: FeedbackData }) => {
 };
 
 const Report = ({ data }: { data: FeedbackData }) => {
-  const { feedback, stateLog, studentReport, expected, facts } = data;
+  const { feedback, stateLog, studentReport, expected, facts, transcript } = data;
   const overall = feedback.domains.find((d) => d.domain === 'global');
   const skills = feedback.domains.filter((d) => d.domain !== 'global');
   const moments = keyMoments(feedback.domains, feedback.findings);
@@ -191,7 +192,7 @@ const Report = ({ data }: { data: FeedbackData }) => {
 
         {hasTimeline && (
           <Pane id='timeline' title='How the patient felt' className='feedback-chart-pane feedback-chart-pane--timeline feedback-grid__wide'>
-            <EmotionTimeline stateLog={stateLog} moments={moments} />
+            <EmotionTimeline stateLog={stateLog} tones={feedback.tones} />
           </Pane>
         )}
       </div>
@@ -205,7 +206,7 @@ const Report = ({ data }: { data: FeedbackData }) => {
       </Section>
 
       {moments.length > 0 && (
-        <Section id='moments' title='Key moments' hint={hasTimeline ? 'The dots on the timeline' : 'Lines that changed how the patient felt'}>
+        <Section id='moments' title='Key moments' hint='Lines that changed how the patient felt'>
           <KeyMoments moments={moments} />
         </Section>
       )}
@@ -219,6 +220,12 @@ const Report = ({ data }: { data: FeedbackData }) => {
       {studentReport && expected && (
         <Section id='reasoning' title='Your reasoning' hint='Your report next to the expected result'>
           <ReasoningCompare studentReport={studentReport} expected={expected} match={feedback.reportMatch} />
+        </Section>
+      )}
+
+      {transcript && transcript.length > 0 && (
+        <Section id='transcript' title='Transcript' hint='Your consultation with the feedback on the lines it refers to'>
+          <TranscriptViewer transcript={transcript} feedback={feedback} facts={facts} />
         </Section>
       )}
     </>
@@ -235,6 +242,7 @@ const sectionsOf = (data: FeedbackData) =>
     { id: 'moments', label: 'Key moments', shown: keyMoments(data.feedback.domains, data.feedback.findings).length > 0 },
     { id: 'slips', label: 'Where the patient slipped', shown: data.feedback.patientConsistency.length > 0 },
     { id: 'reasoning', label: 'Reasoning', shown: data.studentReport !== undefined && data.expected !== undefined },
+    { id: 'transcript', label: 'Transcript', shown: (data.transcript?.length ?? 0) > 0 },
   ].filter((s) => s.shown);
 
 const noop = () => {};

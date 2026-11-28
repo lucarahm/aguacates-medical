@@ -184,7 +184,7 @@ export const labelTranscript = async (input: {
     schema: TranscriptLabelsSchema,
     name: 'grade_labels',
     maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.labels,
-    effort: input.effort,
+    effort: input.effort ?? GRADER_DEFAULTS.reasoningEffort.labels,
   });
   return { labels: result.data, usage: result.usage };
 };
@@ -254,7 +254,7 @@ export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
     const stage2 = await callStructured({
       config: llm,
       guard,
-      ...buildWritingPrompt({ score: scores, labels, factTopics }),
+      ...buildWritingPrompt({ session, signals: computeSignals(session), score: scores, labels, factTopics }),
       schema: WritingSchema,
       name: 'grade_writing',
       maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.writing,

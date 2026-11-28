@@ -378,7 +378,7 @@ These objects are computed and never stored:
 
 | View | Computed from | Rule |
 |---|---|---|
-| `StudentFeedback` | `GradeReport` + `Session` | each `score` becomes a `band` with `bandForScore`; numbers are removed; only patient slips with `affectsStudent`; adds `hints`, `teacherFeedback` and `context` (station, patient, facts, state log, report, expected result from the snapshot) |
+| `StudentFeedback` | `GradeReport` + `Session` | each `score` becomes a `band` with `bandForScore`; numbers are removed; only patient slips with `affectsStudent`; adds `hints`, `teacherFeedback`, `strengths`, `improvements`, `profile`, `reportMatch`, `tones` and `context` (station, session settings, patient, facts, state log, transcript, report, expected result from the snapshot) |
 | `HistoryItem` | `Session` + `GradeReport` | one line per session with the overall band |
 | `SetStateArgs` | `EmotionalState` + `Mood` | the arguments of the `set_state` tool |
 | difficulty level | `Case.difficulty`, `Mask.difficulty` | `2 × case + mask`: 3 to 4 easy, 5 to 6 medium, 7 to 9 hard |

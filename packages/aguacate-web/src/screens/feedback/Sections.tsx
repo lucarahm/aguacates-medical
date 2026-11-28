@@ -5,7 +5,8 @@ import { Icon } from '@/components/Icon';
 import type { Band, ReportMatch, StudentReport } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
-import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS, formatTime } from './format';
+import { BAND_LABELS, DOMAIN_HINTS, DOMAIN_LABELS } from './format';
+import { Stamp } from './Stamp';
 
 import type { ExpectedResult, FeedbackData, FeedbackDomain, FeedbackFact, FeedbackFinding } from './types';
 
@@ -44,8 +45,6 @@ export const Section = ({ id, title, hint, children }: { id: string; title: stri
 );
 
 export const BandPill = ({ band }: { band: Band }) => <span className={`tag tag--${band} feedback-pill`}>{BAND_LABELS[band]}</span>;
-
-const Stamp = ({ at }: { at: number }) => <time className='feedback-stamp'>{formatTime(at)}</time>;
 
 const VERDICT_TEXT = {
   match: 'Your working diagnosis matches.',

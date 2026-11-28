@@ -81,7 +81,7 @@ describe('prompts', () => {
   test('the writing prompt carries bands and quotes but no raw scores and no transcript', () => {
     const session = loadFixtureSession();
     const scores = scoreSession({ session, labels: fixtureLabels(), signals: computeSignals(session), rubric: defaultRubric() });
-    const { user } = buildWritingPrompt({ score: scores, labels: fixtureLabels(), factTopics: {} });
+    const { user } = buildWritingPrompt({ session, signals: computeSignals(session), score: scores, labels: fixtureLabels(), factTopics: {} });
     expect(user).toContain('history: borderline');
     expect(user).toContain('communication: pass');
     expect(user).not.toMatch(/score/i);

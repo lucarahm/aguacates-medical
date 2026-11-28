@@ -2,7 +2,9 @@ import type { StudentFeedback } from '@aguacate/shared';
 
 import type { FeedbackContext, FeedbackData } from './types';
 
-type MockDraft = FeedbackContext & { feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'strengths' | 'improvements' | 'context'> };
+type MockDraft = FeedbackContext & {
+  feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'strengths' | 'improvements' | 'context' | 'tones'>;
+};
 
 const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
@@ -216,6 +218,26 @@ const draft: MockDraft = {
     ],
     patientConsistency: [],
   },
+  transcript: [
+    { at: s(0, 8), speaker: 'student', channel: 'voice', text: "Hello, I'm the doctor on duty today. Could you confirm your name for me?" },
+    { at: s(0, 13), speaker: 'patient', channel: 'voice', text: "Karl Huber. Honestly, it's probably nothing. My wife made me come." },
+    { at: s(1, 12), speaker: 'student', channel: 'voice', text: 'When did the chest tightness start?' },
+    { at: s(1, 19), speaker: 'patient', channel: 'voice', text: 'Tuesday, I think. I was on the stairs at work.' },
+    { at: s(2, 8), speaker: 'patient', channel: 'voice', text: "My wife worries too much. It's probably just stress." },
+    { at: s(2, 14), speaker: 'student', channel: 'voice', text: "That's nothing serious, I'm sure." },
+    { at: s(2, 50), speaker: 'student', channel: 'voice', text: 'Does it come on when you walk or climb stairs?' },
+    { at: s(2, 56), speaker: 'patient', channel: 'voice', text: 'Yes, stairs mostly. Or when I carry boxes.' },
+    { at: s(3, 5), speaker: 'student', channel: 'voice', text: 'Have you had a fever?' },
+    { at: s(3, 9), speaker: 'patient', channel: 'voice', text: 'No, nothing like that.' },
+    { at: s(3, 40), speaker: 'student', channel: 'voice', text: 'Does it ever go anywhere else?' },
+    { at: s(3, 46), speaker: 'patient', channel: 'voice', text: 'Sometimes into my left arm. I blame the steering wheel.' },
+    { at: s(4, 22), speaker: 'patient', channel: 'voice', text: "I don't want to make a fuss. It's just, well, you hear things." },
+    { at: s(4, 30), speaker: 'student', channel: 'voice', text: 'It sounds like this has been worrying you.' },
+    { at: s(5, 5), speaker: 'student', channel: 'voice', text: 'Are you taking any medication?' },
+    { at: s(5, 11), speaker: 'patient', channel: 'voice', text: 'Blood-pressure tablets. I forget them half the time.' },
+    { at: s(5, 55), speaker: 'student', channel: 'voice', text: 'Let me summarise what you told me so far.' },
+    { at: s(7, 20), speaker: 'student', channel: 'voice', text: 'I think this could be angina. We should do an ECG today.' },
+  ],
   stateLog: [
     { at: 0, mood: 'neutral', state: { anxiety: 4, trust: 4, frustration: 2, understanding: 3 } },
     { at: s(1, 0), mood: 'neutral', state: { anxiety: 4, trust: 5, frustration: 2, understanding: 4 } },
@@ -284,6 +306,12 @@ export const mockFeedback: FeedbackData = {
       'Ask about smoking, family history and sweating with the pain.',
       'Name myocardial infarction as a differential.',
     ],
+    tones: [
+      { at: s(0, 8), tone: 'neutral', quote: "Hello, I'm the doctor on duty today. Could you confirm your name for me?" },
+      { at: s(2, 14), tone: 'premature_reassurance', quote: "That's nothing serious, I'm sure." },
+      { at: s(4, 30), tone: 'empathic', quote: 'It sounds like this has been worrying you.' },
+      { at: s(5, 55), tone: 'neutral', quote: 'Let me summarise what you told me so far.' },
+    ],
     context: {
       stationTitle: draft.stationTitle,
       block: 'emergency',
@@ -292,6 +320,7 @@ export const mockFeedback: FeedbackData = {
       patient: draft.patient,
       facts: draft.facts,
       stateLog: draft.stateLog,
+      transcript: draft.transcript,
       report: draft.studentReport,
       expected: draft.expected,
     },

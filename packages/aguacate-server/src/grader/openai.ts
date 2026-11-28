@@ -107,7 +107,7 @@ export const callStructured = async <T extends z.ZodType>(call: StructuredCall<T
           { role: 'user', content: call.user },
         ],
         text: { format: { type: 'json_schema', name: call.name, strict: true, schema: jsonSchema } },
-        reasoning: { effort: call.effort ?? GRADER_DEFAULTS.reasoningEffort },
+        reasoning: { effort: call.effort ?? 'low' },
         max_output_tokens: call.maxOutputTokens,
         store: false,
       }),

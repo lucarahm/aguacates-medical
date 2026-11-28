@@ -21,6 +21,7 @@ export const feedbackContext = (session: Session): FeedbackContext => {
     patient: { name, age, sex, job },
     facts: caseSnapshot.facts.map((f) => ({ id: f.id, topic: f.topic, redFlag: f.redFlag, present: f.present })),
     stateLog: session.stateLog,
+    transcript: session.transcript,
     report: session.report,
     expected: { workingDiagnosis: expected.diagnosis, differentials: expected.differentials, nextSteps: expected.nextSteps },
   };
@@ -47,5 +48,6 @@ export const toStudentFeedback = (grade: StoredGrade, session: Session): Student
     improvements: grade.payload.improvements,
     context: feedbackContext(session),
     profile: grade.payload.profile,
+    tones: grade.payload.tones,
     reportMatch: grade.payload.reportMatch,
   });

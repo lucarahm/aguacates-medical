@@ -74,10 +74,19 @@ const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => 
   const found = facts.filter((f) => elicited(f.id)).reduce((sum, f) => sum + weight(f.redFlag), 0);
   const redFlags = facts.filter((f) => f.redFlag);
 
+  // A right diagnosis shows the student got the information that mattered, so a missed ordinary fact still earns part of its
+  // weight. A missed red flag never does: it stays a gap in safety.
+  const { diagnosisCredit } = rubric.history;
+  const verdict = reportCoverage(session, labels).diagnosis;
+  const credit = verdict === 'match' ? diagnosisCredit.match : verdict === 'related' ? diagnosisCredit.related : 0;
+  const credited = facts.filter((f) => !f.redFlag && !elicited(f.id)).reduce((sum, f) => sum + weight(f.redFlag) * credit, 0);
+
   return {
-    value: total === 0 ? null : found / total,
+    value: total === 0 ? null : (found + credited) / total,
     parts: {
-      weightedCoverage: total === 0 ? 0 : found / total,
+      weightedCoverage: total === 0 ? 0 : (found + credited) / total,
+      rawCoverage: total === 0 ? 0 : found / total,
+      diagnosisCredit: credit,
       factsFound: facts.filter((f) => elicited(f.id)).length,
       factsTotal: facts.length,
       redFlagsFound: redFlags.filter((f) => elicited(f.id)).length,
@@ -140,22 +149,47 @@ const empathy = (session: Session, labels: GradeLabels, signals: Signals, rubric
   };
 };
 
+export interface ReportMatchResult {
+  diagnosis: 'match' | 'related' | 'wrong' | 'missing';
+  /** The expected differentials the student covered. */
+  differentials: string[];
+  /** The expected next steps the student covered. */
+  nextSteps: string[];
+}
+
+/**
+ * What the student's report covers of the expected result. Literal matches are found in code, so they never depend on the
+ * model run; the model only adds paraphrases. Scoring, the stored grade and the feedback page all use this one result.
+ */
+export const reportCoverage = (session: Session, labels: GradeLabels): ReportMatchResult => {
+  const expected = expectedResult(session);
+  const { report } = session;
+  if (!report) {
+    return { diagnosis: 'missing', differentials: [], nextSteps: [] };
+  }
+  const covered = (modelMatched: string[], studentWrote: string[], wanted: string[]) =>
+    wanted.filter((w) => modelMatched.includes(w) || studentWrote.some((s) => sameItem(s, w)));
+
+  return {
+    diagnosis: sameItem(report.workingDiagnosis, expected.diagnosis) ? 'match' : labels.report.diagnosis,
+    differentials: covered(labels.report.differentials, report.differentials, expected.differentials),
+    nextSteps: covered(labels.report.nextSteps, report.nextSteps, expected.nextSteps),
+  };
+};
+
 const reasoning = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => {
   const { weights, diagnosisScore } = rubric.reasoning;
   const expected = expectedResult(session);
-  const { report } = session;
 
-  if (!report) {
+  if (!session.report) {
     return { value: 0, parts: { diagnosis: 0, differentials: 0, nextSteps: 0 } };
   }
 
-  // Literal matches are found in code, so they never depend on the model run. The model only adds paraphrases.
-  const covered = (modelMatched: string[], studentWrote: string[], wanted: string[]) =>
-    wanted.length === 0 ? null : wanted.filter((w) => modelMatched.includes(w) || studentWrote.some((s) => sameItem(s, w))).length / wanted.length;
-
-  const diagnosis = sameItem(report.workingDiagnosis, expected.diagnosis) ? diagnosisScore.match : diagnosisScore[labels.report.diagnosis];
-  const differentials = covered(labels.report.differentials, report.differentials, expected.differentials);
-  const nextSteps = covered(labels.report.nextSteps, report.nextSteps, expected.nextSteps);
+  const match = reportCoverage(session, labels);
+  const share = (found: string[], wanted: string[]) => (wanted.length === 0 ? null : found.length / wanted.length);
+  const diagnosis = diagnosisScore[match.diagnosis];
+  const differentials = share(match.differentials, expected.differentials);
+  const nextSteps = share(match.nextSteps, expected.nextSteps);
 
   return {
     value: blend([

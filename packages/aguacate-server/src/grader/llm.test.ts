@@ -81,7 +81,7 @@ describe('prompts', () => {
   test('the writing prompt carries bands and quotes but no raw scores and no transcript', () => {
     const session = loadFixtureSession();
     const scores = scoreSession({ session, labels: fixtureLabels(), signals: computeSignals(session), rubric: defaultRubric() });
-    const { user } = buildWritingPrompt({ score: scores, labels: fixtureLabels(), factTopics: {} });
+    const { user } = buildWritingPrompt({ session, signals: computeSignals(session), score: scores, labels: fixtureLabels(), factTopics: {} });
     expect(user).toContain('history: borderline');
     expect(user).toContain('communication: pass');
     expect(user).not.toMatch(/score/i);
@@ -229,7 +229,7 @@ describe('gradeSession', () => {
     expect(out.warnings).toEqual([]);
     expect(out.scores.domains.find((d) => d.domain === 'global')?.score).toBe(6);
     expect(out.extras.teacherFeedback).toContain('opened well');
-    expect(out.extras.rubric).toEqual({ id: 'default', version: 3 });
+    expect(out.extras.rubric).toEqual({ id: 'default', version: 4 });
     expect(out.usage.inputTokens).toBe(3000);
     expect(WritingSchema.safeParse(writing).success).toBe(true);
   });

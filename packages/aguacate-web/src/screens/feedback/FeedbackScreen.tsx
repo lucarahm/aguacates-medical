@@ -8,10 +8,13 @@ import { PatientScene } from '@/scene';
 
 import { BandRadar, MIN_RADAR_AXES, profileAxes } from './BandRadar';
 import { CaseFile, type CaseFileContext } from './CaseFile';
+import { withElement } from './details';
 import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
 import { BAND_LABELS } from './format';
+import { MoreDetails } from './MoreDetails';
 import { ConsistencyNotes, DomainEvidence, KeyMoments, Pane, ReasoningCompare, ScoreRows, Section, TeacherFeedback } from './Sections';
+import { TranscriptViewer } from './TranscriptViewer';
 import { DEMO_SESSION_ID, useFeedback, type FailReason, type FeedbackState } from './useFeedback';
 
 import type { FeedbackData } from './types';
@@ -23,7 +26,7 @@ export interface FeedbackScreenProps {
 }
 
 const GRADING_STEPS = ['Session saved', 'Matching your questions to the case', 'Rating each skill', 'Writing your feedback'];
-const STEP_MS = 4000;
+const STEP_MS = 2500;
 
 const FAILURES: Record<FailReason, { title: string; text: string; retry: boolean }> = {
   not_finished: {
@@ -42,7 +45,7 @@ const FAILURES: Record<FailReason, { title: string; text: string; retry: boolean
 
 const toDashboard = () => navigate({ name: 'session' });
 
-const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollTo = (id: string) => withElement(id, (el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
 const caseFileContext = (data: FeedbackData): CaseFileContext | null => {
   const { patient, expected, studentReport, facts } = data;
@@ -111,8 +114,10 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The header of the page, built like the head of the dashboard: logo, the session in one line, the station, and stat chips. */
 const FeedbackHead = ({ data }: { data: FeedbackData }) => {
   const { feedback, session, facts } = data;
-  const asked = facts?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
-  const flags = facts?.filter((f) => f.redFlag);
+  // Only what the patient had: the ruled-out facts are counted in their own group of the case file.
+  const had = facts?.filter((f) => f.present);
+  const asked = had?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
+  const flags = had?.filter((f) => f.redFlag);
   const flagsAsked = flags?.filter((f) => feedback.findings.some((x) => x.factId === f.id && x.elicited)).length;
 
   return (
@@ -129,9 +134,9 @@ const FeedbackHead = ({ data }: { data: FeedbackData }) => {
         <span>
           <b>{feedback.overallScore}</b>/10 overall
         </span>
-        {facts && asked !== undefined && (
+        {had && asked !== undefined && (
           <span>
-            Asked <b>{asked}</b> of {facts.length}
+            Asked <b>{asked}</b> of {had.length}
           </span>
         )}
         {flags && flags.length > 0 && (
@@ -145,7 +150,7 @@ const FeedbackHead = ({ data }: { data: FeedbackData }) => {
 };
 
 const Report = ({ data }: { data: FeedbackData }) => {
-  const { feedback, stateLog, studentReport, expected, facts } = data;
+  const { feedback, stateLog, studentReport, expected, facts, transcript } = data;
   const overall = feedback.domains.find((d) => d.domain === 'global');
   const skills = feedback.domains.filter((d) => d.domain !== 'global');
   const moments = keyMoments(feedback.domains, feedback.findings);
@@ -179,6 +184,12 @@ const Report = ({ data }: { data: FeedbackData }) => {
           </Pane>
         )}
 
+        {hasTimeline && (
+          <Pane id='timeline' title='How the patient felt' className='feedback-chart-pane feedback-chart-pane--timeline feedback-grid__wide'>
+            <EmotionTimeline stateLog={stateLog} tones={feedback.tones} />
+          </Pane>
+        )}
+
         {caseFile && <CaseFile context={caseFile} feedback={feedback} />}
 
         {teacher && (
@@ -186,42 +197,56 @@ const Report = ({ data }: { data: FeedbackData }) => {
             <TeacherFeedback feedback={feedback} />
           </Pane>
         )}
-
-        {hasTimeline && (
-          <Pane id='timeline' title='How the patient felt' className='feedback-chart-pane feedback-chart-pane--timeline feedback-grid__wide'>
-            <EmotionTimeline stateLog={stateLog} moments={moments} />
-          </Pane>
-        )}
       </div>
 
-      <Section id='evidence' title='Evidence' hint='The lines of your consultation behind each result'>
-        <div className='feedback-evidence-grid'>
-          {skills.map((d) => (
-            <DomainEvidence key={d.domain} domain={d} data={data} />
-          ))}
-        </div>
-      </Section>
-
-      {moments.length > 0 && (
-        <Section id='moments' title='Key moments' hint={hasTimeline ? 'The dots on the timeline' : 'Lines that changed how the patient felt'}>
-          <KeyMoments moments={moments} />
+      <MoreDetails contents={detailsContents(data)}>
+        <Section id='evidence' title='Evidence' hint='The lines of your consultation behind each result'>
+          <div className='feedback-evidence-grid'>
+            {skills.map((d) => (
+              <DomainEvidence key={d.domain} domain={d} data={data} />
+            ))}
+          </div>
         </Section>
-      )}
 
-      {feedback.patientConsistency.length > 0 && (
-        <Section id='slips' title='Where the patient slipped' hint='Not counted against you'>
-          <ConsistencyNotes data={data} facts={facts} />
-        </Section>
-      )}
+        {moments.length > 0 && (
+          <Section id='moments' title='Key moments' hint='Lines that changed how the patient felt'>
+            <KeyMoments moments={moments} />
+          </Section>
+        )}
 
-      {studentReport && expected && (
-        <Section id='reasoning' title='Your reasoning' hint='Your report next to the expected result'>
-          <ReasoningCompare studentReport={studentReport} expected={expected} />
-        </Section>
-      )}
+        {feedback.patientConsistency.length > 0 && (
+          <Section id='slips' title='Where the patient slipped' hint='Not counted against you'>
+            <ConsistencyNotes data={data} facts={facts} />
+          </Section>
+        )}
+
+        {studentReport && expected && (
+          <Section id='reasoning' title='Your reasoning' hint='Your report next to the expected result'>
+            <ReasoningCompare studentReport={studentReport} expected={expected} match={feedback.reportMatch} />
+          </Section>
+        )}
+
+        {transcript && transcript.length > 0 && (
+          <Section id='transcript' title='Transcript' hint='Your consultation with the feedback on the lines it refers to'>
+            <TranscriptViewer transcript={transcript} feedback={feedback} facts={facts} />
+          </Section>
+        )}
+      </MoreDetails>
     </>
   );
 };
+
+/** The short list shown on the closed divider, so the student knows what is behind it. */
+const detailsContents = (data: FeedbackData): string =>
+  [
+    'evidence',
+    keyMoments(data.feedback.domains, data.feedback.findings).length > 0 && 'key moments',
+    data.feedback.patientConsistency.length > 0 && 'patient slips',
+    data.studentReport !== undefined && data.expected !== undefined && 'your reasoning',
+    (data.transcript?.length ?? 0) > 0 && 'the transcript',
+  ]
+    .filter((x): x is string => typeof x === 'string')
+    .join(', ');
 
 const sectionsOf = (data: FeedbackData) =>
   [
@@ -233,6 +258,7 @@ const sectionsOf = (data: FeedbackData) =>
     { id: 'moments', label: 'Key moments', shown: keyMoments(data.feedback.domains, data.feedback.findings).length > 0 },
     { id: 'slips', label: 'Where the patient slipped', shown: data.feedback.patientConsistency.length > 0 },
     { id: 'reasoning', label: 'Reasoning', shown: data.studentReport !== undefined && data.expected !== undefined },
+    { id: 'transcript', label: 'Transcript', shown: (data.transcript?.length ?? 0) > 0 },
   ].filter((s) => s.shown);
 
 const noop = () => {};

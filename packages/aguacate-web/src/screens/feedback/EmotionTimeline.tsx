@@ -1,10 +1,9 @@
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-import type { EmotionalState, StateLogEntry } from '@aguacate/shared';
+import type { EmotionalState, StateLogEntry, Tone, TurnTone } from '@aguacate/shared';
 
 import { formatTime } from './format';
-
-import type { FeedbackFinding } from './types';
+import { jumpToTurn } from './Stamp';
 
 type EmotionDimension = keyof EmotionalState;
 
@@ -21,26 +20,71 @@ const COLORS: Record<EmotionDimension, string> = {
 
 const AXIS = { fill: '#566a76', fontSize: 11 };
 const HAIR = 'rgba(57, 84, 103, 0.14)';
-const TOOLTIP = {
-  fontSize: 12,
-  border: 0,
-  borderRadius: 10,
-  background: 'rgba(232, 242, 240, 0.94)',
-  boxShadow: '0 8px 24px -10px rgba(29, 52, 64, 0.3)',
+
+/** A student line moves the patient most on one dimension, so its marker sits on that line. */
+const TONE_MARKER: Record<Exclude<Tone, 'neutral'>, { dimension: EmotionDimension; good: boolean; text: string }> = {
+  empathic: { dimension: 'trust', good: true, text: 'Empathic line' },
+  dismissive: { dimension: 'frustration', good: false, text: 'Dismissive line' },
+  rushed: { dimension: 'frustration', good: false, text: 'Rushed line' },
+  premature_reassurance: { dimension: 'anxiety', good: false, text: 'Reassured too early' },
+  jargon: { dimension: 'understanding', good: false, text: 'Unexplained jargon' },
 };
 
-const nearestValue = (log: StateLogEntry[], at: number, dim: EmotionDimension): number => {
+const GOOD = '#3d8a7a';
+const BAD = '#1d2a33';
+
+const valueAt = (log: StateLogEntry[], at: number, dim: EmotionDimension): number => {
   const before = log.filter((e) => e.at <= at);
   return (before.at(-1) ?? log[0])?.state[dim] ?? 0;
 };
 
-export interface EmotionTimelineProps {
-  stateLog: StateLogEntry[];
-  moments: FeedbackFinding[];
+interface Row extends EmotionalState {
+  at: number;
 }
 
-export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => {
-  const data = stateLog.map((e) => ({ at: e.at, ...e.state }));
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+/** Values at the hovered time with their change since the previous entry, and the student lines in that stretch. */
+const TimelineTip = ({ active, payload, rows, tones }: { active?: boolean; payload?: { payload: Row }[]; rows: Row[]; tones: TurnTone[] }) => {
+  const row = active ? payload?.[0]?.payload : undefined;
+  if (!row) {
+    return null;
+  }
+  const index = rows.findIndex((r) => r.at === row.at);
+  const previous = index > 0 ? rows[index - 1] : undefined;
+  const until = rows[index + 1]?.at ?? Number.POSITIVE_INFINITY;
+  const lines = tones.filter((t) => t.tone !== 'neutral' && t.at >= row.at && t.at < until);
+
+  return (
+    <div className='feedback-tip'>
+      <p className='feedback-tip__time'>{formatTime(row.at)}</p>
+      <ul className='feedback-tip__values'>
+        {EMOTION_DIMENSIONS.map((dim) => (
+          <li key={dim}>
+            <span className='feedback-tip__dot' style={{ backgroundColor: COLORS[dim] }} />
+            {label(dim)}
+            <b>{row[dim]}</b>
+            {previous && row[dim] !== previous[dim] && <i>{signed(row[dim] - previous[dim])}</i>}
+          </li>
+        ))}
+      </ul>
+      {lines.map((t) => (
+        <p key={t.at} className='feedback-tip__line'>
+          <b>{TONE_MARKER[t.tone as Exclude<Tone, 'neutral'>].text}</b> {formatTime(t.at)}: &ldquo;{t.quote}&rdquo;
+        </p>
+      ))}
+    </div>
+  );
+};
+
+export interface EmotionTimelineProps {
+  stateLog: StateLogEntry[];
+  tones: TurnTone[];
+}
+
+export const EmotionTimeline = ({ stateLog, tones }: EmotionTimelineProps) => {
+  const data: Row[] = stateLog.map((e) => ({ at: e.at, ...e.state }));
+  const markers = tones.filter((t): t is TurnTone & { tone: Exclude<Tone, 'neutral'> } => t.tone !== 'neutral');
 
   return (
     <div className='feedback-chart'>
@@ -57,7 +101,7 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
               stroke={HAIR}
             />
             <YAxis domain={[0, 10]} ticks={[0, 10]} tickFormatter={(v: number) => (v === 0 ? 'Low' : 'High')} tick={AXIS} stroke={HAIR} width={40} />
-            <Tooltip labelFormatter={(v) => formatTime(Number(v))} contentStyle={TOOLTIP} />
+            <Tooltip content={<TimelineTip rows={data} tones={tones} />} />
             {EMOTION_DIMENSIONS.map((dim) => (
               <Line
                 key={dim}
@@ -70,11 +114,22 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
                 isAnimationActive={false}
               />
             ))}
-            {moments.map((m) =>
-              m.at === null ? null : (
-                <ReferenceDot key={m.id} x={m.at} y={nearestValue(stateLog, m.at, 'anxiety')} r={5} fill='#1d2a33' stroke='#fff' strokeWidth={2} />
-              ),
-            )}
+            {markers.map((m) => {
+              const { dimension, good } = TONE_MARKER[m.tone];
+              return (
+                <ReferenceDot
+                  key={`${m.at}-${m.tone}`}
+                  x={m.at}
+                  y={valueAt(stateLog, m.at, dimension)}
+                  r={6}
+                  fill={good ? GOOD : BAD}
+                  stroke='#fff'
+                  strokeWidth={2}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => jumpToTurn(m.at)}
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -85,11 +140,18 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
             {label(dim)}
           </li>
         ))}
-        {moments.length > 0 && (
-          <li>
-            <span className='feedback-legend__dot feedback-legend__dot--ink' />
-            Key line
-          </li>
+        {markers.length > 0 && (
+          <>
+            <li>
+              <span className='feedback-legend__dot' style={{ backgroundColor: GOOD }} />
+              Empathic line
+            </li>
+            <li>
+              <span className='feedback-legend__dot feedback-legend__dot--ink' />
+              Line to work on
+            </li>
+            <li className='feedback-legend__note'>click a dot to read the line</li>
+          </>
         )}
       </ul>
     </div>

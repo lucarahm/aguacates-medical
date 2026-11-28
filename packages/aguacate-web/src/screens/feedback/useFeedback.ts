@@ -10,7 +10,7 @@ import { mockFeedback } from './mock';
 import type { FeedbackData } from './types';
 
 export const DEMO_SESSION_ID = 'demo';
-const POLL_MS = 2000;
+const POLL_MS = 1000;
 
 // The route answers 202 with this body while the grader runs.
 const FeedbackResponseSchema = z.union([StudentFeedbackSchema, z.object({ status: z.literal('grading') })]);
@@ -21,8 +21,18 @@ export type FeedbackState = { status: 'grading' } | { status: 'ready'; data: Fee
 
 /** Spreads the session context of the response into the fields the screen reads. A session without a report shows no reasoning section. */
 const toFeedbackData = (feedback: StudentFeedback): FeedbackData => {
-  const { stationTitle, block, level, mode, patient, facts, stateLog, report, expected } = feedback.context;
-  return { feedback, stationTitle, session: { block, level, mode }, patient, facts, stateLog, studentReport: report ?? undefined, expected };
+  const { stationTitle, block, level, mode, patient, facts, stateLog, transcript, report, expected } = feedback.context;
+  return {
+    feedback,
+    stationTitle,
+    session: { block, level, mode },
+    patient,
+    facts,
+    stateLog,
+    transcript,
+    studentReport: report ?? undefined,
+    expected,
+  };
 };
 
 const reasonOf = (error: unknown): FailReason => {

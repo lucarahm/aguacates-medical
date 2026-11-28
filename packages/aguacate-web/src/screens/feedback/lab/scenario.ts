@@ -111,10 +111,16 @@ export const buildState = (scenario: Scenario): FeedbackState => {
   const sample = mockFeedback;
   const overall = overallOf(scenario);
   const facts = sample.facts ?? [];
-  const plain = facts.filter((f) => !f.redFlag).map((f) => f.id);
+  const plain = facts.filter((f) => f.present && !f.redFlag).map((f) => f.id);
+  const ruledOut = facts.filter((f) => !f.present).map((f) => f.id);
   const red = facts.filter((f) => f.redFlag).map((f) => f.id);
   const slipFact = red[0];
-  const asked = new Set([...plain.slice(0, scenario.factsAsked), ...red.slice(0, scenario.redFlagsAsked)]);
+  // The ruled-out facts follow the history: the student who asked about nothing did not check them either.
+  const asked = new Set([
+    ...plain.slice(0, scenario.factsAsked),
+    ...red.slice(0, scenario.redFlagsAsked),
+    ...(scenario.factsAsked > 0 ? ruledOut.slice(0, 1) : []),
+  ]);
 
   const feedback: StudentFeedback = {
     ...sample.feedback,
@@ -142,6 +148,7 @@ export const buildState = (scenario: Scenario): FeedbackState => {
     strengths: scenario.teacherFeedback ? sample.feedback.strengths : [],
     improvements: scenario.teacherFeedback ? sample.feedback.improvements : [],
     profile: profileOf(scenario),
+    reportMatch: scenario.report ? sample.feedback.reportMatch : null,
   };
 
   const data: FeedbackData = {
@@ -153,6 +160,7 @@ export const buildState = (scenario: Scenario): FeedbackState => {
     expected: scenario.caseFile || scenario.report ? sample.expected : undefined,
     studentReport: scenario.report ? sample.studentReport : undefined,
     stateLog: scenario.timeline ? sample.stateLog : undefined,
+    transcript: sample.transcript,
   };
   return { status: 'ready', data };
 };

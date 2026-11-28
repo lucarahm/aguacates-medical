@@ -63,28 +63,34 @@ describe('signals', () => {
 
 describe('scores', () => {
   test('the fixture labels give the expected integer scores', () => {
-    expect(scores(run())).toEqual({ history: 5, communication: 7, empathy: 6, reasoning: 5, global: 6 });
+    expect(scores(run())).toEqual({ history: 6, communication: 7, empathy: 6, reasoning: 5, global: 6 });
   });
 
-  test('history weights red flags three times', () => {
+  test('a red flag weighs 1.5 and a right-ish diagnosis credits only the ordinary facts that were missed', () => {
     const history = run().domains.find((r) => r.domain === 'history');
     expect(history?.parts.redFlagsFound).toBe(1);
     expect(history?.parts.redFlagsTotal).toBe(2);
-    expect(history?.parts.weightedCoverage).toBeCloseTo(6 / 11);
+    // found: 3 ordinary (3) + 1 red flag (1.5) of 5 ordinary + 2 red flags (8)
+    expect(history?.parts.rawCoverage).toBeCloseTo(4.5 / 8);
+    // the diagnosis is "related": the 2 missed ordinary facts earn 25% each, the missed red flag nothing
+    expect(history?.parts.diagnosisCredit).toBe(0.25);
+    expect(history?.parts.weightedCoverage).toBeCloseTo(5 / 8);
   });
 
   test('a contradicted fact is not counted against the student', () => {
     const result = run((_, labels) => {
       labels.consistency = [{ at: 120000, quote: 'I never smoked.', factId: '00000000-0000-4000-8000-000000000105', affectsStudent: true }];
     });
-    expect(scores(result).history).toBe(6);
+    expect(scores(result).history).toBe(7);
   });
 
   test('facts without a label count as missed', () => {
     const result = run((_, labels) => {
       labels.facts = [];
     });
-    expect(scores(result).history).toBe(0);
+    const history = result.domains.find((r) => r.domain === 'history');
+    expect(history?.parts.rawCoverage).toBe(0);
+    expect(history?.parts.factsFound).toBe(0);
   });
 
   test('empathy renormalizes when the case has no emotional cues', () => {
@@ -132,14 +138,16 @@ describe('rubric', () => {
   });
 
   test('every grade records which rubric version produced it', () => {
-    expect(run().rubric).toEqual({ id: 'default', version: 3 });
+    expect(run().rubric).toEqual({ id: 'default', version: 4 });
   });
 
   test('lowering the red flag weight changes the history score', () => {
     const flat = tuned((r) => {
       r.history.redFlagWeight = 1;
     });
-    expect(scores(run(undefined, flat)).history).toBe(6);
+    const parts = (r: ReturnType<typeof run>) => r.domains.find((d) => d.domain === 'history')?.parts.rawCoverage ?? 0;
+    expect(parts(run(undefined, flat))).toBeCloseTo(4 / 7);
+    expect(parts(run())).toBeCloseTo(4.5 / 8);
   });
 
   test('switching a Calgary-Cambridge item off removes it from communication', () => {
@@ -254,7 +262,7 @@ describe('skill profile', () => {
   test('eight axes from the Calgary-Cambridge ratings (0 to 4) and the domain scores', async () => {
     const { skillProfile } = await import('./profile');
     const profile = Object.fromEntries(skillProfile(fixtureLabels(), run(), defaultRubric()).map((p) => [p.axis, p.score]));
-    expect(profile).toEqual({ opening: 10, gathering: 5, structure: 5, rapport: 5, explaining: 8, emotions: 6, facts: 5, diagnosis: 5 });
+    expect(profile).toEqual({ opening: 10, gathering: 5, structure: 5, rapport: 5, explaining: 8, emotions: 6, facts: 6, diagnosis: 5 });
   });
 
   test('an item the student never did is 0, also when the model left it out', async () => {
@@ -304,5 +312,94 @@ describe('a dismissed cue is found from the transcript, not from the model times
       labels.cues[1] = { ...labels.cues[1]!, at: s(4, 22) };
     });
     expect(empathy?.parts.dismissedCues).toBe(0);
+  });
+});
+
+describe('reportCoverage', () => {
+  test('is the same result that scoring uses, including literal and model matches', async () => {
+    const { reportCoverage } = await import('./score');
+    const session = loadFixtureSession();
+    session.report = { workingDiagnosis: 'MI', differentials: ['Musculoskeletal pain'], nextSteps: ['ecg', 'Troponin'] };
+    const labels = fixtureLabels();
+    labels.report = { diagnosis: 'match', differentials: ['Myocardial infarction'], nextSteps: [], reasoning: 'MI is the abbreviation.' };
+    expect(reportCoverage(session, labels)).toEqual({
+      diagnosis: 'match',
+      differentials: ['Myocardial infarction', 'Musculoskeletal pain'],
+      nextSteps: ['12-lead ECG', 'Troponin'],
+    });
+  });
+
+  test('no report gives nothing covered', async () => {
+    const { reportCoverage } = await import('./score');
+    const session = loadFixtureSession();
+    session.report = null;
+    expect(reportCoverage(session, fixtureLabels())).toEqual({ diagnosis: 'missing', differentials: [], nextSteps: [] });
+  });
+});
+
+describe('history and the diagnosis', () => {
+  const history = (mutate: (s: ReturnType<typeof loadFixtureSession>, l: ReturnType<typeof fixtureLabels>) => void) =>
+    run(mutate).domains.find((d) => d.domain === 'history');
+
+  test('a right diagnosis credits half of a missed ordinary fact', () => {
+    const h = history((session) => {
+      session.report = { workingDiagnosis: 'Unstable angina', differentials: [], nextSteps: [] };
+    });
+    // 4.5 found of 8, plus 2 missed ordinary facts at 50%
+    expect(h?.parts.diagnosisCredit).toBe(0.5);
+    expect(h?.parts.weightedCoverage).toBeCloseTo(5.5 / 8);
+    expect(h?.score).toBe(7);
+  });
+
+  test('a wrong diagnosis or no report earns no credit', () => {
+    const wrong = history((session, labels) => {
+      session.report = { workingDiagnosis: 'Anxiety', differentials: [], nextSteps: [] };
+      labels.report.diagnosis = 'wrong';
+    });
+    const none = history((session) => {
+      session.report = null;
+    });
+    expect(wrong?.parts.diagnosisCredit).toBe(0);
+    expect(wrong?.parts.weightedCoverage).toBeCloseTo(4.5 / 8);
+    expect(none?.parts.diagnosisCredit).toBe(0);
+  });
+
+  test('a missed red flag is never credited, whatever the diagnosis', () => {
+    const h = history((session, labels) => {
+      session.report = { workingDiagnosis: 'Unstable angina', differentials: [], nextSteps: [] };
+      for (const label of labels.facts) {
+        label.elicited = label.factId !== '00000000-0000-4000-8000-000000000103' && label.factId !== '00000000-0000-4000-8000-000000000107';
+      }
+    });
+    // every ordinary fact found, both red flags missed: nothing to credit
+    expect(h?.parts.redFlagsFound).toBe(0);
+    expect(h?.parts.weightedCoverage).toBeCloseTo(h?.parts.rawCoverage ?? -1);
+    expect(h?.parts.rawCoverage).toBeCloseTo(5 / 8);
+  });
+
+  test('guessing the diagnosis without asking anything still fails history', () => {
+    const h = history((session, labels) => {
+      session.report = { workingDiagnosis: 'Unstable angina', differentials: [], nextSteps: [] };
+      labels.facts = [];
+    });
+    expect(h?.parts.rawCoverage).toBe(0);
+    expect(h?.score).toBeLessThanOrEqual(4);
+  });
+
+  test('the credit is a rubric setting and must stay between 0 and 1', () => {
+    const none = parseRubric({ ...defaultRubric(), history: { ...defaultRubric().history, diagnosisCredit: { match: 0, related: 0 } } });
+    const h = run((session) => {
+      session.report = { workingDiagnosis: 'Unstable angina', differentials: [], nextSteps: [] };
+    }, none).domains.find((d) => d.domain === 'history');
+    expect(h?.parts.weightedCoverage).toBeCloseTo(4.5 / 8);
+    expect(() => parseRubric({ ...defaultRubric(), history: { ...defaultRubric().history, diagnosisCredit: { match: 1.5, related: 0 } } })).toThrow();
+  });
+
+  test('on a case where red flags are most of the facts, one missed red flag no longer takes a fifth of the history score', () => {
+    // the seeded chest case: 5 ordinary facts and 4 red flags. At 3x the red flags carried 71% of the weight, at 1.5x it is 55%.
+    const { redFlagWeight, factWeight } = defaultRubric().history;
+    const redShare = (4 * redFlagWeight) / (4 * redFlagWeight + 5 * factWeight);
+    expect(redShare).toBeLessThan(0.6);
+    expect(redFlagWeight / (4 * redFlagWeight + 5 * factWeight)).toBeLessThan(0.15);
   });
 });

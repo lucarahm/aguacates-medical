@@ -113,7 +113,7 @@ Each domain gets a value from 0 to 1, the score is `round(value x 10)`. A part t
 
 | Domain | Calculation |
 |---|---|
-| History | weighted share of facts elicited; red flags weigh 3, other facts 1; facts the patient contradicted (`affectsStudent`) are left out |
+| History | weighted share of facts elicited; red flags weigh 1.5, other facts 1 (rubric version 4; it was 3 before); when the working diagnosis is right, a missed ordinary fact still counts for 50% of its weight (25% when the diagnosis is related), a missed red flag never does; facts the patient contradicted (`affectsStudent`) are left out |
 | Communication | weighted mean of the Calgary-Cambridge ratings divided by 2; every item weighs 1; weight 0 switches an item off |
 | Empathy | 0.5 x cues + 0.25 x trend + 0.25 x tone, then a cap |
 | Reasoning | no report gives 0; otherwise 0.5 x diagnosis + 0.25 x differentials + 0.25 x next steps |

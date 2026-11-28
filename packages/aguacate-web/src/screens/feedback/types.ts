@@ -1,9 +1,11 @@
-import type { Block, Demographics, Level, Mode, StateLogEntry, StudentFeedback, StudentReport } from '@aguacate/shared';
+import type { Block, Demographics, Level, Mode, StateLogEntry, StudentFeedback, StudentReport, TranscriptEntry } from '@aguacate/shared';
 
 export interface FeedbackFact {
   id: string;
   topic: string;
   redFlag: boolean;
+  /** False for a pertinent negative: something the patient does not have, such as "no fever". Asking about it still counts. */
+  present: boolean;
 }
 
 export interface ExpectedResult {
@@ -20,6 +22,7 @@ export interface FeedbackContext {
   session: { block: Block; level: Level; mode: Mode };
   patient: FeedbackPatient;
   stateLog: StateLogEntry[];
+  transcript: TranscriptEntry[];
   facts: FeedbackFact[];
   studentReport: StudentReport;
   expected: ExpectedResult;

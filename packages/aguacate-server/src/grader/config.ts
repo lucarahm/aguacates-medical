@@ -3,10 +3,11 @@
  * The model and the spend limit come from `.env` through `src/env.ts`: GRADER_MODEL and GRADER_MAX_SPEND_USD.
  */
 export const GRADER_DEFAULTS = {
-  reasoningEffort: 'low',
+  /** Reasoning effort per call. The labels call decides every score, and medium effort made all bands stable in 5 of 5 runs where low flipped one (2026-11-28, about 1 US cent more per session); the report match and the writing are simple and stay at low. */
+  reasoningEffort: { labels: 'medium', report: 'low', writing: 'low' },
   endpoint: 'https://api.openai.com/v1/responses',
   /** Hard cap on generated tokens per call, reasoning tokens included. */
-  maxOutputTokens: { labels: 6000, report: 1500, writing: 2500 },
+  maxOutputTokens: { labels: 8000, report: 1500, writing: 2500 },
   /** Attempts per call: the first one and one retry when the output does not fit the schema. */
   maxAttempts: 2,
 } as const;

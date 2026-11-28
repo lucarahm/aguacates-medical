@@ -23,7 +23,7 @@ The stage 1a result lives in server memory for 30 minutes. If it is missing, fai
 
 | Domain | Source | Method |
 |---|---|---|
-| History coverage | transcript | checklist from the case facts; each fact is elicited or missed; red flags carry extra weight |
+| History coverage | transcript, report | checklist from the case facts; each fact is elicited or missed; a red flag weighs 1.5 times an ordinary fact; when the working diagnosis is right, missed ordinary facts earn part of their weight (red flags never do), because expert clinicians gather less data than novices but reach the diagnosis more often |
 | Communication | transcript, verbal closing | Calgary-Cambridge domains: initiate, gather information, give structure, build the relationship, explain and plan, close |
 | Empathy | transcript, state log | NURSE (Name, Understand, Respect, Support, Explore) against the scripted emotional cues; exit state compared with the start state |
 | Clinical reasoning | form | working diagnosis, differentials and next steps compared with the expected result: primary diagnosis, `differentialIds`, `nextSteps` |
@@ -54,7 +54,7 @@ The grader compares each patient statement with the case and creates a `PatientC
 
 ## Written feedback
 
-After scoring, a second, short model call writes a summary per domain, up to five improvement hints and a teacher feedback paragraph. It sees the findings and the bands, never the transcript and never numbers, so the text cannot contradict the result. The student sees the hints and the teacher feedback; the tone labels per student turn and the rubric version stay in the stored grade. Details: `packages/aguacate-server/src/grader/README.md`.
+After scoring, a second, short model call writes a summary per domain, up to five improvement hints and a teacher feedback paragraph. It sees the findings and the bands, never the transcript and never numbers, so the text cannot contradict the result. The student sees the hints and the teacher feedback; the tone label of each student turn drives the timeline markers and the highlights of the transcript viewer, and the rubric version stays in the stored grade. Details: `packages/aguacate-server/src/grader/README.md`.
 
 ## Admin view
 

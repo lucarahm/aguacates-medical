@@ -139,6 +139,14 @@ export const ProfileScoreSchema = z.object({
 });
 export type ProfileScore = z.infer<typeof ProfileScoreSchema>;
 
+/** What the student's report covers of the expected result, as the grader scored it. The feedback page shows exactly this. */
+export const ReportMatchSchema = z.object({
+  diagnosis: z.enum(['match', 'related', 'wrong', 'missing']),
+  differentials: z.array(z.string()),
+  nextSteps: z.array(z.string()),
+});
+export type ReportMatch = z.infer<typeof ReportMatchSchema>;
+
 /** Stored in grade_reports.payload. The defaults let grades stored before these fields existed still parse. */
 export const GradePayloadSchema = z.object({
   domains: z.array(DomainScoreSchema),
@@ -152,6 +160,7 @@ export const GradePayloadSchema = z.object({
   tones: z.array(TurnToneSchema).default([]),
   rubric: RubricRefSchema.nullable().default(null),
   profile: z.array(ProfileScoreSchema).default([]),
+  reportMatch: ReportMatchSchema.nullable().default(null),
 });
 export type GradePayload = z.infer<typeof GradePayloadSchema>;
 export type GradePayloadInput = z.input<typeof GradePayloadSchema>;

@@ -1,11 +1,12 @@
 {
   "id": "default",
-  "version": 3,
+  "version": 4,
   "name": "CATE default: Calgary-Cambridge and NURSE",
   "reviewedBy": null,
   "history": {
     "factWeight": 1,
-    "redFlagWeight": 3
+    "redFlagWeight": 1.5,
+    "diagnosisCredit": { "match": 0.5, "related": 0.25 }
   },
   "communication": {
     "itemWeights": {

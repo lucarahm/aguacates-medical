@@ -8,7 +8,7 @@ import { buildLabelsPrompt, buildReportPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
 import { verifyQuotes } from './quotes';
 import { defaultRubric, type Rubric } from './rubric';
-import { scoreSession, type ScoreResult } from './score';
+import { reportCoverage, scoreSession, type ScoreResult } from './score';
 import { computeSignals } from './signals';
 import { WritingSchema, type Writing } from './writing';
 
@@ -156,6 +156,7 @@ export const assemblePayload = (input: {
     tones: labels.tones,
     rubric: scores.rubric,
     profile: skillProfile(labels, scores, input.rubric ?? defaultRubric()),
+    reportMatch: session.report ? reportCoverage(session, labels) : null,
   });
 };
 
@@ -183,7 +184,7 @@ export const labelTranscript = async (input: {
     schema: TranscriptLabelsSchema,
     name: 'grade_labels',
     maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.labels,
-    effort: input.effort,
+    effort: input.effort ?? GRADER_DEFAULTS.reasoningEffort.labels,
   });
   return { labels: result.data, usage: result.usage };
 };
@@ -253,7 +254,7 @@ export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
     const stage2 = await callStructured({
       config: llm,
       guard,
-      ...buildWritingPrompt({ score: scores, labels, factTopics }),
+      ...buildWritingPrompt({ session, signals: computeSignals(session), score: scores, labels, factTopics }),
       schema: WritingSchema,
       name: 'grade_writing',
       maxOutputTokens: GRADER_DEFAULTS.maxOutputTokens.writing,

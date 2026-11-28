@@ -2,7 +2,9 @@ import type { StudentFeedback } from '@aguacate/shared';
 
 import type { FeedbackContext, FeedbackData } from './types';
 
-type MockDraft = FeedbackContext & { feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'strengths' | 'improvements' | 'context'> };
+type MockDraft = FeedbackContext & {
+  feedback: Omit<StudentFeedback, 'hints' | 'teacherFeedback' | 'strengths' | 'improvements' | 'context' | 'tones'>;
+};
 
 const s = (minutes: number, seconds: number) => (minutes * 60 + seconds) * 1000;
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
@@ -15,6 +17,8 @@ const fact = {
   smoking: id(5),
   family: id(6),
   sweating: id(7),
+  noFever: id(8),
+  noCough: id(9),
 };
 
 const cue = { worry: id(21), heart: id(22) };
@@ -32,6 +36,8 @@ const find = {
   greeting: id(113),
   summary: id(114),
   diagnosis: id(115),
+  noFever: id(108),
+  noCough: id(109),
 };
 
 const draft: MockDraft = {
@@ -42,6 +48,7 @@ const draft: MockDraft = {
     sessionId: id(900),
     overallBand: 'borderline',
     overallScore: 6,
+    reportMatch: { diagnosis: 'related', differentials: ['Musculoskeletal pain'], nextSteps: ['12-lead ECG', 'Troponin'] },
     profile: [
       { axis: 'opening', score: 9 },
       { axis: 'gathering', score: 6 },
@@ -146,6 +153,24 @@ const draft: MockDraft = {
         reasoning: 'You did not ask about sweating or other symptoms with the pain.',
       },
       {
+        id: find.noFever,
+        factId: fact.noFever,
+        cueId: null,
+        elicited: true,
+        at: s(3, 5),
+        quote: 'Have you had a fever?',
+        reasoning: 'Asked, and the patient has none. Asking about a pertinent negative earns credit.',
+      },
+      {
+        id: find.noCough,
+        factId: fact.noCough,
+        cueId: null,
+        elicited: false,
+        at: null,
+        quote: null,
+        reasoning: 'You did not check for a cough.',
+      },
+      {
         id: find.dismissed,
         factId: null,
         cueId: cue.worry,
@@ -193,6 +218,26 @@ const draft: MockDraft = {
     ],
     patientConsistency: [],
   },
+  transcript: [
+    { at: s(0, 8), speaker: 'student', channel: 'voice', text: "Hello, I'm the doctor on duty today. Could you confirm your name for me?" },
+    { at: s(0, 13), speaker: 'patient', channel: 'voice', text: "Karl Huber. Honestly, it's probably nothing. My wife made me come." },
+    { at: s(1, 12), speaker: 'student', channel: 'voice', text: 'When did the chest tightness start?' },
+    { at: s(1, 19), speaker: 'patient', channel: 'voice', text: 'Tuesday, I think. I was on the stairs at work.' },
+    { at: s(2, 8), speaker: 'patient', channel: 'voice', text: "My wife worries too much. It's probably just stress." },
+    { at: s(2, 14), speaker: 'student', channel: 'voice', text: "That's nothing serious, I'm sure." },
+    { at: s(2, 50), speaker: 'student', channel: 'voice', text: 'Does it come on when you walk or climb stairs?' },
+    { at: s(2, 56), speaker: 'patient', channel: 'voice', text: 'Yes, stairs mostly. Or when I carry boxes.' },
+    { at: s(3, 5), speaker: 'student', channel: 'voice', text: 'Have you had a fever?' },
+    { at: s(3, 9), speaker: 'patient', channel: 'voice', text: 'No, nothing like that.' },
+    { at: s(3, 40), speaker: 'student', channel: 'voice', text: 'Does it ever go anywhere else?' },
+    { at: s(3, 46), speaker: 'patient', channel: 'voice', text: 'Sometimes into my left arm. I blame the steering wheel.' },
+    { at: s(4, 22), speaker: 'patient', channel: 'voice', text: "I don't want to make a fuss. It's just, well, you hear things." },
+    { at: s(4, 30), speaker: 'student', channel: 'voice', text: 'It sounds like this has been worrying you.' },
+    { at: s(5, 5), speaker: 'student', channel: 'voice', text: 'Are you taking any medication?' },
+    { at: s(5, 11), speaker: 'patient', channel: 'voice', text: 'Blood-pressure tablets. I forget them half the time.' },
+    { at: s(5, 55), speaker: 'student', channel: 'voice', text: 'Let me summarise what you told me so far.' },
+    { at: s(7, 20), speaker: 'student', channel: 'voice', text: 'I think this could be angina. We should do an ECG today.' },
+  ],
   stateLog: [
     { at: 0, mood: 'neutral', state: { anxiety: 4, trust: 4, frustration: 2, understanding: 3 } },
     { at: s(1, 0), mood: 'neutral', state: { anxiety: 4, trust: 5, frustration: 2, understanding: 4 } },
@@ -203,13 +248,15 @@ const draft: MockDraft = {
     { at: s(7, 40), mood: 'neutral', state: { anxiety: 5, trust: 7, frustration: 2, understanding: 8 } },
   ],
   facts: [
-    { id: fact.onset, topic: 'Onset of the chest tightness', redFlag: false },
-    { id: fact.exertion, topic: 'Triggered by climbing stairs', redFlag: false },
-    { id: fact.radiation, topic: 'Radiation into the left arm', redFlag: true },
-    { id: fact.medication, topic: 'Blood-pressure tablets, often forgotten', redFlag: false },
-    { id: fact.smoking, topic: 'Twenty cigarettes a day for thirty years', redFlag: false },
-    { id: fact.family, topic: 'Father had a heart attack at 58', redFlag: false },
-    { id: fact.sweating, topic: 'Cold sweat during the last episode', redFlag: true },
+    { id: fact.onset, topic: 'Onset of the chest tightness', redFlag: false, present: true },
+    { id: fact.exertion, topic: 'Triggered by climbing stairs', redFlag: false, present: true },
+    { id: fact.radiation, topic: 'Radiation into the left arm', redFlag: true, present: true },
+    { id: fact.medication, topic: 'Blood-pressure tablets, often forgotten', redFlag: false, present: true },
+    { id: fact.smoking, topic: 'Twenty cigarettes a day for thirty years', redFlag: false, present: true },
+    { id: fact.family, topic: 'Father had a heart attack at 58', redFlag: false, present: true },
+    { id: fact.sweating, topic: 'Cold sweat during the last episode', redFlag: true, present: true },
+    { id: fact.noFever, topic: 'No fever', redFlag: false, present: false },
+    { id: fact.noCough, topic: 'No cough', redFlag: false, present: false },
   ],
   studentReport: {
     workingDiagnosis: 'Stable angina',
@@ -259,14 +306,21 @@ export const mockFeedback: FeedbackData = {
       'Ask about smoking, family history and sweating with the pain.',
       'Name myocardial infarction as a differential.',
     ],
+    tones: [
+      { at: s(0, 8), tone: 'neutral', quote: "Hello, I'm the doctor on duty today. Could you confirm your name for me?" },
+      { at: s(2, 14), tone: 'premature_reassurance', quote: "That's nothing serious, I'm sure." },
+      { at: s(4, 30), tone: 'empathic', quote: 'It sounds like this has been worrying you.' },
+      { at: s(5, 55), tone: 'neutral', quote: 'Let me summarise what you told me so far.' },
+    ],
     context: {
       stationTitle: draft.stationTitle,
       block: 'emergency',
       level: 'medium',
       mode: 'practice',
       patient: draft.patient,
-      facts: draft.facts.map((f) => ({ ...f, present: true })),
+      facts: draft.facts,
       stateLog: draft.stateLog,
+      transcript: draft.transcript,
       report: draft.studentReport,
       expected: draft.expected,
     },

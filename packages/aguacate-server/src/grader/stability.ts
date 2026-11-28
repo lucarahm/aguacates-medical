@@ -30,7 +30,7 @@ const flag = (name: string) => {
 };
 const live = args.includes('--live');
 const runs = Math.min(10, Math.max(2, Number(flag('--runs') ?? 5)));
-const effort = flag('--effort') ?? GRADER_DEFAULTS.reasoningEffort;
+const effort = flag('--effort') ?? GRADER_DEFAULTS.reasoningEffort.labels;
 
 const exam = loadMockExam();
 const rubric = defaultRubric();

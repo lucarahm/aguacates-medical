@@ -29,7 +29,10 @@ import {
   PatientCodeSchema,
   PatientConsistencyFlagSchema,
   ProfileScoreSchema,
+  ReportMatchSchema,
   StateLogEntrySchema,
+  TranscriptEntrySchema,
+  TurnToneSchema,
   StudentReportSchema,
   UuidSchema,
 } from './json';
@@ -101,6 +104,8 @@ export const FeedbackContextSchema = z.object({
   patient: DemographicsSchema.pick({ name: true, age: true, sex: true, job: true }),
   facts: z.array(z.object({ id: UuidSchema, topic: z.string(), redFlag: z.boolean(), present: z.boolean() })),
   stateLog: z.array(StateLogEntrySchema),
+  /** The consultation as it was said, for the transcript viewer. */
+  transcript: z.array(TranscriptEntrySchema),
   report: StudentReportSchema.nullable(),
   expected: z.object({
     workingDiagnosis: z.string(),
@@ -126,6 +131,10 @@ export const StudentFeedbackSchema = z.object({
   context: FeedbackContextSchema,
   /** The skill profile behind the four domain scores, shown on the radar. */
   profile: z.array(ProfileScoreSchema),
+  /** The tone of each student turn, for the timeline markers and the transcript highlights. */
+  tones: z.array(TurnToneSchema),
+  /** What the report covered of the expected result. Null when no report was submitted. */
+  reportMatch: ReportMatchSchema.nullable(),
 });
 export type StudentFeedback = z.infer<typeof StudentFeedbackSchema>;
 

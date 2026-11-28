@@ -1,0 +1,431 @@
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "studentId": "00000000-0000-4000-8000-000000000002",
+  "caseId": "00000000-0000-4000-8000-000000000003",
+  "maskId": "00000000-0000-4000-8000-000000000004",
+  "block": "emergency",
+  "level": "medium",
+  "mode": "practice",
+  "status": "finished",
+  "startedAt": "2026-11-28T10:00:00.000Z",
+  "liveAt": "2026-11-28T10:00:06.000Z",
+  "endedAt": "2026-11-28T10:07:46.000Z",
+  "endReason": "student",
+  "schemaVersion": 1,
+  "caseSnapshot": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "title": "Chest tightness on exertion",
+    "difficulty": 2,
+    "demographics": {
+      "name": "Karl Huber",
+      "age": 52,
+      "sex": "male",
+      "job": "Truck driver",
+      "country": "AT"
+    },
+    "voice": null,
+    "backstory": "Drives long distance. Smokes. Forgets his blood-pressure tablets. His wife made him come.",
+    "openingLine": "Honestly, it's probably nothing. My wife made me come.",
+    "primaryDiagnosisId": "00000000-0000-4000-8000-000000000010",
+    "comorbidityIds": [],
+    "differentialIds": ["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000012", "00000000-0000-4000-8000-000000000013"],
+    "nextSteps": ["12-lead ECG", "Troponin", "Aspirin", "Admit for monitoring"],
+    "challengeQuestions": ["Is it serious?"],
+    "hints": ["Ask what brings on the tightness and where it goes."],
+    "excludedMaskIds": [],
+    "reviewedBy": null,
+    "facts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "symptom",
+        "topic": "Onset of the chest tightness",
+        "content": "Started on Tuesday on the stairs at work.",
+        "present": true,
+        "tier": "on_ask",
+        "redFlag": false,
+        "vagueAnswer": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "symptom",
+        "topic": "Triggered by climbing stairs",
+        "content": "Comes on with stairs or carrying boxes, eases when he sits.",
+        "present": true,
+        "tier": "volunteer",
+        "redFlag": false,
+        "vagueAnswer": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "symptom",
+        "topic": "Radiation into the left arm",
+        "content": "Sometimes goes into the left arm. He blames the steering wheel.",
+        "present": true,
+        "tier": "on_ask",
+        "redFlag": true,
+        "vagueAnswer": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "medication",
+        "topic": "Blood-pressure tablets, often forgotten",
+        "content": "Takes blood-pressure tablets and forgets them half the time.",
+        "present": true,
+        "tier": "on_ask",
+        "redFlag": false,
+        "vagueAnswer": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000105",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "lifestyle",
+        "topic": "Twenty cigarettes a day for thirty years",
+        "content": "Twenty a day for thirty years. \"I am very good at it.\"",
+        "present": true,
+        "tier": "on_ask",
+        "redFlag": false,
+        "vagueAnswer": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000106",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "family",
+        "topic": "Father had a heart attack at 58",
+        "content": "His father died of a heart attack at 58.",
+        "present": true,
+        "tier": "on_rapport",
+        "redFlag": false,
+        "vagueAnswer": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000107",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "featureId": null,
+        "category": "symptom",
+        "topic": "Cold sweat during the last episode",
+        "content": "Broke out in a cold sweat during the last episode.",
+        "present": true,
+        "tier": "never_unless_specific",
+        "redFlag": true,
+        "vagueAnswer": null
+      }
+    ],
+    "emotionalCues": [
+      {
+        "id": "00000000-0000-4000-8000-000000000201",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "statement": "My wife worries too much. It's probably just stress.",
+        "expectedResponse": "Acknowledge the minimizing without dismissing it, and explore why his wife is worried."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000202",
+        "caseId": "00000000-0000-4000-8000-000000000003",
+        "statement": "I don't want to make a fuss. It's just, well, you hear things.",
+        "expectedResponse": "Notice the hint of fear and invite him to say what he has heard."
+      }
+    ]
+  },
+  "maskSnapshot": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "name": "Stoic minimizer",
+    "difficulty": 2,
+    "tone": "dry, deflecting",
+    "pace": "slow",
+    "verbosity": "terse",
+    "quirks": ["Says it is probably nothing", "Blames everyday causes"],
+    "fears": ["Being told it is his heart"],
+    "startState": {
+      "anxiety": 4,
+      "trust": 4,
+      "frustration": 2,
+      "understanding": 3
+    },
+    "anxietySensitivity": 1,
+    "trustSensitivity": 1,
+    "frustrationSensitivity": 1,
+    "understandingSensitivity": 1,
+    "rapportThreshold": 6
+  },
+  "diagnosisSnapshot": [
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Unstable angina",
+      "icd10": null,
+      "block": "emergency",
+      "differentialIds": ["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000012", "00000000-0000-4000-8000-000000000013"],
+      "nextSteps": ["12-lead ECG", "Troponin", "Aspirin", "Admit for monitoring"],
+      "reviewedBy": null,
+      "features": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Myocardial infarction",
+      "icd10": null,
+      "block": "emergency",
+      "differentialIds": [],
+      "nextSteps": [],
+      "reviewedBy": null,
+      "features": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Aortic dissection",
+      "icd10": null,
+      "block": "emergency",
+      "differentialIds": [],
+      "nextSteps": [],
+      "reviewedBy": null,
+      "features": []
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Musculoskeletal pain",
+      "icd10": null,
+      "block": "emergency",
+      "differentialIds": [],
+      "nextSteps": [],
+      "reviewedBy": null,
+      "features": []
+    }
+  ],
+  "instructions": "You are Karl Huber, 52, a truck driver. You minimize everything. Reveal facts only when asked, in lay language.",
+  "transcript": [
+    {
+      "at": 8000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Hello, I'm the doctor on duty today. Could you confirm your name for me?"
+    },
+    {
+      "at": 13000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Karl Huber. Honestly, it's probably nothing. My wife made me come."
+    },
+    {
+      "at": 22000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Thanks, Mr Huber. What brings you in today?"
+    },
+    {
+      "at": 28000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Just a bit of tightness in my chest. Like I said, probably nothing."
+    },
+    {
+      "at": 72000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "When did the chest tightness start?"
+    },
+    {
+      "at": 79000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Tuesday, I think. I was on the stairs at work."
+    },
+    {
+      "at": 110000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Can you describe what it feels like?"
+    },
+    {
+      "at": 117000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Like a band. It goes away when I sit down."
+    },
+    {
+      "at": 128000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "My wife worries too much. It's probably just stress."
+    },
+    {
+      "at": 134000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "That's nothing serious, I'm sure."
+    },
+    {
+      "at": 139000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "That's what I keep telling her."
+    },
+    {
+      "at": 170000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Does it come on when you walk or climb stairs?"
+    },
+    {
+      "at": 176000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Yes, stairs mostly. Or when I carry boxes."
+    },
+    {
+      "at": 220000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Does it ever go anywhere else?"
+    },
+    {
+      "at": 226000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Sometimes into my left arm. I blame the steering wheel."
+    },
+    {
+      "at": 262000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "I don't want to make a fuss. It's just, well, you hear things."
+    },
+    {
+      "at": 270000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "It sounds like this has been worrying you."
+    },
+    {
+      "at": 276000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "A bit, yes. You hear things."
+    },
+    {
+      "at": 305000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Are you taking any medication?"
+    },
+    {
+      "at": 311000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Blood-pressure tablets. I forget them half the time."
+    },
+    {
+      "at": 355000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "Let me summarise what you told me so far."
+    },
+    {
+      "at": 366000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "Yes, that's about right."
+    },
+    {
+      "at": 440000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "I think this could be angina. We should do an ECG today."
+    },
+    {
+      "at": 446000,
+      "speaker": "patient",
+      "channel": "voice",
+      "text": "An ECG. All right. Is it serious?"
+    },
+    {
+      "at": 454000,
+      "speaker": "student",
+      "channel": "voice",
+      "text": "We will find out together, and I will stay with you through the tests."
+    }
+  ],
+  "stateLog": [
+    {
+      "at": 0,
+      "mood": "neutral",
+      "state": {
+        "anxiety": 4,
+        "trust": 4,
+        "frustration": 2,
+        "understanding": 3
+      }
+    },
+    {
+      "at": 60000,
+      "mood": "neutral",
+      "state": {
+        "anxiety": 4,
+        "trust": 5,
+        "frustration": 2,
+        "understanding": 4
+      }
+    },
+    {
+      "at": 134000,
+      "mood": "worried",
+      "state": {
+        "anxiety": 6,
+        "trust": 4,
+        "frustration": 3,
+        "understanding": 4
+      }
+    },
+    {
+      "at": 180000,
+      "mood": "worried",
+      "state": {
+        "anxiety": 6,
+        "trust": 4,
+        "frustration": 4,
+        "understanding": 5
+      }
+    },
+    {
+      "at": 270000,
+      "mood": "curious",
+      "state": {
+        "anxiety": 5,
+        "trust": 6,
+        "frustration": 3,
+        "understanding": 6
+      }
+    },
+    {
+      "at": 360000,
+      "mood": "neutral",
+      "state": {
+        "anxiety": 5,
+        "trust": 7,
+        "frustration": 2,
+        "understanding": 7
+      }
+    },
+    {
+      "at": 460000,
+      "mood": "neutral",
+      "state": {
+        "anxiety": 5,
+        "trust": 7,
+        "frustration": 2,
+        "understanding": 8
+      }
+    }
+  ],
+  "report": {
+    "workingDiagnosis": "Stable angina",
+    "differentials": ["Musculoskeletal pain", "Reflux"],
+    "nextSteps": ["12-lead ECG", "Troponin", "Review blood-pressure medication"]
+  }
+}

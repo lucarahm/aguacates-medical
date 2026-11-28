@@ -122,7 +122,7 @@ A score from 0 to 10 means nothing without anchors. For each domain, write what 
 |---|---|
 | Database queries (M1) | done, tested in `packages/aguacate-server/src/db/queries.test.ts` |
 | Feedback screen on mock data (M1) | done, route `#/feedback/<any id>` |
-| Grader, finish route, feedback route (M1, M2) | not started |
+| Grader scoring, signals, fixture (M1) | done and tested; model calls, prompts and routes not started |
 | History, admin, deployment (M3, M4) | not started |
 
 ### Database queries
@@ -148,6 +148,45 @@ The first screen holds everything the student needs, split into a factual and an
 - Below the fold: evidence quotes per skill from `evidenceIds`, the key moments list, patient consistency notes (only when the server sends flags; the mock has none), and the student's report next to the expected result.
 - Charts use Recharts directly, not the shadcn chart wrapper, because the wrapper needs `lib/utils` (WS0). Restyling later is a local change.
 - Not modelled yet: pertinent negatives (`present: false`) in the checklist.
+
+### Grader
+
+Hybrid design, agreed 2026-11-28: the language model reads and labels, code scores. Details and file states are in `packages/aguacate-server/src/grader/README.md`.
+
+- Stage 1, labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, the report matched against the expected result, patient consistency flags.
+- Code: `signals.ts` (talk share, late start, emotion change), then `score.ts` with weights in `rubric.ts`. Same labels always give the same integer scores.
+- Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
+- Done and tested: fixture session, label schemas, signals, scoring. Not done: the model calls, prompts, the assembler to `GradePayload`, the routes. Model choice is being researched.
+
+### Contract change request for the integrator
+
+The label types live locally in `grader/labels.ts` until this is merged. `grade_reports.payload` is a JSON column, so no migration is needed. Proposed additions to `GradePayloadSchema` in `packages/aguacate-shared/src/json.ts`:
+
+```ts
+export const HintSchema = z.object({
+  domain: z.enum(DOMAINS),
+  at: at.nullable(),
+  quote: z.string().nullable(),
+  advice: z.string(),
+});
+
+export const TurnToneSchema = z.object({
+  at,
+  tone: z.enum(['empathic', 'neutral', 'rushed', 'dismissive', 'premature_reassurance', 'jargon']),
+  quote: z.string(),
+});
+
+export const GradePayloadSchema = z.object({
+  domains: z.array(DomainScoreSchema),
+  findings: z.array(FindingSchema),
+  patientConsistency: z.array(PatientConsistencyFlagSchema),
+  hints: z.array(HintSchema),
+  teacherFeedback: z.string(),
+  tones: z.array(TurnToneSchema),
+});
+```
+
+`StudentFeedbackSchema` in `api.ts` gets `hints` and `teacherFeedback`. `tones` stays admin only and also drives the timeline markers. Old rows without the new keys need defaults (`[]` and `''`) when read.
 
 ### Contract gap for the integrator
 

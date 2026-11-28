@@ -27,9 +27,12 @@ Session row (transcript, state log, report, snapshots)
 | `fixtures/session.json` | one full `Session` row (unstable angina patient), parsed with `SessionSchema` in tests | done |
 | `fixtures.ts` | `loadFixtureSession` and `fixtureLabels`, what a correct model run would extract | done |
 | `grader.test.ts` | tests for signals and scoring with hand-computed expectations | done |
-| `grade.ts` | stage 1 and stage 2 calls with OpenAI Structured Outputs | todo, needs model choice and key |
+| `grade.ts` | `gradeSession`: stage 1 labels, code scoring, stage 2 writing, and `assemblePayload` | done, one live run verified |
+| `openai.ts` | `callStructured` over the Responses API, `SpendGuard`, strict JSON schema from Zod | done |
+| `config.ts` | model, token caps, retry count, spend limit and price table | done |
+| `dev.ts` | dry run by default, `--live` for one real grade on the fixture | done |
 | `bands.ts` | grade payload to `StudentFeedback` with `bandForScore`; the student never gets numbers | todo |
-| `prompts/` | prompts for both stages | todo |
+| `prompts/` | `labels.ts` and `writing.ts`, the prompts of both stages | done |
 
 Rules:
 

@@ -63,3 +63,12 @@ console.log(`\nteacher feedback:\n${out.extras.teacherFeedback || '(none)'}`);
 for (const warning of out.warnings) {
   console.log(`warning: ${warning}`);
 }
+
+for (const r of reference.cues) {
+  const got = out.labels.cues.find((l) => l.cueId === r.cueId);
+  if (got?.response !== r.response) {
+    console.log(
+      `\ncue disagreement: reference ${r.response}, model ${got?.response ?? 'missing'}\n  model quote: ${got?.quote ?? '(none)'}\n  model reason: ${got?.reasoning ?? '(none)'}`,
+    );
+  }
+}

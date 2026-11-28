@@ -122,7 +122,7 @@ A score from 0 to 10 means nothing without anchors. For each domain, write what 
 |---|---|
 | Database queries (M1) | done, tested in `packages/aguacate-server/src/db/queries.test.ts` |
 | Feedback screen on mock data (M1) | done, route `#/feedback/<any id>` |
-| Grader scoring, signals, fixture (M1) | done and tested; model calls, prompts and routes not started |
+| Grader: signals, scoring, rubric, two model stages, prompts (M1) | done, tested, one live run verified; hints and feedback not stored yet (contract), `bands.ts` and routes not started |
 | History, admin, deployment (M3, M4) | not started |
 
 ### Database queries
@@ -156,7 +156,9 @@ Hybrid design, agreed 2026-11-28: the language model reads and labels, code scor
 - Stage 1, labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, the report matched against the expected result, patient consistency flags.
 - Code: `signals.ts` (talk share, late start, emotion change), then `score.ts` with weights in `rubric.ts`. Same labels always give the same integer scores.
 - Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
-- Done and tested: fixture session, label schemas, signals, scoring. Not done: the model calls, prompts, the assembler to `GradePayload`, the routes. Model choice is being researched.
+- Done and tested: fixture session, label schemas, signals, scoring, rubric, both model stages, prompts, the assembler to `GradePayload`. Not done: `bands.ts`, the routes, storing hints and feedback (needs the contract change).
+- Live check on the fixture session, 2026-11-28, `gpt-5.4-mini` with low reasoning effort: 17 s for both calls, 3350 tokens in and 2376 out, about 1.3 US cents. All 7 facts matched the reference labels and the scores were within one point of the reference. The two emotional cue labels differed from the reference and need a look.
+- Cost guards: an output token cap per call, one retry only for answers that do not fit the schema, a spend limit per process (1 USD) that refuses a call whose worst case would pass it, and tests that never touch the network. The key is read only through `src/env.ts`.
 
 ### Trust, standards and tuning
 

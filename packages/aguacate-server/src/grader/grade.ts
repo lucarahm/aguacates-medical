@@ -2,7 +2,7 @@ import { GradePayloadSchema, type GradePayload, type Session } from '@aguacate/s
 
 import { GRADER_DEFAULTS } from './config';
 import { GradeLabelsSchema, type GradeLabels, type TurnTone } from './labels';
-import { callStructured, LlmError, SpendGuard, type LlmConfig, type LlmUsage } from './openai';
+import { callStructured, LlmError, type LlmConfig, type LlmUsage, type SpendGuard } from './openai';
 import { buildLabelsPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
 import { defaultRubric, type Rubric } from './rubric';
@@ -11,9 +11,6 @@ import { computeSignals } from './signals';
 import { WritingSchema, type Hint, type Writing } from './writing';
 
 export class GradeError extends Error {}
-
-/** One guard for the whole server process, so every grade counts against the same spend limit. */
-export const processGuard = new SpendGuard();
 
 export interface GradeOutput {
   /** Fits `GradePayloadSchema` today. */
@@ -155,7 +152,7 @@ export interface GradeInput {
   session: Session;
   llm: LlmConfig;
   rubric?: Rubric;
-  guard?: SpendGuard;
+  guard: SpendGuard;
   newId?: () => string;
 }
 
@@ -166,7 +163,7 @@ export interface GradeInput {
 export const gradeSession = async (input: GradeInput): Promise<GradeOutput> => {
   const { session, llm } = input;
   const rubric = input.rubric ?? defaultRubric();
-  const guard = input.guard ?? processGuard;
+  const { guard } = input;
   const warnings: string[] = [];
   const usage: LlmUsage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
   const add = (u: LlmUsage) => {

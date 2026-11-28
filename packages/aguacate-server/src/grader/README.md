@@ -31,7 +31,10 @@ Session row (transcript, state log, report, snapshots)
 | `openai.ts` | `callStructured` over the Responses API, `SpendGuard`, strict JSON schema from Zod | done |
 | `config.ts` | model, token caps, retry count, spend limit and price table | done |
 | `dev.ts` | dry run by default, `--live` for one real grade on the fixture | done |
-| `bands.ts` | grade payload to `StudentFeedback` with `bandForScore`; the student never gets numbers | todo |
+| `bands.ts` | `toStudentFeedback`: stored grade to `StudentFeedback`, bands only, patient slips only when they affected the student | done |
+| `runner.ts` | `startGrading`: background grade after finish, one at a time per session, failed sessions are never retried by polling | done |
+| `index.ts` | `gradeRoutes`: `POST /sessions/:id/finish` (202), `GET /sessions/:id/feedback` (202 grading, 200 feedback, 409 not finished, 500 failed) | done |
+| `routes.test.ts` | route tests with an in-memory database and a fake grader | done |
 | `prompts/` | `labels.ts` and `writing.ts`, the prompts of both stages | done |
 
 Rules:
@@ -39,3 +42,15 @@ Rules:
 - Tune the grader only in a rubric file, never in the scoring code. Bump `version` on every change and extend `grader.test.ts`. Every grade records the rubric id and version that produced it.
 - A domain score is `null` when the session gives nothing to judge it on. The assembler decides what to show.
 - A fact that the patient contradicted (`affectsStudent`) is left out of history scoring.
+
+## Configuration
+
+From `packages/aguacate-server/.env`, read through `src/env.ts`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENAI_API_KEY` | none | required for grading; without it every grade fails with a clear message |
+| `GRADER_MODEL` | `gpt-5.4-mini` | model for both stages; add its price to `config.ts`, or the spend guard treats it as expensive |
+| `GRADER_MAX_SPEND_USD` | `1` | spend limit of one server process; a call whose worst case would pass it is refused |
+
+Try the grader without the server: `bun src/grader/dev.ts` (dry run) or `bun src/grader/dev.ts --live` (one real grade, about 1 to 2 US cents), run from `packages/aguacate-server` so Bun loads `.env`.

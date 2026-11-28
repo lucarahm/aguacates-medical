@@ -10,14 +10,16 @@
 import { env } from '../env';
 import { GRADER_DEFAULTS, priceFor } from './config';
 import { fixtureLabels, loadFixtureSession } from './fixtures';
-import { gradeSession, processGuard } from './grade';
+import { gradeSession } from './grade';
+import { SpendGuard } from './openai';
 import { buildLabelsPrompt } from './prompts/labels';
 import { defaultRubric } from './rubric';
 
 const args = process.argv.slice(2);
 const live = args.includes('--live');
 const modelFlag = args.indexOf('--model');
-const model = modelFlag >= 0 ? (args[modelFlag + 1] ?? GRADER_DEFAULTS.model) : GRADER_DEFAULTS.model;
+const model = modelFlag >= 0 ? (args[modelFlag + 1] ?? env.GRADER_MODEL) : env.GRADER_MODEL;
+const guard = new SpendGuard(env.GRADER_MAX_SPEND_USD);
 
 const session = loadFixtureSession();
 const rubric = defaultRubric();
@@ -29,7 +31,7 @@ const worstCase = (inputTokens * price.input + GRADER_DEFAULTS.maxOutputTokens.l
 console.log(`model: ${model}  (price per 1M tokens: ${price.input} in, ${price.output} out)`);
 console.log(`stage 1 prompt: ${system.length + user.length} characters, about ${inputTokens} tokens`);
 console.log(`stage 1 worst case: ${worstCase.toFixed(4)} USD with the ${GRADER_DEFAULTS.maxOutputTokens.labels} token output cap`);
-console.log(`process spend limit: ${processGuard.maxUsd} USD`);
+console.log(`spend limit for this run: ${guard.maxUsd} USD (GRADER_MAX_SPEND_USD)`);
 
 if (!live) {
   console.log('\ndry run, nothing was sent. Add --live to make the real calls.');
@@ -42,7 +44,7 @@ if (!env.OPENAI_API_KEY) {
 }
 
 const started = performance.now();
-const out = await gradeSession({ session, rubric, llm: { apiKey: env.OPENAI_API_KEY, model } });
+const out = await gradeSession({ session, rubric, guard, llm: { apiKey: env.OPENAI_API_KEY, model } });
 const seconds = (performance.now() - started) / 1000;
 
 const reference = fixtureLabels();

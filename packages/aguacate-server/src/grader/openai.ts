@@ -24,7 +24,7 @@ export class SpendLimitError extends LlmError {}
 export class SpendGuard {
   spentUsd = 0;
 
-  constructor(readonly maxUsd: number = GRADER_DEFAULTS.maxSpendUsdPerProcess) {}
+  constructor(readonly maxUsd: number) {}
 
   reserve(worstCaseUsd: number): void {
     if (this.spentUsd + worstCaseUsd > this.maxUsd) {

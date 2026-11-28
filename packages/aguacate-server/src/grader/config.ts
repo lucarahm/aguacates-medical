@@ -1,17 +1,14 @@
 /**
- * Defaults of the grader. The OpenAI key is shared with the voice, so every limit here errs on the side of spending less.
- * The model is a parameter of the grader functions: change it here or pass it in, and check the pricing page before you do.
+ * Fixed settings of the grader. The OpenAI key is shared with the voice, so every limit here errs on the side of spending less.
+ * The model and the spend limit come from `.env` through `src/env.ts`: GRADER_MODEL and GRADER_MAX_SPEND_USD.
  */
 export const GRADER_DEFAULTS = {
-  model: 'gpt-5.4-mini',
   reasoningEffort: 'low',
   endpoint: 'https://api.openai.com/v1/responses',
   /** Hard cap on generated tokens per call, reasoning tokens included. */
   maxOutputTokens: { labels: 6000, writing: 2500 },
   /** Attempts per call: the first one and one retry when the output does not fit the schema. */
   maxAttempts: 2,
-  /** A call is refused when the spend of this process plus its worst case would pass this. */
-  maxSpendUsdPerProcess: 1,
 } as const;
 
 /** USD per million tokens, from the OpenAI pricing page, read on 2026-11-28. Re-check before relying on the numbers. */

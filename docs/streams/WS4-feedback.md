@@ -159,7 +159,7 @@ The first screen holds everything the student needs, split into a factual and an
 
 Hybrid design, agreed 2026-11-28: the language model reads and labels, code scores. Details and file states are in `packages/aguacate-server/src/grader/README.md`.
 
-- Stage 1a, transcript labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 2, patient consistency flags. Starts when the consultation ends.
+- Stage 1a, transcript labels: facts elicited with quote and time, response to each emotional cue (NURSE), tone of each student turn, Calgary-Cambridge items rated 0 to 4 (absent, poor, partly, good, excellent), patient consistency flags. Starts when the consultation ends.
 - Stage 1b, report match: the report matched against the expected result. A second short call after the report.
 - Code: `signals.ts` (talk share, late start, emotion change), then `score.ts` with weights in `rubric.ts`. Same labels always give the same integer scores.
 - Stage 2, writing: improvement hints and a teacher feedback paragraph, from labels and scores only, so the text cannot contradict the bands.
@@ -178,7 +178,7 @@ What the grader follows, and what makes a grade checkable:
 
 | Part | Follows | How it shows |
 |---|---|---|
-| Communication | Calgary-Cambridge guide, six items rated 0 to 2 | each rating carries a quote and a reason |
+| Communication | Calgary-Cambridge guide, six items rated 0 to 4 (rubric version 3) | each rating carries a quote and a reason |
 | Empathy | NURSE responses to scripted cues, plus the patient state change and the tone of student turns | the parts behind the score are kept for the admin view |
 | History | station checklist with extra weight on red flags | every fact is ticked or open, with the quote and time |
 | Reasoning | working diagnosis, differentials and next steps against the case | the expected result comes from the reviewed case snapshot |

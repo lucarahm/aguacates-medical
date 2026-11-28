@@ -29,6 +29,8 @@ interface RealtimeOptions {
   key: string;
   microphone?: boolean;
   roomSound: boolean;
+  /** Input below this level (dBFS) reaches the provider as silence. */
+  noiseGateDb?: number;
   signal?: AbortSignal;
   onEvent: (event: RealtimeEvent) => void;
   onLost?: () => void;
@@ -49,6 +51,7 @@ export interface RealtimeConnection {
   send: (event: Record<string, unknown>) => void;
   setMicEnabled: (enabled: boolean) => void;
   setRoomSound: (enabled: boolean) => void;
+  setNoiseGate: (db: number) => void;
   resumeAudio: () => void;
 }
 
@@ -63,7 +66,15 @@ interface AudioItem {
 }
 
 /** Streams audio and translates actual local playback into the events used by the session controller. */
-export const connectRealtime = async ({ key, microphone, roomSound, signal, onEvent, onLost }: RealtimeOptions): Promise<RealtimeConnection> => {
+export const connectRealtime = async ({
+  key,
+  microphone,
+  roomSound,
+  noiseGateDb = -60,
+  signal,
+  onEvent,
+  onLost,
+}: RealtimeOptions): Promise<RealtimeConnection> => {
   signal?.throwIfAborted();
   if (microphone && !navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microphone access is unavailable in this browser');
@@ -99,6 +110,7 @@ export const connectRealtime = async ({ key, microphone, roomSound, signal, onEv
   let stream: MediaStream | undefined;
   let capture: AudioWorkletNode | undefined;
   let micEnabled = false;
+  let gateDb = noiseGateDb;
   let closed = false;
   let ready = false;
   let playbackFrame = 0;
@@ -295,7 +307,12 @@ export const connectRealtime = async ({ key, microphone, roomSound, signal, onEv
       close();
     };
     socket.addEventListener('error', () => fail('Could not connect to ElevenLabs'));
-    socket.addEventListener('close', () => fail('ElevenLabs connection closed'));
+    socket.addEventListener('close', ({ code, reason }) => {
+      if (!closed) {
+        console.warn(`Voice socket closed: ${code} ${reason}`);
+      }
+      fail('ElevenLabs connection closed');
+    });
     socket.addEventListener('message', ({ data }) => {
       if (closed) {
         return;
@@ -370,6 +387,7 @@ export const connectRealtime = async ({ key, microphone, roomSound, signal, onEv
       return;
     }
     capture = new AudioWorkletNode(context, 'cate-pcm-capture', { channelCount: 1, outputChannelCount: [1] });
+    capture.port.postMessage({ gateDb });
     // The worklet outputs silence. Connecting it keeps the capture graph active.
     context.createMediaStreamSource(stream).connect(capture).connect(context.destination);
     capture.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
@@ -396,6 +414,10 @@ export const connectRealtime = async ({ key, microphone, roomSound, signal, onEv
     send,
     resumeAudio,
     setRoomSound: room.setEnabled,
+    setNoiseGate: (db) => {
+      gateDb = db;
+      capture?.port.postMessage({ gateDb });
+    },
     setMicEnabled: (enabled) => {
       micEnabled = enabled;
       stream?.getAudioTracks().forEach((track) => (track.enabled = enabled));

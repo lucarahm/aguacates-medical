@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { noiseGateToDb, readNoiseGatePreference } from '@/lib/noiseGate';
+
 import {
   SessionRecordSchema,
   SetStateArgsSchema,
@@ -61,6 +63,8 @@ export interface SessionController {
   /** Room acoustics on the patient voice, stored per browser. */
   roomSound: boolean;
   setRoomSound: (on: boolean) => void;
+  /** Noise gate of the microphone stream, on the meter scale 0 to 1. */
+  setNoiseGate: (level: number) => void;
 }
 
 const defaultState: EmotionalState = {
@@ -118,6 +122,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const realtimeRef = useRef<RealtimeConnection | null>(null);
   const [roomSound, setRoomSoundState] = useState(readRoomSoundPreference);
   const roomSoundRef = useRef(roomSound);
+  const noiseGateRef = useRef(readNoiseGatePreference());
   const stateRef = useRef<EmotionalState>(defaultState);
   const moodRef = useRef<Mood>('neutral');
   const transcriptRef = useRef<TranscriptEntry[]>([]);
@@ -482,6 +487,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
           key: start.ephemeralKey,
           microphone: true,
           roomSound: roomSoundRef.current,
+          noiseGateDb: noiseGateToDb(noiseGateRef.current),
           signal: controller.signal,
           onEvent: onRealtimeEvent,
           onLost: () => {
@@ -634,6 +640,11 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     [closeConnection],
   );
 
+  const setNoiseGate = useCallback((level: number) => {
+    noiseGateRef.current = level;
+    realtimeRef.current?.setNoiseGate(noiseGateToDb(level));
+  }, []);
+
   const setRoomSound = useCallback((on: boolean) => {
     roomSoundRef.current = on;
     realtimeRef.current?.setRoomSound(on);
@@ -663,5 +674,6 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     end,
     roomSound,
     setRoomSound,
+    setNoiseGate,
   };
 };

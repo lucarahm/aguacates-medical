@@ -308,10 +308,14 @@ export const createVoiceSocketHandlers = (connect = connectProvider) =>
           socket.send(JSON.stringify(forwarded));
         }
       });
-      upstream.addEventListener('error', () => socket.close(1011, 'ElevenLabs connection failed'));
-      upstream.addEventListener('close', () => {
+      upstream.addEventListener('error', () => {
+        console.warn('ElevenLabs Realtime socket error');
+        socket.close(1011, 'ElevenLabs connection failed');
+      });
+      upstream.addEventListener('close', ({ code, reason }) => {
+        console.warn(`ElevenLabs Realtime closed: ${code} ${reason}`);
         if (socket.readyState === WebSocket.OPEN) {
-          socket.close(1011, 'ElevenLabs connection closed');
+          socket.close(1011, `ElevenLabs closed: ${code} ${reason}`.slice(0, 120));
         }
       });
     },
@@ -331,7 +335,10 @@ export const createVoiceSocketHandlers = (connect = connectProvider) =>
         upstream.send(JSON.stringify(forwarded));
       }
     },
-    close(socket) {
+    close(socket, code, reason) {
+      if (code !== 1000 && code !== 1005) {
+        console.warn(`Voice socket closed by browser side: ${code} ${reason}`);
+      }
       socket.data.upstream?.close();
     },
   }) satisfies WebSocketHandler<VoiceSocketData>;

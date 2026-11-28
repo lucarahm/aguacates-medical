@@ -1,0 +1,92 @@
+.mic-level {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mic-level__meter {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(57, 84, 103, 0.12);
+}
+
+/* The quiet zone left of the line: input there reaches the patient as silence. */
+.mic-level__quiet {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--gate, 0) * 100%);
+  border-radius: 99px 0 0 99px;
+  background: repeating-linear-gradient(135deg, rgba(57, 84, 103, 0.1) 0 4px, transparent 4px 8px);
+}
+
+.mic-level__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--slate-300);
+  transform-origin: left;
+  transform: scaleX(max(0.03, var(--mic, 0)));
+  transition:
+    transform 60ms linear,
+    background-color 120ms var(--ease);
+}
+
+.mic-level[data-heard='true'] .mic-level__fill {
+  background: var(--pass);
+}
+
+.mic-level__gate {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: calc(var(--gate, 0) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+.mic-level__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.mic-level__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--slate-300);
+  transition: background-color 120ms var(--ease);
+}
+
+.mic-level[data-heard='true'] .mic-level__dot {
+  background: var(--pass);
+}
+
+.mic-level__control {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.mic-level__control input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--slate-700);
+}
+
+.mic-level__ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.mic-level .hint-text {
+  margin: 0;
+}

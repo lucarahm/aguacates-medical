@@ -18,6 +18,7 @@ import {
   type StudentReport,
 } from '@aguacate/shared';
 
+import type { NoteEntry } from '@/lib/notes';
 import type { Student } from '@/lib/student';
 
 import { BriefingScreen } from '../briefing/BriefingScreen';
@@ -96,6 +97,8 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
   const toast = useToast();
   const [step, setStep] = useState<Step>(() => (initialChoice ? { name: 'briefing', choice: initialChoice, start: undefined } : { name: 'select' }));
   const exit = useRef(onExit);
+  // Lives here so the report screen shows the notes from the live session.
+  const [notes, setNotes] = useState<NoteEntry[]>([]);
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
 
   // Fetch the room and patient models while the student checks the microphone.
@@ -192,6 +195,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
             onBack={() => (onExit ? onExit() : setStep({ name: 'select' }))}
             onEnter={() => {
               if (start !== undefined) {
+                setNotes([]);
                 setStep({ name: 'live', choice, start });
               }
             }}
@@ -206,13 +210,15 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
           timeLimitSec={timeLimitOf(step.choice)}
           start={step.start}
           onConsultationEnd={sendTranscript}
+          notes={notes}
+          onNotesChange={setNotes}
           onEnd={(endReason, record) => setStep({ name: 'report', choice: step.choice, endReason, record })}
         />
       );
     case 'report':
       return (
         <OverScene choice={step.choice} room>
-          <ReportScreen endReason={step.endReason} onSubmit={(report) => submit(step.record, report)} />
+          <ReportScreen endReason={step.endReason} notes={notes} onSubmit={(report) => submit(step.record, report)} />
         </OverScene>
       );
   }

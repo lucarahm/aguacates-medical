@@ -9,6 +9,8 @@ export interface MicrophoneOptions {
   auto?: boolean;
   /** When false, the track is muted, for push to talk. */
   open?: boolean;
+  /** Noise gate on the meter scale. Quieter input never counts as speech. */
+  threshold?: number;
 }
 
 const SPEECH_ON = 0.12;
@@ -19,7 +21,7 @@ const HANGOVER_MS = 350;
  * Microphone input with a live level and simple voice activity detection.
  * WS2 opens its own stream for the realtime voice; this one only drives the interface.
  */
-export const useMicrophone = ({ levelTarget, auto = false, open = true }: MicrophoneOptions) => {
+export const useMicrophone = ({ levelTarget, auto = false, open = true, threshold = 0 }: MicrophoneOptions) => {
   const [status, setStatus] = useState<MicStatus>('idle');
   const [talking, setTalking] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -27,6 +29,10 @@ export const useMicrophone = ({ levelTarget, auto = false, open = true }: Microp
   const stop = useRef<() => void>(() => {});
   const track = useRef<MediaStreamTrack | null>(null);
   const openRef = useRef(open);
+  const thresholdRef = useRef(threshold);
+  useEffect(() => {
+    thresholdRef.current = threshold;
+  }, [threshold]);
   const generation = useRef(0);
 
   const start = useCallback(
@@ -85,10 +91,12 @@ export const useMicrophone = ({ levelTarget, auto = false, open = true }: Microp
         smooth = level > smooth ? level * 0.6 + smooth * 0.4 : level * 0.15 + smooth * 0.85;
         levelTarget.current?.style.setProperty('--mic', smooth.toFixed(3));
         const now = performance.now();
-        if (smooth > SPEECH_ON) {
+        const on = Math.max(SPEECH_ON, thresholdRef.current);
+        const off = Math.max(SPEECH_OFF, thresholdRef.current * 0.85);
+        if (smooth > on) {
           lastLoud = now;
         }
-        const next = speaking ? smooth > SPEECH_OFF || now - lastLoud < HANGOVER_MS : smooth > SPEECH_ON;
+        const next = speaking ? smooth > off || now - lastLoud < HANGOVER_MS : smooth > on;
         if (next !== speaking) {
           speaking = next;
           setTalking(next);

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 
 import {
   bandForScore,
@@ -19,7 +19,7 @@ import { tables } from '@aguacate/shared/db';
 
 import type { Db } from './index';
 
-const { students, sessions, gradeReports } = tables;
+const { students, sessions, gradeReports, diagnoses } = tables;
 
 const nameKey = (displayName: string, birthDate: string) => `${displayName.trim().toLowerCase()}|${birthDate}`;
 
@@ -153,3 +153,15 @@ export const listAdminSessions = (db: Db) =>
     .leftJoin(gradeReports, eq(gradeReports.sessionId, sessions.id))
     .orderBy(desc(sessions.startedAt))
     .all();
+
+/** Distinct diagnosis names of the catalogue, sorted, for the report suggestions. */
+export const listDiagnosisNames = (db: Db): string[] => [
+  ...new Set(
+    db
+      .selectDistinct({ name: diagnoses.name })
+      .from(diagnoses)
+      .orderBy(asc(diagnoses.name))
+      .all()
+      .map((r) => r.name),
+  ),
+];

@@ -3,8 +3,11 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { ConfirmDialog } from '@/components/Dialog';
 import { Icon, type IconName } from '@/components/Icon';
 import { Menu, MenuBar, MenuItem, MenuSeparator, SubMenu } from '@/components/Menu';
-import { useToast } from '@/components/Toast';
+import { MicLevel } from '@/components/MicLevel';
+import { reloadAction, useDismissToast, useToast } from '@/components/Toast';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, shortcut, stationLine, type StationChoice } from '@/lib/labels';
+import { readNoiseGatePreference, writeNoiseGatePreference } from '@/lib/noiseGate';
+import { noteStamp, type NoteEntry } from '@/lib/notes';
 import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitles';
 import { useMicrophone } from '@/lib/useMicrophone';
 import { PatientScene } from '@/scene';
@@ -20,7 +23,7 @@ import { useDemoSource, useRealSource, type LiveSource } from './useLiveSource';
 import './live.css';
 import './stage.css';
 
-type WinName = 'transcript' | 'station' | 'hint' | 'type' | 'mic' | 'keys';
+type WinName = 'transcript' | 'station' | 'notes' | 'hint' | 'type' | 'mic' | 'keys';
 
 export interface LiveSessionProps {
   choice: StationChoice;
@@ -30,6 +33,8 @@ export interface LiveSessionProps {
   onEnd: (reason: EndReason, record: SessionRecord | null) => void;
   /** The consultation ended and the patient starts to leave. Fires before `onEnd`, which waits for the walkout. */
   onConsultationEnd?: (record: SessionRecord) => void;
+  notes: NoteEntry[];
+  onNotesChange: (notes: NoteEntry[]) => void;
 }
 
 interface LiveViewProps {
@@ -43,6 +48,8 @@ interface LiveViewProps {
   /** The patient was insulted and storms out. */
   angryExit: boolean;
   onLeft: () => void;
+  notes: NoteEntry[];
+  onNotesChange: (notes: NoteEntry[]) => void;
 }
 
 /** The patient is seated after the entrance; this caps the wait if the scene loads slowly. */
@@ -53,6 +60,7 @@ const LEAVE_TIMEOUT_MS = 12_000;
 const TITLES: Record<WinName, string> = {
   transcript: 'Transcript',
   station: 'Station card',
+  notes: 'Notes',
   hint: 'Hint',
   type: 'Type instead',
   mic: 'Microphone',
@@ -61,6 +69,7 @@ const TITLES: Record<WinName, string> = {
 
 const DOCK: { name: WinName; icon: IconName; practiceOnly: boolean }[] = [
   { name: 'station', icon: 'card', practiceOnly: false },
+  { name: 'notes', icon: 'note', practiceOnly: false },
   { name: 'transcript', icon: 'lines', practiceOnly: true },
   { name: 'hint', icon: 'bulb', practiceOnly: true },
   { name: 'type', icon: 'keys', practiceOnly: true },
@@ -69,7 +78,7 @@ const DOCK: { name: WinName; icon: IconName; practiceOnly: boolean }[] = [
 const PRACTICE_ONLY = new Set<WinName>(['transcript', 'hint', 'type']);
 
 /** Keys pressed with Alt (⌥). ⌘ and Ctrl shortcuts such as ⌘T or ⌘P belong to the browser and cannot all be intercepted. */
-const WINDOW_KEYS: Record<string, WinName> = { KeyT: 'transcript', KeyH: 'hint', KeyI: 'station', KeyK: 'type', Slash: 'keys' };
+const WINDOW_KEYS: Record<string, WinName> = { KeyT: 'transcript', KeyH: 'hint', KeyI: 'station', KeyN: 'notes', KeyK: 'type', Slash: 'keys' };
 
 const TOUR_STEPS: TourStep[] = [
   {
@@ -99,7 +108,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     target: '.dock',
     title: 'Your tools',
-    text: 'Each icon opens a window: station card, transcript, hint, type instead and microphone. Click an open window icon again to minimise it.',
+    text: 'Each icon opens a window: station card, notes, transcript, hint, type instead and microphone. Click an open window icon again to minimise it.',
   },
   {
     target: '[data-dock="transcript"]',
@@ -118,7 +127,7 @@ const TOUR_STEPS: TourStep[] = [
   },
 ];
 
-const stamp = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+const stamp = noteStamp;
 
 const rectOf = (name: WinName) => {
   const el = document.querySelector<HTMLElement>(`.win--${name}`);
@@ -152,7 +161,7 @@ const RealLive = ({ start, onFailed, ...props }: HostProps & { start: StartSessi
   return <LiveView {...props} session={session} />;
 };
 
-export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultationEnd }: LiveSessionProps) => {
+export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultationEnd, notes, onNotesChange }: LiveSessionProps) => {
   const toast = useToast();
   const [touring, setTouring] = useState(Boolean(choice.tutorial));
   const [demo, setDemo] = useState(start === null);
@@ -187,6 +196,8 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
     timeLimitSec,
     touring,
     onTourDone: () => setTouring(false),
+    notes,
+    onNotesChange,
     leaving: ended !== null,
     angryExit: ended?.reason === 'walkout',
     onLeft: left,
@@ -212,13 +223,13 @@ export const LiveSession = ({ choice, timeLimitSec, start, onEnd, onConsultation
       start={start}
       onFailed={() => {
         setDemo(true);
-        toast('The voice connection failed. Demo mode: the patient follows a script.');
+        toast('The voice connection failed. Demo mode: the patient follows a script.', { tone: 'error', actions: [reloadAction] });
       }}
     />
   );
 };
 
-const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving, angryExit, onLeft }: LiveViewProps) => {
+const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving, angryExit, onLeft, notes, onNotesChange }: LiveViewProps) => {
   const toast = useToast();
   const practice = choice.mode === 'practice';
   const [ending, setEnding] = useState(false);
@@ -250,6 +261,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
   const [windows, setWindows] = useState<Record<WinName, WindowState>>({
     transcript: 'closed',
     station: practice ? 'closed' : 'open',
+    notes: 'closed',
     hint: 'closed',
     type: 'closed',
     mic: 'closed',
@@ -265,10 +277,23 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
   const [largeText, setLargeText] = useState(false);
   const [pushToTalk, setPushToTalk] = useState(false);
   const [typed, setTyped] = useState('');
+  const [note, setNote] = useState('');
+  const notesRef = useRef<HTMLOListElement>(null);
   const transcriptRef = useRef<HTMLOListElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
-  const mic = useMicrophone({ levelTarget: rootRef, auto: true, open: realVoice ? !session.paused : !pushToTalk || spaceHeld });
+  const [noiseGate, setNoiseGate] = useState(readNoiseGatePreference);
+  const mic = useMicrophone({
+    levelTarget: rootRef,
+    auto: true,
+    open: realVoice ? !session.paused : !pushToTalk || spaceHeld,
+    threshold: noiseGate,
+  });
+  const { setNoiseGate: applyNoiseGate } = session;
+  useEffect(() => {
+    applyNoiseGate?.(noiseGate);
+    writeNoiseGatePreference(noiseGate);
+  }, [noiseGate, applyNoiseGate]);
   const micOff = mic.status === 'denied' || mic.status === 'unsupported';
 
   useEffect(() => {
@@ -300,6 +325,19 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
 
   const lastMinute = session.timeLeftSec < 60;
   const state = session.lost ? 'lost' : session.speaking === 'patient' ? 'patient' : lastMinute ? 'warning' : 'live';
+
+  const dismissToast = useDismissToast();
+  useEffect(() => {
+    if (!session.lost || leaving) {
+      return;
+    }
+    toast('The connection to the patient was lost.', {
+      tone: 'error',
+      id: 'voice-lost',
+      actions: [{ label: 'End and keep progress', onClick: () => setEnding(true) }, reloadAction],
+    });
+    return () => dismissToast('voice-lost');
+  }, [session.lost, leaving, toast, dismissToast]);
   const studentTalking = mic.talking && state !== 'patient' && state !== 'lost';
 
   const focus = useCallback((name: WinName) => setOrder((o) => [...o.filter((n) => n !== name), name]), []);
@@ -360,7 +398,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
         }
         let y = top;
         if (name !== 'keys') {
-          for (const other of ['station', 'mic', 'hint'] as const) {
+          for (const other of ['station', 'notes', 'mic', 'hint'] as const) {
             const r = other === name ? null : rectOf(other);
             if (r && r.right > col - w && r.left < col) {
               y = Math.max(y, r.bottom + 12);
@@ -418,6 +456,22 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ending, touring, leaving, focused, toggle, practice, session, hideAll, setWin]);
+
+  useEffect(() => {
+    const list = notesRef.current;
+    if (list) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [notes.length, windows.notes]);
+
+  const addNote = (event: FormEvent) => {
+    event.preventDefault();
+    const text = note.trim();
+    if (text) {
+      onNotesChange([...notes, { id: Date.now(), at: session.elapsedSec, text }]);
+      setNote('');
+    }
+  };
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -709,6 +763,47 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
         </div>
       </FloatingWindow>
 
+      <FloatingWindow {...windowProps('notes')} footer='Only you see these notes. They are not graded.'>
+        <div className='win__body notes'>
+          {notes.length === 0 ? (
+            <p className='win-note'>Write down findings while you listen, as on paper in a real OSCE.</p>
+          ) : (
+            <ol ref={notesRef} className='notes__list'>
+              {notes.map((entry) => (
+                <li key={entry.id}>
+                  <time>{stamp(entry.at)}</time>
+                  <p>{entry.text}</p>
+                  <button
+                    className='notes__remove'
+                    type='button'
+                    aria-label={`Delete note: ${entry.text}`}
+                    onClick={() => onNotesChange(notes.filter((n) => n.id !== entry.id))}>
+                    <Icon name='close' size='sm' />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <form className='notes__form' onSubmit={addNote}>
+            <label className='sr-only' htmlFor='note-input'>
+              New note
+            </label>
+            <input
+              id='note-input'
+              className='input'
+              type='text'
+              placeholder='Add a note, Enter to save'
+              autoComplete='off'
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <button className='btn' type='submit' disabled={!note.trim()}>
+              Add
+            </button>
+          </form>
+        </div>
+      </FloatingWindow>
+
       {practice && (
         <FloatingWindow {...windowProps('hint')}>
           <div className='win__body'>
@@ -759,9 +854,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
               </span>
             </label>
           )}
-          <div className='meter meter--mic' aria-hidden='true'>
-            <span />
-          </div>
+          <MicLevel threshold={noiseGate} onThresholdChange={setNoiseGate} heard={mic.talking} />
           {micOff && (
             <p className='error-text mic-error' role='alert'>
               {mic.status === 'denied'
@@ -796,6 +889,7 @@ const LiveView = ({ choice, timeLimitSec, session, touring, onTourDone, leaving,
               ...(practice ? ([['Transcript', 'T']] as const) : []),
               ...(practice ? ([['Hint', 'H']] as const) : []),
               ['Station card', 'I'],
+              ['Notes', 'N'],
               ...(practice ? ([['Type instead', 'K']] as const) : []),
               ['Zoom on patient', 'J'],
               ...(practice ? ([['Pause timer', 'P']] as const) : []),

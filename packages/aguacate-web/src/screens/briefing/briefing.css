@@ -91,24 +91,6 @@
   margin: 0;
 }
 
-.meter--live {
-  height: 6px;
-  margin-top: 8px;
-  border-radius: 99px;
-  background: rgba(57, 84, 103, 0.12);
-  overflow: hidden;
-}
-
-.meter--live span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--slate-300), var(--slate-700));
-  transform-origin: left;
-  transform: scaleX(max(0.04, var(--mic, 0)));
-  transition: transform 60ms linear;
-}
-
 @media (max-width: 640px) {
   .mic-check {
     grid-template-columns: auto 1fr;

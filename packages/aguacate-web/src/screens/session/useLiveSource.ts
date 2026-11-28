@@ -47,6 +47,8 @@ export interface LiveSource {
   preview: LivePreview | null;
   /** Room acoustics on the patient voice; null in demo mode, which has no voice. */
   roomSound: { on: boolean; set: (on: boolean) => void } | null;
+  /** Sets the noise gate of the voice stream (meter scale 0 to 1). Null in demo mode. */
+  setNoiseGate: ((level: number) => void) | null;
 }
 
 interface SourceOptions {
@@ -113,6 +115,7 @@ export const useDemoSource = ({ block, mode, timeLimitSec, ready, onEnd, briefin
     finish,
     preview: { speakNext: demo.speakNext, stopSpeaking: demo.stopSpeaking, setLost: demo.setLost, lastMinute: demo.lastMinute },
     roomSound: null,
+    setNoiseGate: null,
   };
 };
 
@@ -238,5 +241,6 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
     finish,
     preview: null,
     roomSound: { on: session.roomSound, set: session.setRoomSound },
+    setNoiseGate: session.setNoiseGate,
   };
 };

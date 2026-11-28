@@ -645,6 +645,66 @@
     animation: drop-center 160ms var(--ease);
   }
 
+  .toast--sticky {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 8px 7px 16px;
+  }
+
+  .toast--error {
+    box-shadow:
+      inset 3px 0 0 var(--fail),
+      0 8px 24px rgba(29, 42, 51, 0.12);
+  }
+
+  .toast__actions {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .toast__btn {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .toast__close {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .toast__close:hover {
+    background: rgba(29, 42, 51, 0.08);
+    color: var(--ink);
+  }
+
+  @media (max-width: 640px) {
+    .toast--sticky {
+      flex-wrap: wrap;
+      width: calc(100vw - 32px);
+      padding: 10px 8px 8px 16px;
+    }
+
+    .toast__text {
+      flex: 1 1 100%;
+    }
+
+    .toast__actions {
+      flex: 1 1 100%;
+      justify-content: flex-end;
+    }
+  }
+
   /* ---------- Dialog ---------- */
 
   .scrim {

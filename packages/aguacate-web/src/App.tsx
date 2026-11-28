@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { postJson } from '@/app/api';
 import { navigate, useRoute } from '@/app/router';
-import { ToastProvider } from '@/components/Toast';
+import { AppIssueToasts, ToastProvider } from '@/components/Toast';
 import { TEST_TIME_LIMIT_SEC } from '@/lib/labels';
 import { useStudent, type Student } from '@/lib/student';
 import { AdminScreen } from '@/screens/admin';
@@ -114,6 +114,7 @@ const Routes = () => {
 
 export const App = () => (
   <ToastProvider>
+    <AppIssueToasts />
     <Routes />
   </ToastProvider>
 );

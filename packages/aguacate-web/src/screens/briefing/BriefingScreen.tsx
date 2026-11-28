@@ -1,8 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { MicLevel } from '@/components/MicLevel';
 import { Sheet } from '@/components/Sheet';
 import { BLOCK_LABEL, LEVEL_LABEL, MODE_LABEL, type StationChoice } from '@/lib/labels';
+import { readNoiseGatePreference, writeNoiseGatePreference } from '@/lib/noiseGate';
 import { useMicrophone } from '@/lib/useMicrophone';
 
 import './briefing.css';
@@ -23,7 +25,7 @@ export interface BriefingScreenProps {
 const MIC_TEXT = {
   idle: 'The patient talks with you by voice. Allow the microphone to continue.',
   pending: 'Allow the microphone in the browser prompt.',
-  granted: 'Say a few words. The bar moves when the microphone hears you.',
+  granted: 'Say a few words to test the microphone.',
   denied: 'The browser blocked the microphone. Allow it in the site settings next to the address bar, then try again.',
   unsupported: 'This browser cannot use a microphone here. Use a current Chrome, Firefox or Safari over https or localhost.',
 } as const;
@@ -32,7 +34,10 @@ const TEST_NEEDS_MIC = 'Test mode needs the microphone.';
 
 export const BriefingScreen = ({ choice, station, task, timeLimitSec, loading = false, note, onEnter, onBack }: BriefingScreenProps) => {
   const meterRef = useRef<HTMLDivElement>(null);
-  const mic = useMicrophone({ levelTarget: meterRef });
+  const [noiseGate, setNoiseGate] = useState(readNoiseGatePreference);
+  const mic = useMicrophone({ levelTarget: meterRef, threshold: noiseGate });
+  // The live session reads the same preference when it connects.
+  useEffect(() => writeNoiseGatePreference(noiseGate), [noiseGate]);
   const canEnter = mic.status === 'granted' || (choice.mode === 'practice' && (mic.status === 'denied' || mic.status === 'unsupported'));
 
   return (
@@ -75,11 +80,7 @@ export const BriefingScreen = ({ choice, station, task, timeLimitSec, loading = 
               {MIC_TEXT[mic.status]}
               {choice.mode === 'test' && (mic.status === 'denied' || mic.status === 'unsupported') ? ` ${TEST_NEEDS_MIC}` : ''}
             </p>
-            {mic.status === 'granted' && (
-              <div ref={meterRef} className='meter meter--live' aria-hidden='true'>
-                <span />
-              </div>
-            )}
+            {mic.status === 'granted' && <MicLevel levelRef={meterRef} threshold={noiseGate} onThresholdChange={setNoiseGate} heard={mic.talking} />}
           </div>
           {mic.status !== 'granted' && (
             <button className='btn' type='button' disabled={mic.status === 'pending'} onClick={() => void mic.request()}>

@@ -74,10 +74,19 @@ const history = (session: Session, labels: GradeLabels, rubric: Rubric): Raw => 
   const found = facts.filter((f) => elicited(f.id)).reduce((sum, f) => sum + weight(f.redFlag), 0);
   const redFlags = facts.filter((f) => f.redFlag);
 
+  // A right diagnosis shows the student got the information that mattered, so a missed ordinary fact still earns part of its
+  // weight. A missed red flag never does: it stays a gap in safety.
+  const { diagnosisCredit } = rubric.history;
+  const verdict = reportCoverage(session, labels).diagnosis;
+  const credit = verdict === 'match' ? diagnosisCredit.match : verdict === 'related' ? diagnosisCredit.related : 0;
+  const credited = facts.filter((f) => !f.redFlag && !elicited(f.id)).reduce((sum, f) => sum + weight(f.redFlag) * credit, 0);
+
   return {
-    value: total === 0 ? null : found / total,
+    value: total === 0 ? null : (found + credited) / total,
     parts: {
-      weightedCoverage: total === 0 ? 0 : found / total,
+      weightedCoverage: total === 0 ? 0 : (found + credited) / total,
+      rawCoverage: total === 0 ? 0 : found / total,
+      diagnosisCredit: credit,
       factsFound: facts.filter((f) => elicited(f.id)).length,
       factsTotal: facts.length,
       redFlagsFound: redFlags.filter((f) => elicited(f.id)).length,

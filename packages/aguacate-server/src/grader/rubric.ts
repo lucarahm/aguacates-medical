@@ -22,8 +22,14 @@ export const RubricSchema = z.object({
     .object({
       factWeight: weight,
       redFlagWeight: weight,
+      /**
+       * When the working diagnosis is right, an ordinary fact the student did not ask about still counts for this share of its
+       * weight: experts gather less data than novices but reach the diagnosis more often, so a correct diagnosis shows the
+       * information that mattered was there. Red flags get no credit, and a wrong or missing diagnosis gets none.
+       */
+      diagnosisCredit: z.object({ match: unit, related: unit }),
     })
-    .refine(hasWeight, 'history needs at least one positive weight'),
+    .refine((h) => h.factWeight > 0 || h.redFlagWeight > 0, 'history needs at least one positive weight'),
   /** Calgary-Cambridge items. A weight of 0 switches an item off. */
   communication: z.object({
     itemWeights: z.record(z.enum(CALGARY_ITEMS), weight).refine(hasWeight, 'communication needs at least one positive weight'),

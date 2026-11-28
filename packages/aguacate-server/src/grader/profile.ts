@@ -33,7 +33,8 @@ export const skillProfile = (labels: GradeLabels, scores: ScoreResult, rubric: R
     { axis: 'rapport', score: toScore(item('relationship')) },
     { axis: 'explaining', score: toScore(mean([item('explain'), item('close')])) },
     { axis: 'emotions', score: domain('empathy') },
-    { axis: 'facts', score: domain('history') },
+    // The facts axis shows what was asked: the share found before the diagnosis credit of the history score.
+    { axis: 'facts', score: toScore(scores.domains.find((d) => d.domain === 'history')?.parts.rawCoverage ?? null) },
     { axis: 'diagnosis', score: domain('reasoning') },
   ];
 };

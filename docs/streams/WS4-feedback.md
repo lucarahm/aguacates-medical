@@ -116,4 +116,47 @@ A score from 0 to 10 means nothing without anchors. For each domain, write what 
 
 ## Results
 
-_Write your research results here._
+### Status (2026-11-28)
+
+| Goal | State |
+|---|---|
+| Database queries (M1) | done, tested in `packages/aguacate-server/src/db/queries.test.ts` |
+| Feedback screen on mock data (M1) | done, route `#/feedback/<any id>` |
+| Grader, finish route, feedback route (M1, M2) | not started |
+| History, admin, deployment (M3, M4) | not started |
+
+### Database queries
+
+Built on the Drizzle schema of `feat/data`. All functions live in `packages/aguacate-server/src/db/queries.ts` and are listed in the folder `README.md`.
+
+- `identifyStudent` matches on the trimmed, lowercased name plus the birth date, and is safe against two simultaneous requests.
+- `finishSession` accepts only a `started` session. A second call is an error, not an overwrite. The finish route should answer it with a 409.
+- `saveGradeReport` takes the overall band from the `global` domain, stores the grade and marks the session `graded` in one transaction. A second grade replaces the first.
+- `listHistory` returns finished sessions only, newest first, with `overallBand` null until graded.
+- Not yet used by any route: `getStudent`, `markSessionFailed`, `listAdminSessions`.
+- WS3 must pass the case, mask and diagnosis snapshots and the `instructions` string to `insertSession`.
+
+### Feedback screen
+
+Files in `packages/aguacate-web/src/screens/feedback/`. It runs on mock data from `mock.ts`, a chest-pain patient who minimizes. `loadFeedback()` in `FeedbackScreen.tsx` is the single place to swap for `GET /api/sessions/:id/feedback`.
+
+- Radar chart: one axis per domain, three rings labelled Fail, Borderline and Pass, no numbers. The student only gets bands, so each domain sits on the ring of its band.
+- Emotion timeline: the four dimensions over time. Dots mark the empathy and communication findings that carry a timestamp and a quote.
+- Domain cards show the findings listed in `evidenceIds`, with quote, time and reasoning.
+- Facts found and missed come from findings with a `factId`. Red flags are tagged.
+- Reasoning: the student's report next to the expected result.
+- Patient consistency notes appear only when the server sends flags. The mock has none, so this part is not yet seen rendering.
+- Charts use Recharts directly, not the shadcn chart wrapper, because the wrapper needs `lib/utils` (WS0). Restyling later is a local change.
+
+### Contract gap for the integrator
+
+`StudentFeedback` carries bands and findings only. The screen also needs the fact topics and red-flag marks, the student's report, the expected result and the state log for the timeline. The mock supplies them through `FeedbackData` in `types.ts`.
+
+Proposal: the feedback route returns `{ feedback, stateLog, facts, report, expected }`, built from the session row and its case snapshot. Needs a decision before the route is built.
+
+### Open
+
+- Grader: model, schema approach, timing and cost are still to be measured.
+- Rubric anchors, feedback principles and the paper sketch of the screen are not written.
+- Deployment: domain, VPS and Compose are not chosen.
+- Tooling: in the sandboxed agent shell `node` is not on the PATH, so `bun run script:verify` fails there. Run it in a normal terminal before pushing.

@@ -32,6 +32,7 @@ const find = {
 
 export const mockFeedback: FeedbackData = {
   stationTitle: 'Chest tightness on exertion',
+  patient: { name: 'Karl Huber', age: 52, sex: 'male', job: 'Truck driver' },
   feedback: {
     sessionId: id(900),
     overallBand: 'borderline',

@@ -33,8 +33,8 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
   const data = stateLog.map((e) => ({ at: e.at, ...e.state }));
 
   return (
-    <div>
-      <div className='h-72 w-full' role='img' aria-label='Patient emotional state over the session'>
+    <div className='flex h-full min-h-0 flex-col'>
+      <div className='min-h-0 flex-1' role='img' aria-label='Patient emotional state over the session'>
         <ResponsiveContainer width='100%' height='100%'>
           <LineChart data={data} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
             <CartesianGrid stroke='#e5e5ea' vertical={false} />
@@ -67,7 +67,7 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <ul className='mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-neutral-600'>
+      <ul className='mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600'>
         {EMOTION_DIMENSIONS.map((dim) => (
           <li key={dim} className='flex items-center gap-2'>
             <span className='inline-block h-0.5 w-5' style={{ backgroundColor: COLORS[dim] }} />
@@ -79,17 +79,6 @@ export const EmotionTimeline = ({ stateLog, moments }: EmotionTimelineProps) => 
           Key line
         </li>
       </ul>
-      <ol className='mt-4 space-y-2 text-sm'>
-        {moments.map((m) => (
-          <li key={m.id} className='flex gap-3'>
-            <span className='w-10 shrink-0 font-mono text-neutral-500'>{m.at === null ? '' : formatTime(m.at)}</span>
-            <span>
-              <span className='text-neutral-900'>&ldquo;{m.quote}&rdquo;</span>
-              <span className='text-neutral-600'> {m.reasoning}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 };

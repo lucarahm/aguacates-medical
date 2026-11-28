@@ -140,19 +140,20 @@ Built on the Drizzle schema of `feat/data`. All functions live in `packages/agua
 
 Files in `packages/aguacate-web/src/screens/feedback/`. It runs on mock data from `mock.ts`, a chest-pain patient who minimizes. `loadFeedback()` in `FeedbackScreen.tsx` is the single place to swap for `GET /api/sessions/:id/feedback`.
 
-- Radar chart: one axis per domain, three rings labelled Fail, Borderline and Pass, no numbers. The student only gets bands, so each domain sits on the ring of its band.
-- Emotion timeline: the four dimensions over time. Dots mark the empathy and communication findings that carry a timestamp and a quote.
-- Domain cards show the findings listed in `evidenceIds`, with quote, time and reasoning.
-- Facts found and missed come from findings with a `factId`. Red flags are tagged.
-- Reasoning: the student's report next to the expected result.
-- Patient consistency notes appear only when the server sends flags. The mock has none, so this part is not yet seen rendering.
+The first screen holds everything the student needs, split into a factual and an emotional side. The rest is below the fold.
+
+- Summary strip: overall band (the `global` domain), its summary, and the four skill bands. "Global" is shown as "Overall" and "history" as "History taking" in the UI copy only.
+- Factual side, the case file (`CaseFile.tsx`): the expected diagnosis next to the student's, then a checklist of what the patient had. Each fact is ticked or open from the findings with a `factId`, with the time asked. Missed red flags are tinted, and missed facts show the grader's reasoning.
+- Emotional side: the radar chart (four skills, three rings, no numbers, dots coloured by band) and the emotion timeline of the four dimensions. Dots mark the empathy and communication findings that carry a timestamp and a quote.
+- Below the fold: evidence quotes per skill from `evidenceIds`, the key moments list, patient consistency notes (only when the server sends flags; the mock has none), and the student's report next to the expected result.
 - Charts use Recharts directly, not the shadcn chart wrapper, because the wrapper needs `lib/utils` (WS0). Restyling later is a local change.
+- Not modelled yet: pertinent negatives (`present: false`) in the checklist.
 
 ### Contract gap for the integrator
 
-`StudentFeedback` carries bands and findings only. The screen also needs the fact topics and red-flag marks, the student's report, the expected result and the state log for the timeline. The mock supplies them through `FeedbackData` in `types.ts`.
+`StudentFeedback` carries bands and findings only. The screen also needs the fact topics and red-flag marks, the patient's name, age and job, the student's report, the expected result and the state log for the timeline. The mock supplies them through `FeedbackData` in `types.ts`.
 
-Proposal: the feedback route returns `{ feedback, stateLog, facts, report, expected }`, built from the session row and its case snapshot. Needs a decision before the route is built.
+Proposal: the feedback route returns `{ feedback, patient, stateLog, facts, report, expected }`, built from the session row and its case snapshot. Needs a decision before the route is built.
 
 ### Open
 

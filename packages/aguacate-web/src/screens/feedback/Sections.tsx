@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import type { Band } from '@aguacate/shared';
 
 import { findingsFor } from './findings';
-import { BAND_DOT, BAND_LABELS, BAND_TEXT, BAND_TINT, DOMAIN_HINTS, DOMAIN_LABELS, formatTime } from './format';
+import { BAND_DOT, BAND_LABELS, BAND_TEXT, BAND_TINT, DOMAIN_LABELS, formatTime } from './format';
 
-import type { FeedbackData, FeedbackDomain } from './types';
+import type { FeedbackData, FeedbackDomain, FeedbackFinding } from './types';
 
 export const CARD = 'rounded-lg border border-neutral-200 bg-white';
 
@@ -26,17 +26,6 @@ export const BandPill = ({ band }: { band: Band }) => (
   </span>
 );
 
-export const DomainRow = ({ domain }: { domain: FeedbackDomain }) => (
-  <div className='grid flex-[1_0_auto] grid-cols-[minmax(0,1fr)_auto] content-center gap-x-4 px-6 py-4'>
-    <div>
-      <p className='font-medium text-neutral-900'>{DOMAIN_LABELS[domain.domain]}</p>
-      <p className='text-xs text-neutral-500'>{DOMAIN_HINTS[domain.domain]}</p>
-    </div>
-    <BandPill band={domain.band} />
-    <p className='col-span-2 mt-2 text-sm leading-relaxed text-neutral-600'>{domain.summary}</p>
-  </div>
-);
-
 export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data: FeedbackData }) => {
   const evidence = findingsFor(domain, data.feedback.findings).filter((f) => f.quote !== null);
 
@@ -46,6 +35,7 @@ export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data:
         <h3 className='font-medium text-neutral-900'>{DOMAIN_LABELS[domain.domain]}</h3>
         <BandPill band={domain.band} />
       </header>
+      <p className='mt-1 text-sm text-neutral-600'>{domain.summary}</p>
       <ul className='mt-3 space-y-3'>
         {evidence.map((f) => (
           <li key={f.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm'>
@@ -61,52 +51,6 @@ export const DomainEvidence = ({ domain, data }: { domain: FeedbackDomain; data:
         {evidence.length === 0 && <li className='text-sm text-neutral-500'>No quotes for this domain.</li>}
       </ul>
     </article>
-  );
-};
-
-export const FactCoverage = ({ data }: { data: FeedbackData }) => {
-  const byFact = data.feedback.findings.flatMap((f) => {
-    const fact = data.facts.find((x) => x.id === f.factId);
-    return fact ? [{ finding: f, fact }] : [];
-  });
-  const missed = byFact.filter((x) => !x.finding.elicited).toSorted((a, b) => Number(b.fact.redFlag) - Number(a.fact.redFlag));
-  const found = byFact.filter((x) => x.finding.elicited);
-
-  return (
-    <div className='grid gap-8 md:grid-cols-2'>
-      <div>
-        <h3 className='mb-3 text-sm font-medium text-neutral-500'>
-          Missed, {missed.length} of {byFact.length}
-        </h3>
-        <ul className='space-y-2'>
-          {missed.map(({ finding, fact }) => (
-            <li key={finding.id} className='rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm'>
-              <p className='flex flex-wrap items-center gap-2 text-neutral-900'>
-                {fact.topic}
-                {fact.redFlag && (
-                  <span className='rounded px-1.5 py-0.5 text-xs font-medium' style={{ color: BAND_TEXT.fail, backgroundColor: BAND_TINT.fail }}>
-                    Red flag
-                  </span>
-                )}
-              </p>
-              <p className='mt-1 text-neutral-600'>{finding.reasoning}</p>
-            </li>
-          ))}
-          {missed.length === 0 && <li className='text-sm text-neutral-600'>You found every fact.</li>}
-        </ul>
-      </div>
-      <div>
-        <h3 className='mb-3 text-sm font-medium text-neutral-500'>Found</h3>
-        <ul className='divide-y divide-neutral-100'>
-          {found.map(({ finding, fact }) => (
-            <li key={finding.id} className='flex items-baseline justify-between gap-3 py-2.5 text-sm'>
-              <span className='text-neutral-900'>{fact.topic}</span>
-              {finding.at !== null && <span className='font-mono text-xs text-neutral-500'>{formatTime(finding.at)}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 };
 
@@ -161,4 +105,25 @@ export const ReasoningCompare = ({ data }: { data: FeedbackData }) => (
     <Compare label='Differentials' student={data.studentReport.differentials} expected={data.expected.differentials} />
     <Compare label='Next steps' student={data.studentReport.nextSteps} expected={data.expected.nextSteps} />
   </div>
+);
+
+export const DomainChip = ({ domain }: { domain: FeedbackDomain }) => (
+  <div className='flex items-center justify-between gap-3'>
+    <span className='text-sm text-neutral-700'>{DOMAIN_LABELS[domain.domain]}</span>
+    <BandPill band={domain.band} />
+  </div>
+);
+
+export const KeyMoments = ({ moments }: { moments: FeedbackFinding[] }) => (
+  <ol className='space-y-2 text-sm'>
+    {moments.map((m) => (
+      <li key={m.id} className='flex gap-3 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2.5'>
+        <span className='w-10 shrink-0 pt-0.5 font-mono text-xs text-neutral-500'>{m.at === null ? '' : formatTime(m.at)}</span>
+        <span>
+          <span className='text-neutral-900'>&ldquo;{m.quote}&rdquo;</span>
+          <span className='block text-neutral-600'>{m.reasoning}</span>
+        </span>
+      </li>
+    ))}
+  </ol>
 );

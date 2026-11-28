@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { navigate } from '@/app/router';
 
 import { BandRadar } from './BandRadar';
+import { CaseFile } from './CaseFile';
 import { EmotionTimeline } from './EmotionTimeline';
 import { keyMoments } from './findings';
-import { BAND_DOT, BAND_TEXT, BAND_LABELS } from './format';
+import { BAND_DOT, BAND_LABELS, BAND_TEXT } from './format';
 import { mockFeedback } from './mock';
-import { CARD, ConsistencyNotes, DomainEvidence, DomainRow, FactCoverage, ReasoningCompare, Section } from './Sections';
+import { CARD, ConsistencyNotes, DomainChip, DomainEvidence, KeyMoments, ReasoningCompare, Section } from './Sections';
 
 import type { FeedbackData } from './types';
 
@@ -23,8 +24,7 @@ const loadFeedback = (): Promise<FeedbackData> => new Promise((resolve) => setTi
 const SECTIONS = [
   { id: 'summary', label: 'Summary' },
   { id: 'evidence', label: 'Evidence' },
-  { id: 'emotions', label: 'Patient emotions' },
-  { id: 'facts', label: 'Facts' },
+  { id: 'moments', label: 'Key moments' },
   { id: 'reasoning', label: 'Reasoning' },
 ];
 
@@ -96,26 +96,39 @@ export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
       <Toolbar station={data.stationTitle} />
 
       <div className='mx-auto max-w-6xl px-6'>
-        <section
-          id='summary'
-          className='grid min-h-[600px] grid-rows-[minmax(0,1fr)] gap-5 py-5 lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
-          <div className='flex min-h-0 flex-col gap-5'>
-            <div className={`${CARD} p-5`}>
-              <p className='text-sm font-medium text-neutral-500'>Overall result</p>
-              <p className='mt-1 flex items-center gap-2 text-2xl font-semibold' style={{ color: BAND_TEXT[band] }}>
+        <section id='summary' className='flex min-h-[680px] flex-col gap-4 py-4 lg:h-[calc(100vh-3.5rem)]'>
+          <div className={`${CARD} grid items-center gap-x-8 gap-y-3 px-5 py-4 lg:grid-cols-[11rem_minmax(0,1fr)_minmax(0,20rem)]`}>
+            <div>
+              <p className='text-xs font-medium text-neutral-500'>Overall result</p>
+              <p className='mt-0.5 flex items-center gap-2 text-2xl font-semibold' style={{ color: BAND_TEXT[band] }}>
                 <span className='h-2.5 w-2.5 rounded-full' style={{ backgroundColor: BAND_DOT[band] }} />
                 {BAND_LABELS[band]}
               </p>
-              {overall && <p className='mt-4 max-w-xl leading-relaxed text-neutral-700'>{overall.summary}</p>}
             </div>
-            <div className={`${CARD} flex min-h-0 flex-1 flex-col divide-y divide-neutral-100 overflow-auto`}>
+            {overall && <p className='text-sm leading-relaxed text-neutral-700'>{overall.summary}</p>}
+            <div className='grid grid-cols-1 gap-y-1.5'>
               {skills.map((d) => (
-                <DomainRow key={d.domain} domain={d} />
+                <DomainChip key={d.domain} domain={d} />
               ))}
             </div>
           </div>
-          <div className={`${CARD} min-h-[420px] p-4`}>
-            <BandRadar domains={data.feedback.domains} />
+
+          <div className='grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+            <CaseFile data={data} />
+            <div className='flex min-h-0 flex-col gap-4'>
+              <div className={`${CARD} flex min-h-[260px] flex-[3] flex-col p-4`}>
+                <h2 className='text-sm font-semibold text-neutral-900'>Your skills</h2>
+                <div className='min-h-0 flex-1'>
+                  <BandRadar domains={data.feedback.domains} />
+                </div>
+              </div>
+              <div className={`${CARD} flex min-h-[220px] flex-[2] flex-col p-4`}>
+                <h2 className='mb-2 text-sm font-semibold text-neutral-900'>How the patient felt</h2>
+                <div className='min-h-0 flex-1'>
+                  <EmotionTimeline stateLog={data.stateLog} moments={moments} />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -128,12 +141,8 @@ export const FeedbackScreen = ({ sessionId }: FeedbackScreenProps) => {
             </div>
           </Section>
 
-          <Section id='emotions' title='How the patient felt' hint='The patient state during the consultation. Dots mark the lines that mattered.'>
-            <EmotionTimeline stateLog={data.stateLog} moments={moments} />
-          </Section>
-
-          <Section id='facts' title='Facts you found and missed' hint='Red flags are listed first.'>
-            <FactCoverage data={data} />
+          <Section id='moments' title='Key moments' hint='The dots on the timeline: lines that changed how the patient felt.'>
+            <KeyMoments moments={moments} />
           </Section>
 
           {data.feedback.patientConsistency.length > 0 && (

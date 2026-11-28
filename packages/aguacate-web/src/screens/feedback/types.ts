@@ -1,4 +1,4 @@
-import type { StateLogEntry, StudentFeedback, StudentReport } from '@aguacate/shared';
+import type { Demographics, StateLogEntry, StudentFeedback, StudentReport } from '@aguacate/shared';
 
 export interface FeedbackFact {
   id: string;
@@ -15,6 +15,7 @@ export interface ExpectedResult {
 /** What the screen needs: the derived feedback plus the context to name facts and show the curve. */
 export interface FeedbackData {
   stationTitle: string;
+  patient: Pick<Demographics, 'name' | 'age' | 'sex' | 'job'>;
   feedback: StudentFeedback;
   stateLog: StateLogEntry[];
   facts: FeedbackFact[];

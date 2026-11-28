@@ -29,7 +29,8 @@ export interface PatientDeps {
 }
 
 // TODO: remove stub
-const voiceFor = (item: CaseAggregate): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'coral' : 'ash');
+// marin and cedar are the most natural-sounding realtime voices.
+const voiceFor = (item: CaseAggregate): Voice => item.voice ?? (item.demographics.sex === 'female' ? 'marin' : 'cedar');
 
 /** Builds the routes on top of injected dependencies, so tests run with an in-memory database and no OpenAI call. */
 export const createPatientRoutes = (resolve: () => PatientDeps) =>

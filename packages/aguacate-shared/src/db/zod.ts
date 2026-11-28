@@ -39,6 +39,17 @@ const maskRefine = {
   frustrationSensitivity: sensitivity,
   understandingSensitivity: sensitivity,
   rapportThreshold: level,
+  // Optional: snapshots stored before these fields existed must still parse.
+  delivery: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? null),
+  sampleLines: strings.nullish().transform((v) => v ?? null),
+  // Team decision: every patient speaks at 1.0. Older snapshots with other values parse as 1.
+  speechSpeed: z
+    .number()
+    .nullish()
+    .transform((v) => (v == null ? null : 1)),
 };
 export const MaskSchema = createSelectSchema(masks, maskRefine);
 export const MaskInsertSchema = createInsertSchema(masks, maskRefine);

@@ -5,10 +5,12 @@ import type { Object3D } from 'three';
 
 import type { Mood, SessionPhase } from '@aguacate/shared';
 
+import { createLookAround } from './camera/lookAround';
 import { frameStudentView } from './camera/studentView';
 import { createEntrance, entranceDuration } from './patient/entrance';
 import { loadPatient } from './patient/loadPatient';
 import { loadConsultationRoom } from './room';
+import { studentLookAt } from './room/layout';
 
 import type { PatientModel } from './patient/loadPatient';
 
@@ -19,6 +21,8 @@ export interface PatientSceneProps {
   onSeated: () => void;
   /** Called once if the room or the patient cannot be loaded or drawn. */
   onError?: () => void;
+  /** Mouse look-around from the student's chair, with a spring back to the default view. Default true. */
+  lookAround?: boolean;
 }
 
 const disposeMeshes = (scene: Object3D) => {
@@ -41,11 +45,12 @@ export const ConsultationView = ({
   phase,
   onSeated,
   onError,
+  lookAround = true,
   model,
   replayKey = 0,
 }: PatientSceneProps & { model: PatientModel; replayKey?: number }) => {
   const container = useRef<HTMLDivElement>(null);
-  const latest = useRef({ phase, onSeated, replayKey });
+  const latest = useRef({ phase, onSeated, replayKey, lookAround });
   const [result, setResult] = useState<{ model: PatientModel; status: 'ready' | 'error' }>();
   const status = result?.model === model ? result.status : 'loading';
   const errorRef = useRef(onError);
@@ -61,8 +66,8 @@ export const ConsultationView = ({
   }, [status]);
 
   useEffect(() => {
-    latest.current = { phase, onSeated, replayKey };
-  }, [phase, onSeated, replayKey]);
+    latest.current = { phase, onSeated, replayKey, lookAround };
+  }, [phase, onSeated, replayKey, lookAround]);
 
   useEffect(() => {
     const element = container.current!;
@@ -106,6 +111,7 @@ export const ConsultationView = ({
       observer.observe(element);
       resize();
 
+      const look = createLookAround(element);
       const entrance = createEntrance(patient.rig);
       let elapsed = 0;
       let previous = performance.now();
@@ -134,6 +140,8 @@ export const ConsultationView = ({
           elapsed += dt;
           patient.rig.apply(entrance.sample(elapsed));
         }
+        look.setEnabled(current.lookAround);
+        look.update(camera, studentLookAt, dt, now);
         renderer.render(scene, camera);
         if (current.phase === 'entering' && elapsed >= entranceDuration && !reportedSeated) {
           reportedSeated = true;
@@ -143,6 +151,7 @@ export const ConsultationView = ({
 
       dispose = () => {
         renderer.setAnimationLoop(null);
+        look.dispose();
         observer.disconnect();
         disposeMeshes(scene);
         renderer.dispose();

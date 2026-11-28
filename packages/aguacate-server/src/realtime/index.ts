@@ -1,7 +1,7 @@
 import { env } from '../env';
 
-const REALTIME_MODEL = 'gpt-realtime-2.1';
-const REALTIME_MODEL_MINI = 'gpt-realtime-2.1-mini';
+/** Team decision: every patient speaks at speed 1.0; other speeds sound unnatural. */
+const VOICE_SPEED = 1;
 const CLIENT_SECRETS_URL = 'https://api.openai.com/v1/realtime/client_secrets';
 
 interface ClientSecretResponse {
@@ -17,7 +17,8 @@ export interface MintEphemeralKeyInput {
 
 export interface MintEphemeralKeyArgs extends MintEphemeralKeyInput {
   enableStateTool?: boolean;
-  model?: typeof REALTIME_MODEL | typeof REALTIME_MODEL_MINI;
+  /** Defaults to REALTIME_MODEL from the environment. */
+  model?: string;
 }
 
 export type RealtimeErrorCode = 'missing_api_key' | 'invalid_input' | 'upstream_failed';
@@ -45,7 +46,7 @@ export const mintEphemeralKey = async ({
   voice,
   instructions,
   enableStateTool = true,
-  model = REALTIME_MODEL,
+  model = env.REALTIME_MODEL,
 }: MintEphemeralKeyArgs): Promise<EphemeralKey> => {
   const apiKey = env.OPENAI_API_KEY;
 
@@ -99,6 +100,7 @@ export const mintEphemeralKey = async ({
           },
           output: {
             voice,
+            speed: VOICE_SPEED,
           },
         },
       },

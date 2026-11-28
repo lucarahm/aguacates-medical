@@ -45,6 +45,8 @@ export interface LiveSource {
   sendText: (text: string) => void;
   finish: (reason: EndReason) => void;
   preview: LivePreview | null;
+  /** Room acoustics on the patient voice; null in demo mode, which has no voice. */
+  roomSound: { on: boolean; set: (on: boolean) => void } | null;
 }
 
 interface SourceOptions {
@@ -110,6 +112,7 @@ export const useDemoSource = ({ block, mode, timeLimitSec, ready, onEnd, briefin
     sendText: demo.sendText,
     finish,
     preview: { speakNext: demo.speakNext, stopSpeaking: demo.stopSpeaking, setLost: demo.setLost, lastMinute: demo.lastMinute },
+    roomSound: null,
   };
 };
 
@@ -211,5 +214,6 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
     sendText: session.sendText,
     finish,
     preview: null,
+    roomSound: { on: session.roomSound, set: session.setRoomSound },
   };
 };

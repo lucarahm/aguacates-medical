@@ -8,6 +8,13 @@
       "when": 1795863507951,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795880120285,
+      "tag": "0001_redundant_peter_parker",
+      "breakpoints": true
     }
   ]
 }

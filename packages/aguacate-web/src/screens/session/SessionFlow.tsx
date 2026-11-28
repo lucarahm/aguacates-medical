@@ -6,6 +6,7 @@ import { navigate } from '@/app/router';
 import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
 import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labels';
+import { PatientScene, preloadScene } from '@/scene';
 
 import {
   StartSessionResponseSchema,
@@ -54,9 +55,17 @@ const requestStart = (studentId: string, { block, level, mode }: StationChoice) 
 
 const isUnknownStudent = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('student not found');
 
-const OverScene = ({ choice, children }: { choice: StationChoice; children: ReactNode }) => (
+const noop = () => {};
+
+const OverScene = ({ choice, room = false, children }: { choice: StationChoice; room?: boolean; children: ReactNode }) => (
   <div className='screen sheet-screen'>
-    <div className='sheet-bg' aria-hidden='true' />
+    {room ? (
+      <div className='sheet-room' aria-hidden='true'>
+        <PatientScene phase='briefing' mood='neutral' speaking={null} onSeated={noop} lookAround={false} />
+      </div>
+    ) : (
+      <div className='sheet-bg' aria-hidden='true' />
+    )}
     <MenuBar label='Session menu bar'>
       <span className='menubar__brand'>
         <Logo className='menubar__logo' />
@@ -71,6 +80,13 @@ const OverScene = ({ choice, children }: { choice: StationChoice; children: Reac
 export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps) => {
   const [step, setStep] = useState<Step>({ name: 'select' });
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
+
+  // Fetch the room and patient models while the student checks the microphone.
+  useEffect(() => {
+    if (briefingChoice) {
+      preloadScene();
+    }
+  }, [briefingChoice]);
   // Read through a ref: identifying again replaces the student, which must not restart the request.
   const identity = useRef({ student, onIdentify });
 
@@ -133,7 +149,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
       const { choice, start } = step;
       const script = DEMO_SCRIPTS[choice.block];
       return (
-        <OverScene choice={choice}>
+        <OverScene choice={choice} room>
           <BriefingScreen
             choice={choice}
             station={start?.briefing.station ?? script.station}

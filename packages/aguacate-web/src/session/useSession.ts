@@ -16,6 +16,8 @@ import {
   type TranscriptEntry,
 } from '@aguacate/shared';
 
+import { createRoomSound, readRoomSoundPreference, writeRoomSoundPreference, type RoomSound } from './roomSound';
+
 export type ConnectionStatus = 'connecting' | 'live' | 'lost';
 
 /** Debug data only: end of student speech to first audible patient audio. */
@@ -48,6 +50,9 @@ export interface SessionController {
   togglePause: () => void;
   extend: (seconds: number) => void;
   end: (reason: EndReason) => SessionRecord;
+  /** Room acoustics on the patient voice, stored per browser. */
+  roomSound: boolean;
+  setRoomSound: (on: boolean) => void;
 }
 
 interface RealtimeEvent {
@@ -118,6 +123,9 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioFrameRef = useRef<number | null>(null);
+  const roomRef = useRef<RoomSound | null>(null);
+  const [roomSound, setRoomSoundState] = useState(readRoomSoundPreference);
+  const roomSoundRef = useRef(roomSound);
   const stateRef = useRef<EmotionalState>(defaultState);
   const moodRef = useRef<Mood>('neutral');
   const transcriptRef = useRef<TranscriptEntry[]>([]);
@@ -162,6 +170,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       cancelAnimationFrame(audioFrameRef.current);
       audioFrameRef.current = null;
     }
+    roomRef.current = null;
     if (audioContextRef.current) {
       void audioContextRef.current.close();
       audioContextRef.current = null;
@@ -424,7 +433,9 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
         analyser.fftSize = 1024;
         const source = audioContext.createMediaElementSource(audio);
         source.connect(analyser);
-        analyser.connect(audioContext.destination);
+        const room = createRoomSound(audioContext, audioContext.destination, roomSoundRef.current);
+        source.connect(room.input);
+        roomRef.current = room;
         audioContextRef.current = audioContext;
         void audioContext.resume().catch(() => {
           console.warn('Browser suspended the patient audio context until user interaction');
@@ -635,6 +646,13 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     [closeConnection],
   );
 
+  const setRoomSound = useCallback((on: boolean) => {
+    roomSoundRef.current = on;
+    roomRef.current?.setEnabled(on);
+    writeRoomSoundPreference(on);
+    setRoomSoundState(on);
+  }, []);
+
   return {
     phase,
     state,
@@ -652,5 +670,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     togglePause,
     extend,
     end,
+    roomSound,
+    setRoomSound,
   };
 };

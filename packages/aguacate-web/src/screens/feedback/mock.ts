@@ -42,6 +42,16 @@ const draft: MockDraft = {
     sessionId: id(900),
     overallBand: 'borderline',
     overallScore: 6,
+    profile: [
+      { axis: 'opening', score: 9 },
+      { axis: 'gathering', score: 6 },
+      { axis: 'structure', score: 7 },
+      { axis: 'rapport', score: 5 },
+      { axis: 'explaining', score: 6 },
+      { axis: 'emotions', score: 6 },
+      { axis: 'facts', score: 5 },
+      { axis: 'diagnosis', score: 7 },
+    ],
     domains: [
       {
         domain: 'history',

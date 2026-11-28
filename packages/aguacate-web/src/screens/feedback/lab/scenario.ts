@@ -81,6 +81,21 @@ const EXTRA_HINTS: Hint[] = [
   { domain: 'history', at: null, quote: null, advice: 'Close with an open question such as "Is there anything else you are worried about?"' },
 ];
 
+/** Communication items vary a little around the communication score, as real item ratings do. */
+const COMMUNICATION_SPREAD = { opening: 2, gathering: -1, structure: 0, rapport: -2, explaining: 1 } as const;
+
+const clamp10 = (v: number) => Math.min(10, Math.max(0, v));
+
+const profileOf = (scenario: Scenario): StudentFeedback['profile'] => [
+  ...(Object.entries(COMMUNICATION_SPREAD) as [keyof typeof COMMUNICATION_SPREAD, number][]).map(([axis, offset]) => ({
+    axis,
+    score: clamp10(scenario.scores.communication + offset),
+  })),
+  { axis: 'emotions', score: scenario.scores.empathy },
+  { axis: 'facts', score: scenario.scores.history },
+  { axis: 'diagnosis', score: scenario.scores.reasoning },
+];
+
 export const overallOf = (scenario: Scenario): number =>
   scenario.overall ?? Math.round(SKILLS.reduce((sum, { key }) => sum + scenario.scores[key] * OVERALL_WEIGHTS[key], 0));
 
@@ -124,6 +139,7 @@ export const buildState = (scenario: Scenario): FeedbackState => {
         : [],
     hints: [...sample.feedback.hints, ...EXTRA_HINTS].slice(0, scenario.hints),
     teacherFeedback: scenario.teacherFeedback ? sample.feedback.teacherFeedback : '',
+    profile: profileOf(scenario),
   };
 
   const data: FeedbackData = {

@@ -44,4 +44,5 @@ export const toStudentFeedback = (grade: StoredGrade, session: Session): Student
     hints: grade.payload.hints,
     teacherFeedback: grade.payload.teacherFeedback,
     context: feedbackContext(session),
+    profile: grade.payload.profile,
   });

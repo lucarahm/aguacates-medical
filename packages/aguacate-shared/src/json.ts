@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { BANDS, CHANNELS, DOMAINS, MOODS, SEXES, SPEAKERS, TONES } from './enums';
+import { BANDS, CHANNELS, DOMAINS, MOODS, PROFILE_AXES, SEXES, SPEAKERS, TONES } from './enums';
 
 const level = z.number().min(0).max(10);
 const at = z.number().int().nonnegative();
@@ -112,6 +112,16 @@ export const RubricRefSchema = z.object({
 });
 export type RubricRef = z.infer<typeof RubricRefSchema>;
 
+/**
+ * One axis of the skill profile, 0 to 10. Null when the session gives nothing to judge it on, for example a Calgary-Cambridge
+ * item the rubric switched off. Computed in code from the grader's labels when the session is graded.
+ */
+export const ProfileScoreSchema = z.object({
+  axis: z.enum(PROFILE_AXES),
+  score: z.number().int().min(0).max(10).nullable(),
+});
+export type ProfileScore = z.infer<typeof ProfileScoreSchema>;
+
 /** Stored in grade_reports.payload. The defaults let grades stored before these fields existed still parse. */
 export const GradePayloadSchema = z.object({
   domains: z.array(DomainScoreSchema),
@@ -121,6 +131,7 @@ export const GradePayloadSchema = z.object({
   teacherFeedback: z.string().default(''),
   tones: z.array(TurnToneSchema).default([]),
   rubric: RubricRefSchema.nullable().default(null),
+  profile: z.array(ProfileScoreSchema).default([]),
 });
 export type GradePayload = z.infer<typeof GradePayloadSchema>;
 export type GradePayloadInput = z.input<typeof GradePayloadSchema>;

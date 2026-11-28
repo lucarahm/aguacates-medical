@@ -284,6 +284,7 @@ classDiagram
       teacherFeedback: string
       tones: TurnTone[]
       rubric: RubricRef?
+      profile: ProfileScore[]
     }
     class DomainScore {
       domain: Domain

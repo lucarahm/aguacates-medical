@@ -249,3 +249,18 @@ describe('one overall formula', () => {
     expect(defaultRubric().global.weights).toEqual({ ...OVERALL_WEIGHTS });
   });
 });
+
+describe('skill profile', () => {
+  test('eight axes from the Calgary-Cambridge ratings and the domain scores', async () => {
+    const { skillProfile } = await import('./profile');
+    const profile = Object.fromEntries(skillProfile(fixtureLabels(), run()).map((p) => [p.axis, p.score]));
+    expect(profile).toEqual({ opening: 10, gathering: 5, structure: 5, rapport: 5, explaining: 8, emotions: 6, facts: 5, diagnosis: 5 });
+  });
+
+  test('an item the model did not rate gives a null axis instead of a zero', async () => {
+    const { skillProfile } = await import('./profile');
+    const labels = fixtureLabels();
+    labels.communication = labels.communication.filter((c) => c.item !== 'initiate');
+    expect(skillProfile(labels, run()).find((p) => p.axis === 'opening')?.score).toBeNull();
+  });
+});

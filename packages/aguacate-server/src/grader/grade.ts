@@ -3,6 +3,7 @@ import { GradePayloadSchema, type GradePayload, type Hint, type Session } from '
 import { GRADER_DEFAULTS } from './config';
 import { ReportMatchSchema, TranscriptLabelsSchema, type GradeLabels, type ReportMatch, type TranscriptLabels, type TurnTone } from './labels';
 import { callStructured, LlmError, type LlmConfig, type LlmUsage, type SpendGuard } from './openai';
+import { skillProfile } from './profile';
 import { buildLabelsPrompt, buildReportPrompt } from './prompts/labels';
 import { buildWritingPrompt } from './prompts/writing';
 import { verifyQuotes } from './quotes';
@@ -150,6 +151,7 @@ export const assemblePayload = (input: {
     teacherFeedback: writing?.teacherFeedback ?? '',
     tones: labels.tones,
     rubric: scores.rubric,
+    profile: skillProfile(labels, scores),
   });
 };
 

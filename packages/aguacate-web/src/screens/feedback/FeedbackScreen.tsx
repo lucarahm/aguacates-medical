@@ -170,8 +170,8 @@ const Report = ({ data }: { data: FeedbackData }) => {
           <ScoreRows domains={skills} />
         </Pane>
 
-        <Pane id='skills' title='Your skills' meta='0 to 10' className='feedback-chart-pane feedback-chart-pane--radar'>
-          <BandRadar domains={feedback.domains} />
+        <Pane id='skills' title='Your skills' meta='The profile behind your scores' className='feedback-chart-pane feedback-chart-pane--radar'>
+          <BandRadar feedback={feedback} />
         </Pane>
 
         {caseFile && <CaseFile context={caseFile} feedback={feedback} />}

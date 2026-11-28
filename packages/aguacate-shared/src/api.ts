@@ -12,6 +12,7 @@ import {
   HintSchema,
   IsoDateTimeSchema,
   PatientConsistencyFlagSchema,
+  ProfileScoreSchema,
   StateLogEntrySchema,
   StudentReportSchema,
   UuidSchema,
@@ -97,6 +98,8 @@ export const StudentFeedbackSchema = z.object({
   hints: z.array(HintSchema),
   teacherFeedback: z.string(),
   context: FeedbackContextSchema,
+  /** The skill profile behind the four domain scores, shown on the radar. */
+  profile: z.array(ProfileScoreSchema),
 });
 export type StudentFeedback = z.infer<typeof StudentFeedbackSchema>;
 

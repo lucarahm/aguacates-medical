@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 
-import { StudentFeedbackSchema, type Session } from '@aguacate/shared';
+import { FinishSessionRequestSchema, StudentFeedbackSchema, type Session } from '@aguacate/shared';
 
 import { finishSession, identifyStudent, insertSession, openDatabase } from '../db';
 import { toStudentFeedback } from './bands';
@@ -56,7 +56,7 @@ const setup = (grade: (session: Session) => Promise<GradeOutput> = async (s) => 
     '/api',
     createGradeRoutes(() => deps),
   );
-  const record = {
+  const record = FinishSessionRequestSchema.parse({
     sessionId: fixture.id,
     liveAt: fixture.liveAt,
     endedAt: fixture.endedAt,
@@ -64,7 +64,7 @@ const setup = (grade: (session: Session) => Promise<GradeOutput> = async (s) => 
     transcript: fixture.transcript,
     stateLog: fixture.stateLog,
     report: fixture.report,
-  };
+  });
   const finish = (body: unknown = record, id = fixture.id) =>
     app.request(`/api/sessions/${id}/finish`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
   const feedback = (id = fixture.id) => app.request(`/api/sessions/${id}/feedback`);
@@ -79,7 +79,7 @@ describe('finish and feedback', () => {
 
     const res = await t.feedback();
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = StudentFeedbackSchema.parse(await res.json());
     expect(StudentFeedbackSchema.safeParse(body).success).toBe(true);
     expect(body.overallBand).toBe('borderline');
     expect(JSON.stringify(body)).not.toContain('"score"');

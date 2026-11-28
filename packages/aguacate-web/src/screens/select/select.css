@@ -654,3 +654,9 @@
     padding: 10px 16px calc(14px + var(--safe-b));
   }
 }
+
+.start-code {
+  max-width: 180px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}

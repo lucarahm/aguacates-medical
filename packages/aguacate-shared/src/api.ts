@@ -1,6 +1,16 @@
 import { z } from 'zod';
 
-import { StudentSchema } from './db/zod';
+import {
+  CaseSchema,
+  DemographicInsertSchema,
+  DemographicSchema,
+  DiagnosisSchema,
+  MaskInsertSchema,
+  MaskSchema,
+  PatientInsertSchema,
+  PatientSchema,
+  StudentSchema,
+} from './db/zod';
 import { BLOCKS, LEVELS, MODES, VOICES } from './enums';
 import {
   BandSchema,
@@ -36,6 +46,10 @@ export type IdentifyRequest = z.infer<typeof IdentifyRequestSchema>;
 
 export const IdentifyResponseSchema = StudentSchema;
 
+/** What GET /api/students/:id returns: no birth date. */
+export const StudentProfileSchema = StudentSchema.pick({ id: true, displayName: true, role: true });
+export type StudentProfile = z.infer<typeof StudentProfileSchema>;
+
 export const StartSessionRequestSchema = z.object({
   studentId: UuidSchema,
   block: z.enum(BLOCKS),
@@ -48,6 +62,8 @@ export type StartSessionRequest = z.infer<typeof StartSessionRequestSchema>;
 
 export const StartSessionResponseSchema = z.object({
   sessionId: UuidSchema,
+  /** The block of the patient's case. It differs from the request when a code started the session. */
+  block: z.enum(BLOCKS),
   ephemeralKey: z.string(),
   model: z.string(),
   voice: z.enum(VOICES),
@@ -84,3 +100,41 @@ export const HistoryItemSchema = z.object({
   overallBand: BandSchema.nullable(),
 });
 export type HistoryItem = z.infer<typeof HistoryItemSchema>;
+
+/**
+ * Patient creator. Every route needs the header `X-Student-Id` of a student with the `creator` role.
+ *
+ * GET    /api/students/:id              -                      -> StudentProfile (refreshes the role)
+ * GET    /api/creator/board             -                      -> CreatorBoard
+ * POST   /api/creator/demographics      NewDemographic         -> Demographic
+ * POST   /api/creator/masks             NewMask                -> Mask
+ * POST   /api/creator/patients          NewPatient             -> Patient (422 when the demographic does not meet the case eligibility)
+ * DELETE /api/creator/patients/:id      -                      -> 204
+ * POST   /api/creator/cases/draft       CaseDraftRequest       -> CaseDraft
+ * POST   /api/creator/cases             CaseDraft              -> CreatorCase
+ */
+export const CREATOR_HEADER = 'X-Student-Id';
+
+export const NewDemographicSchema = DemographicInsertSchema.omit({ id: true });
+export type NewDemographic = z.infer<typeof NewDemographicSchema>;
+
+export const NewMaskSchema = MaskInsertSchema.omit({ id: true, speechSpeed: true });
+export type NewMask = z.infer<typeof NewMaskSchema>;
+
+export const NewPatientSchema = PatientInsertSchema.pick({ demographicId: true, caseId: true, maskId: true });
+export type NewPatient = z.infer<typeof NewPatientSchema>;
+
+export const CreatorCaseSchema = CaseSchema.pick({ id: true, title: true, difficulty: true, eligibility: true, primaryDiagnosisId: true }).extend({
+  block: z.enum(BLOCKS),
+  diagnosisName: z.string(),
+});
+export type CreatorCase = z.infer<typeof CreatorCaseSchema>;
+
+export const CreatorBoardSchema = z.object({
+  demographics: z.array(DemographicSchema),
+  cases: z.array(CreatorCaseSchema),
+  masks: z.array(MaskSchema),
+  patients: z.array(PatientSchema),
+  diagnoses: z.array(DiagnosisSchema.pick({ id: true, name: true, block: true })),
+});
+export type CreatorBoard = z.infer<typeof CreatorBoardSchema>;

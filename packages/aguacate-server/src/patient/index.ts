@@ -87,6 +87,7 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
     const { name, age } = item.demographics;
     const response = StartSessionResponseSchema.parse({
       sessionId: session.id,
+      block,
       ephemeralKey: key.key,
       model: key.model,
       voice,

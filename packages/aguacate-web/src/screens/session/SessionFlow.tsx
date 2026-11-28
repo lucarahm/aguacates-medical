@@ -53,14 +53,17 @@ const sendTranscript = (record: SessionRecord) => {
 
 const timeLimitOf = (choice: StationChoice) => (choice.mode === 'test' ? TEST_TIME_LIMIT_SEC : (choice.timeLimitSec ?? TEST_TIME_LIMIT_SEC));
 
-const requestStart = (studentId: string, { block, level, mode }: StationChoice) => {
-  const body: StartSessionRequest = { studentId, block, level, mode };
+const requestStart = (studentId: string, { block, level, mode, code }: StationChoice) => {
+  const body: StartSessionRequest = { studentId, block, level, mode, ...(code ? { code } : {}) };
   return postJson('/sessions', body, StartSessionResponseSchema);
 };
 
 const isUnknownStudent = (error: unknown) => error instanceof ApiError && error.status === 404 && error.message.includes('student not found');
 
 const noop = () => {};
+
+/** A code start takes the block of the patient's case, so the screens show that block. */
+const withServerBlock = (choice: StationChoice, start: Start | undefined): StationChoice => (start ? { ...choice, block: start.block } : choice);
 
 const OverScene = ({ choice, room = false, children }: { choice: StationChoice; room?: boolean; children: ReactNode }) => (
   <div className='screen sheet-screen'>
@@ -151,7 +154,8 @@ export const SessionFlow = ({ student, onIdentify, onSignOut }: SessionFlowProps
     case 'select':
       return <SelectScreen student={student} onSignOut={onSignOut} onStart={(choice) => setStep({ name: 'briefing', choice, start: undefined })} />;
     case 'briefing': {
-      const { choice, start } = step;
+      const { start } = step;
+      const choice = withServerBlock(step.choice, start);
       const script = DEMO_SCRIPTS[choice.block];
       return (
         <OverScene choice={choice} room>

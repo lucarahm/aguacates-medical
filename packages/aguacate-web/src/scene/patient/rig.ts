@@ -30,9 +30,9 @@ const up = new Vector3(0, 1, 0);
 const rigUpright = new Quaternion().setFromEuler(new Euler(-0.275, 0, 0));
 const jointPrefix = (bone: Bone) => bone.name.replace(/_\d+$/, '');
 
-const palmRotation = (fingerDirection: Vector3, palmAxis: Vector3) => {
-  const y = fingerDirection.normalize();
-  const x = palmAxis.addScaledVector(y, -palmAxis.dot(y)).normalize();
+const rotationFromAxes = (lengthwise: Vector3, crosswise: Vector3) => {
+  const y = lengthwise.normalize();
+  const x = crosswise.addScaledVector(y, -crosswise.dot(y)).normalize();
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, new Vector3().crossVectors(x, y)));
 };
 
@@ -111,14 +111,17 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(rotation));
     bone.updateMatrixWorld(true);
   };
-  const aim = (bone: Bone, child: Bone, direction: Vector3, reference: Quaternion) => {
+  const aimedRotation = (child: Bone, direction: Vector3, reference: Quaternion) => {
     const naturalDirection = child.position.clone().normalize().applyQuaternion(reference);
-    worldRotation(bone, new Quaternion().setFromUnitVectors(naturalDirection, direction.clone().normalize()).multiply(reference));
+    return new Quaternion().setFromUnitVectors(naturalDirection, direction.clone().normalize()).multiply(reference);
+  };
+  const aim = (bone: Bone, child: Bone, direction: Vector3, reference: Quaternion) => {
+    worldRotation(bone, aimedRotation(child, direction, reference));
   };
   const bonePosition = (bone: Bone) => bone.getWorldPosition(new Vector3());
   const orientedBind = (bone: Bone, rotation: Quaternion) => rotation.clone().multiply(binds.get(bone)!.rotation);
 
-  const solveChain = (first: Bone, second: Bone, end: Bone, target: Vector3, pole: Vector3, facing: Quaternion) => {
+  const chainDirections = (first: Bone, second: Bone, end: Bone, target: Vector3, pole: Vector3) => {
     const origin = bonePosition(first);
     const goal = target.clone().sub(origin);
     const a = second.position.length() * patientScale;
@@ -131,8 +134,12 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
       .clone()
       .addScaledVector(direction, along)
       .addScaledVector(axis, Math.sqrt(Math.max(0, a * a - along * along)));
-    aim(first, second, bend.clone().sub(origin), orientedBind(first, facing));
-    aim(second, end, origin.addScaledVector(direction, distance).sub(bend), orientedBind(second, facing));
+    return [bend.clone().sub(origin), origin.addScaledVector(direction, distance).sub(bend)] as const;
+  };
+  const solveChain = (first: Bone, second: Bone, end: Bone, target: Vector3, pole: Vector3, facing: Quaternion) => {
+    const [upper, lower] = chainDirections(first, second, end, target, pole);
+    aim(first, second, upper, orientedBind(first, facing));
+    aim(second, end, lower, orientedBind(second, facing));
   };
 
   const rootInverse = root.matrixWorld.clone().invert();
@@ -183,7 +190,6 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
     }
     const gaze = new Quaternion().setFromEuler(new Euler(pose.headPitch + pose.lean * 0.18, pose.headYaw + pose.torsoYaw, pose.torsoRoll * 0.32));
     worldRotation(head, orientedBind(head, heading.clone().multiply(gaze).multiply(rigUpright)));
-    const headUp = new Vector3(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new Quaternion()));
 
     for (const [side, chain] of chains.entries()) {
       const step = pose.feet[side]!;
@@ -225,30 +231,45 @@ export const createPatientRig = (model: Object3D, patientScale: number) => {
       handTarget.y += patientScale * (0.05 * Math.sin(Math.PI * pose.seated) + pose.lapLift);
       const elbows = new Vector3(sign * (0.42 + 0.98 * reach), -0.21, -0.8 + 0.44 * reach).applyQuaternion(heading);
 
-      const hanging = palmRotation(new Vector3(0, -1, 0.15), new Vector3(-1, 0, 0)).premultiply(heading);
-      const palmDown = palmRotation(thighDirection.add(new Vector3(-sign * 0.15, 0.08, 0)), new Vector3(-sign * 0.12, -sign, 0));
+      const hanging = rotationFromAxes(new Vector3(0, -1, 0.15), new Vector3(-1, 0, 0)).premultiply(heading);
+      const palmDown = rotationFromAxes(thighDirection.add(new Vector3(-sign * 0.15, 0.08, 0)), new Vector3(-sign * 0.12, -sign, 0));
       const handRotation = hanging.slerp(palmDown, reach);
 
       const scratch = side === 1 ? pose.scratch : 0;
       if (scratch > 0) {
-        const outward = new Vector3(sign, 0, 0).applyQuaternion(heading);
-        const back = forward.clone().negate();
-        // The wrist rests behind the head, a little to the side, so the fingers reach the back of the scalp and never cover the visor.
-        const nape = bonePosition(head)
-          .addScaledVector(headUp, (0.05 + 0.015 * pose.scratchRub) * patientScale)
-          .addScaledVector(back, 0.12 * patientScale)
-          .addScaledVector(outward, (0.07 + 0.01 * pose.scratchRub) * patientScale);
-        // On the way up the elbow leads out to the side, so the hand rises past the shoulder instead of reaching forward.
-        const swing = 4 * scratch * (1 - scratch) * patientScale;
-        handTarget
-          .lerp(nape, scratch)
-          .addScaledVector(outward, 0.22 * swing)
-          .addScaledVector(headUp, 0.06 * swing);
-        elbows.lerp(new Vector3(sign * 1, 0.55, 0.15).applyQuaternion(heading), scratch);
-        const fingers = headUp.clone().multiplyScalar(0.3).addScaledVector(outward, -0.85).addScaledVector(forward, 0.35);
-        handRotation.slerp(palmRotation(fingers, forward.clone()), scratch);
+        const headRotation = head.getWorldQuaternion(new Quaternion());
+        // Set the contact pose in head space and scale it to the character's reach.
+        const forearmLength = chain.hand.position.length() * patientScale;
+        const scalpWrist = new Vector3(-0.527, 0.08 + 0.022 * pose.scratchRub, -0.175)
+          .applyQuaternion(headRotation)
+          .multiplyScalar(forearmLength)
+          .add(bonePosition(head));
+        // The wrist passes in front of the shoulder on its way to the side of the scalp.
+        const liftArc = new Vector3(-0.135, 0.06, 0.09).applyQuaternion(heading).multiplyScalar(4 * scratch * (1 - scratch) * patientScale);
+        handTarget.lerp(scalpWrist, scratch).add(liftArc);
+        const liftBlend = MathUtils.smoothstep(scratch, 0, 0.36);
+        elbows.lerp(new Vector3(-1, -0.32, -0.18).applyQuaternion(heading), liftBlend);
+        const [upper, lower] = chainDirections(chain.upperArm, chain.forearm, chain.hand, handTarget, elbows);
+        upper.normalize();
+        lower.normalize();
+
+        // Use the bend plane as the elbow hinge. Roll the forearm around its own axis
+        // so the palm turns inward without making the wrist swivel independently.
+        const hinge = new Vector3().crossVectors(upper, lower).normalize();
+        const upperRotation = aimedRotation(chain.forearm, upper, orientedBind(chain.upperArm, facing));
+        worldRotation(chain.upperArm, upperRotation.slerp(rotationFromAxes(upper.clone(), hinge.clone()), liftBlend));
+        const forearmRoll = new Quaternion().setFromAxisAngle(up, 1.15 * scratch);
+        const rolledForearm = rotationFromAxes(lower.clone(), hinge).multiply(forearmRoll);
+        const forearmRotation = aimedRotation(chain.hand, lower, orientedBind(chain.forearm, facing));
+        worldRotation(chain.forearm, forearmRotation.slerp(rolledForearm, liftBlend));
+
+        const fingers = new Vector3(0.44, 0.9, -0.06).normalize().applyQuaternion(headRotation);
+        const wristLimit = MathUtils.degToRad(45) * MathUtils.smoothstep(scratch, 0.25, 0.9);
+        const wristBend = new Quaternion().rotateTowards(new Quaternion().setFromUnitVectors(lower, fingers), wristLimit);
+        handRotation.slerp(wristBend.multiply(rolledForearm), liftBlend);
+      } else {
+        solveChain(chain.upperArm, chain.forearm, chain.hand, handTarget, elbows, facing);
       }
-      solveChain(chain.upperArm, chain.forearm, chain.hand, handTarget, elbows, facing);
       worldRotation(chain.hand, handRotation);
     }
     model.updateMatrixWorld(true);

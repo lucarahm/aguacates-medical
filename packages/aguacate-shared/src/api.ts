@@ -16,7 +16,7 @@ import {
   PatientSchema,
   StudentSchema,
 } from './db/zod';
-import { BLOCKS, LEVELS, MODES, VOICES } from './enums';
+import { BLOCKS, LEVELS, MODES, SEXES, VOICES } from './enums';
 import {
   BandSchema,
   BirthDateSchema,
@@ -85,6 +85,8 @@ export const StartSessionResponseSchema = z.object({
   ephemeralKey: z.string(),
   model: z.string(),
   voice: z.enum(VOICES),
+  /** Picks the character model in the 3D room. */
+  sex: z.enum(SEXES),
   instructions: z.string(),
   startState: EmotionalStateSchema,
   openingLine: z.string(),

@@ -12,7 +12,7 @@ import { readSubtitlesPreference, writeSubtitlesPreference } from '@/lib/subtitl
 import { useMicrophone } from '@/lib/useMicrophone';
 import { PatientScene } from '@/scene';
 
-import type { EndReason, SessionRecord, StartSessionResponse } from '@aguacate/shared';
+import type { EndReason, SessionRecord, Sex, StartSessionResponse } from '@aguacate/shared';
 
 import { PatientAvatar, StudentAvatar } from './avatars';
 import { DEMO_SCRIPTS } from './demo';
@@ -47,6 +47,8 @@ export interface LiveSessionProps {
 
 interface LiveViewProps {
   choice: StationChoice;
+  /** The patient's sex from the session start; it picks the character model. Unknown in demo mode. */
+  sex?: Sex;
   timeLimitSec: number;
   session: LiveSource;
   touring: boolean;
@@ -228,6 +230,7 @@ export const LiveSession = ({
 
   const host = {
     choice,
+    sex: start?.sex,
     timeLimitSec,
     touring,
     onTourDone: () => setTouring(false),
@@ -270,6 +273,7 @@ export const LiveSession = ({
 
 const LiveView = ({
   choice,
+  sex,
   timeLimitSec,
   session,
   touring,
@@ -564,6 +568,7 @@ const LiveView = ({
         <div className={`stage ${!leaving && (zoomManual || (autoZoom && state === 'patient')) ? 'is-zoomed' : ''} ${pan ? 'is-panning' : ''}`}>
           <div className='stage__pan'>
             <PatientScene
+              sex={sex}
               phase={leaving ? 'walkout' : scenePhase}
               onLeft={onLeft}
               angryExit={angryExit}

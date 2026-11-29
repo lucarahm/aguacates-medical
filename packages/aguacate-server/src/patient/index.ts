@@ -100,6 +100,7 @@ export const createPatientRoutes = (resolve: () => PatientDeps) =>
       ephemeralKey: key.key,
       model: key.model,
       voice,
+      sex: item.demographics.sex,
       // TODO: remove stub
       // The relay keeps the case prompt server-side. Drop this empty field in a future contract revision.
       instructions: '',

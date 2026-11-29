@@ -8,13 +8,14 @@ import { Logo } from '@/components/Logo';
 import { MenuBar } from '@/components/Menu';
 import { useToast } from '@/components/Toast';
 import { stationLine, TEST_TIME_LIMIT_SEC, type StationChoice } from '@/lib/labels';
-import { PatientScene, preloadScene } from '@/scene';
+import { modelForSex, PatientScene, preloadScene } from '@/scene';
 
 import {
   EXAM_BUDGET,
   StartSessionResponseSchema,
   type EndReason,
   type SessionRecord,
+  type Sex,
   type StartSessionRequest,
   type StartSessionResponse,
   type StudentReport,
@@ -49,7 +50,7 @@ type Step =
   | { name: 'select' }
   | { name: 'briefing'; choice: StationChoice; start: Start | undefined }
   | { name: 'live'; choice: StationChoice; start: Start }
-  | { name: 'report'; choice: StationChoice; endReason: EndReason; record: SessionRecord | null };
+  | { name: 'report'; choice: StationChoice; endReason: EndReason; record: SessionRecord | null; sex?: Sex };
 
 const DEMO_NOTE = 'Demo mode: the voice service is not configured. The patient follows a script.';
 
@@ -80,17 +81,19 @@ const OverScene = ({
   choice,
   room = false,
   onHome,
+  sex,
   children,
 }: {
   choice: StationChoice;
   room?: boolean;
   onHome?: () => void;
+  sex?: Sex;
   children: ReactNode;
 }) => (
   <div className='screen sheet-screen'>
     {room ? (
       <div className='sheet-room' aria-hidden='true'>
-        <PatientScene phase='briefing' mood='neutral' speaking={null} onSeated={noop} lookAround={false} />
+        <PatientScene phase='briefing' mood='neutral' speaking={null} onSeated={noop} lookAround={false} sex={sex} />
       </div>
     ) : (
       <div className='sheet-bg' aria-hidden='true' />
@@ -118,13 +121,14 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
   const [notes, setNotes] = useState('');
   const [exams, setExams] = useState<{ results: RequestedExam[]; left: number }>({ results: [], left: EXAM_BUDGET });
   const briefingChoice = step.name === 'briefing' ? step.choice : null;
+  const briefingSex = step.name === 'briefing' ? step.start?.sex : undefined;
 
-  // Fetch the room and patient models while the student checks the microphone.
+  // Fetch the room and the patient's model while the student checks the microphone.
   useEffect(() => {
     if (briefingChoice) {
-      preloadScene();
+      preloadScene([modelForSex(briefingSex)]);
     }
-  }, [briefingChoice]);
+  }, [briefingChoice, briefingSex]);
   // Read through a ref: identifying again replaces the student, which must not restart the request.
   const identity = useRef({ student, onIdentify });
 
@@ -202,7 +206,7 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
       const choice = withServerBlock(step.choice, start);
       const script = DEMO_SCRIPTS[choice.block];
       return (
-        <OverScene choice={choice} room onHome={() => (onExit ? onExit() : setStep({ name: 'select' }))}>
+        <OverScene choice={choice} room sex={start?.sex} onHome={() => (onExit ? onExit() : setStep({ name: 'select' }))}>
           <BriefingScreen
             choice={choice}
             station={start?.briefing.station ?? script.station}
@@ -239,12 +243,12 @@ export const SessionFlow = ({ student, onIdentify, onSignOut, initialChoice, onE
               left: result.remaining,
             }))
           }
-          onEnd={(endReason, record) => setStep({ name: 'report', choice: step.choice, endReason, record })}
+          onEnd={(endReason, record) => setStep({ name: 'report', choice: step.choice, endReason, record, sex: step.start?.sex })}
         />
       );
     case 'report':
       return (
-        <OverScene choice={step.choice} room>
+        <OverScene choice={step.choice} room sex={step.sex}>
           <ReportScreen endReason={step.endReason} notes={notes} exams={exams.results} onSubmit={(report) => submit(step.record, report)} />
         </OverScene>
       );

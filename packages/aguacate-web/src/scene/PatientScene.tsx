@@ -3,7 +3,7 @@ import { DirectionalLight, Mesh, SkinnedMesh, VSMShadowMap, WebGLRenderer } from
 
 import type { Material, Object3D } from 'three';
 
-import type { Mood, SessionPhase } from '@aguacate/shared';
+import type { Mood, SessionPhase, Sex } from '@aguacate/shared';
 
 import { createLookAround } from './camera/lookAround';
 import { frameStudentView } from './camera/studentView';
@@ -224,4 +224,7 @@ export const ConsultationView = ({
   );
 };
 
-export const PatientScene = (props: PatientSceneProps) => <ConsultationView {...props} model='masculine' />;
+/** The feminine model for a female patient, otherwise the masculine one. */
+export const modelForSex = (sex: Sex | undefined): PatientModel => (sex === 'female' ? 'feminine' : 'masculine');
+
+export const PatientScene = ({ sex, ...props }: PatientSceneProps & { sex?: Sex }) => <ConsultationView {...props} model={modelForSex(sex)} />;

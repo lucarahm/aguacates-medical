@@ -137,7 +137,7 @@ export const SelectScreen = ({ student, onStart, onSignOut }: SelectScreenProps)
 
   // Warm the 3D room while the student picks a station, so the briefing and the live screen open without a load.
   useEffect(() => {
-    const id = window.setTimeout(() => preloadScene(), 1200);
+    const id = window.setTimeout(() => preloadScene(['masculine', 'feminine']), 1200);
     return () => window.clearTimeout(id);
   }, []);
 

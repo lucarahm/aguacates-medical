@@ -44,13 +44,13 @@ const lookAround: SeatedIdle = (seconds) => {
 
 const headScratch: SeatedIdle = (seconds) => {
   const t = seconds % cycleSeconds;
-  const raise = hold(t, 0.5, 2.1, 5.0, 6.9);
-  const rubbing = hold(t, 2.0, 2.4, 4.6, 5.0);
+  const raise = hold(t, 0.65, 2.2, 3.95, 5.6);
+  const rubbing = hold(t, 2.2, 2.5, 3.6, 3.9);
   // The head tilts into the hand while the fingers rub back and forth.
   return {
     ...breathing(t),
     scratch: raise,
-    scratchRub: rubbing * Math.sin(2 * Math.PI * 2.6 * (t - 2.0)),
+    scratchRub: rubbing * Math.sin(2 * Math.PI * 2.1 * (t - 2.2)),
     headPitch: -0.016 * breathAt(t) + 0.09 * raise,
     headYaw: 0.06 * raise,
     torsoRoll: 0.05 * raise,

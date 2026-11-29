@@ -10,6 +10,8 @@ export interface IdentifyScreenProps {
   onIdentify: (displayName: string, birthDate: string) => Promise<unknown>;
 }
 
+const DEMO_VIDEO_URL = 'https://www.youtube.com/watch?v=y6BwE1tskKk';
+
 type ErrorField = 'name' | 'date' | 'failed' | null;
 
 const ERROR_TEXT = {
@@ -74,6 +76,10 @@ export const IdentifyScreen = ({ onIdentify }: IdentifyScreenProps) => {
             the right question.
           </p>
           <p className='identify__more'>After each session, you see what you covered, what you missed and the lines that made the difference.</p>
+          <a className='identify__video' href={DEMO_VIDEO_URL} target='_blank' rel='noreferrer'>
+            Watch the demo video
+            <Icon name='arrowRight' size='sm' />
+          </a>
         </div>
 
         <form className='identify__form' noValidate onSubmit={submit}>

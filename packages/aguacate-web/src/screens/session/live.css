@@ -118,6 +118,73 @@
   background: var(--ink);
 }
 
+.live__mic.is-muted {
+  color: var(--fail);
+}
+
+.live__mic.is-muted .level {
+  opacity: 0.3;
+}
+
+.live__ctl {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--ink-2);
+}
+
+.live__ctl:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.live__ctl.is-on,
+.live__ctl.is-on:hover:not(:disabled) {
+  background: var(--slate-700);
+  color: #fff;
+}
+
+.live__ctl:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Pause ---------- */
+
+.paused-card {
+  position: absolute;
+  bottom: calc(130px + var(--safe-b));
+  left: 50%;
+  z-index: 60;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border-radius: 18px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.paused-card__title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.paused-card__text {
+  margin-bottom: 6px;
+  color: var(--ink-2);
+}
+
+.paused-card .btn {
+  gap: 6px;
+}
+
+.live.is-paused .stage {
+  filter: saturate(0.6) brightness(0.97);
+}
+
 /* ---------- Dock ---------- */
 
 .dock {
@@ -998,6 +1065,8 @@
   }
 
   .live .menubar__brand,
+  .live .menu--secondary,
+  .live__demo,
   .live__mic .level {
     display: none;
   }

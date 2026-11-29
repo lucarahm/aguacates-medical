@@ -46,6 +46,7 @@ export const useDemoSession = ({ block, mode, timeLimitSec, ready = true, onTime
   const [elapsed, setElapsed] = useState(startAt + 60);
   const [limit, setLimit] = useState(timeLimitSec);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [lost, setLost] = useState(false);
   const [speech, setSpeech] = useState<{ id: number; line: string } | null>(null);
   const [subtitle, setSubtitle] = useState<Subtitle | null>(null);
@@ -156,8 +157,10 @@ export const useDemoSession = ({ block, mode, timeLimitSec, ready = true, onTime
     elapsedSec: elapsed,
     timeLeftSec,
     paused,
+    muted,
     lost,
     togglePause: () => setPaused((p) => !p),
+    toggleMute: () => setMuted((m) => !m),
     extend: (seconds: number) => setLimit((l) => l + seconds),
     setLost,
     lastMinute: () => setElapsed(limit - 52),

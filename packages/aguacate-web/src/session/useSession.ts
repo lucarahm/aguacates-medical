@@ -48,7 +48,10 @@ export interface SessionController {
   /** How many words of `patientLine` the patient has spoken so far. */
   patientWordsShown: number;
   timeLeftSec: number;
+  /** Practice only: the timer, the microphone and the patient's voice stop together. */
   paused: boolean;
+  /** The patient does not hear the student. The timer keeps running. */
+  muted: boolean;
   connection: ConnectionStatus;
   /** Debug data for the dev overlay; not part of the SessionRecord. */
   latency: LatencySample[];
@@ -61,6 +64,7 @@ export interface SessionController {
   goLive: () => void;
   sendText: (text: string) => void;
   togglePause: () => void;
+  toggleMute: () => void;
   extend: (seconds: number) => void;
   end: (reason: EndReason) => SessionRecord;
   /** Room acoustics on the patient voice, stored per browser. */
@@ -119,6 +123,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const [patientLine, setPatientLine] = useState<string | null>(null);
   const [timeLeftSec, setTimeLeftSec] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [connection, setConnection] = useState<ConnectionStatus>('connecting');
   const [latency, setLatency] = useState<LatencySample[]>([]);
   const [leaving, setLeaving] = useState<LeaveKind | null>(null);
@@ -139,6 +144,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
   const activeMsRef = useRef(0);
   const lastTickRef = useRef(0);
   const pausedRef = useRef(false);
+  const mutedRef = useRef(false);
   const studentSpeechStoppedAtRef = useRef<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const openingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -471,6 +477,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       limitSecRef.current = start.timeLimitSec;
       activeMsRef.current = 0;
       pausedRef.current = false;
+      mutedRef.current = false;
       playingRef.current = false;
       responseRunningRef.current = false;
       leaveRequestedRef.current = null;
@@ -488,6 +495,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       setPatientWordsShown(0);
       setLeaving(null);
       setPaused(false);
+      setMuted(false);
       setTimeLeftSec(start.timeLimitSec);
       setConnection('connecting');
       setPhase('connecting');
@@ -549,11 +557,11 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     lastTickRef.current = now;
     activeMsRef.current = 0;
     realtimeRef.current.resumeAudio();
-    setMicEnabled(!pausedRef.current);
+    setMicEnabled(!pausedRef.current && !mutedRef.current);
     setPhase('live');
     setTimeLeftSec(limitSecRef.current);
     openingTimerRef.current = setTimeout(() => {
-      if (!studentHasSpokenRef.current) {
+      if (!studentHasSpokenRef.current && !pausedRef.current) {
         sendEvent({ type: 'cate.opening' });
       }
       openingTimerRef.current = null;
@@ -607,10 +615,20 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     pausedRef.current = next;
     lastTickRef.current = Date.now();
     if (liveStartedAtRef.current !== null && timerRef.current) {
-      setMicEnabled(!next);
+      setMicEnabled(!next && !mutedRef.current);
     }
+    realtimeRef.current?.setOutputPaused(next);
     setPaused(next);
   }, [mode, setMicEnabled]);
+
+  const toggleMute = useCallback(() => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    if (liveStartedAtRef.current !== null && timerRef.current) {
+      setMicEnabled(!next && !pausedRef.current);
+    }
+    setMuted(next);
+  }, [setMicEnabled]);
 
   const extend = useCallback((seconds: number) => {
     if (!Number.isFinite(seconds) || seconds <= 0 || !timerRef.current) {
@@ -640,8 +658,10 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
       });
       closeConnection();
       pausedRef.current = false;
+      mutedRef.current = false;
       playingRef.current = false;
       setPaused(false);
+      setMuted(false);
       setPartial(null);
       setSpeaking(null);
       setPhase(reason === 'walkout' ? 'walkout' : 'report');
@@ -673,6 +693,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     patientWordsShown,
     timeLeftSec,
     paused,
+    muted,
     connection,
     latency,
     leaving,
@@ -680,6 +701,7 @@ export const useSession = (options: SessionOptions = {}): SessionController => {
     goLive,
     sendText,
     togglePause,
+    toggleMute,
     extend,
     end,
     roomSound,

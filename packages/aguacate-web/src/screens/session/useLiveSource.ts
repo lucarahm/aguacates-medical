@@ -39,8 +39,11 @@ export interface LiveSource {
   /** The tour is over but the voice connection is not ready yet. */
   waiting: boolean;
   paused: boolean;
+  /** The patient does not hear the student. */
+  muted: boolean;
   lost: boolean;
   togglePause: () => void;
+  toggleMute: () => void;
   extend: (seconds: number) => void;
   sendText: (text: string) => void;
   finish: (reason: EndReason) => void;
@@ -108,8 +111,10 @@ export const useDemoSource = ({ block, mode, timeLimitSec, ready, onEnd, briefin
     timeLeftSec: demo.timeLeftSec,
     waiting: false,
     paused: demo.paused,
+    muted: demo.muted,
     lost: demo.lost,
     togglePause: demo.togglePause,
+    toggleMute: demo.toggleMute,
     extend: demo.extend,
     sendText: demo.sendText,
     finish,
@@ -228,8 +233,10 @@ export const useRealSource = ({ mode, timeLimitSec, ready, onEnd, start, onFaile
     timeLeftSec,
     waiting: ready && (phase === 'connecting' || phase === 'briefing'),
     paused: session.paused,
+    muted: session.muted,
     lost: session.connection === 'lost',
     togglePause: session.togglePause,
+    toggleMute: session.toggleMute,
     extend: (seconds) => {
       if (!running) {
         return;

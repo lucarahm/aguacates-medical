@@ -124,12 +124,12 @@ const TOUR_STEPS: TourStep[] = [
   {
     target: '.live__mic',
     title: 'Microphone',
-    text: 'The bars show your live input level. Click the icon to open the microphone settings.',
+    text: 'The bars show your live input level. Click the icon to mute or unmute your microphone. The timer keeps running while you are muted.',
   },
   {
     target: '.timer',
     title: 'Timer',
-    text: 'Each station lasts 8 minutes. The timer turns orange in the last minute. In practice mode you can pause and extend it in the Session menu.',
+    text: 'The timer turns orange in the last minute. In practice mode the buttons next to it pause the session and turn subtitles on or off.',
   },
   {
     target: '.dock',
@@ -330,6 +330,12 @@ const LiveView = ({
   const focused = order.findLast((name) => windows[name] === 'open') ?? null;
 
   const [subtitles, setSubtitles] = useState(() => practice && (choice.subtitles ?? readSubtitlesPreference()));
+  const toggleSubtitles = useCallback(() => {
+    setSubtitles((on) => {
+      writeSubtitlesPreference(!on);
+      return !on;
+    });
+  }, []);
   const [zoomManual, setZoomManual] = useState(false);
   const [autoZoom, setAutoZoom] = useState(true);
   const [pan, setPan] = useState(true);
@@ -343,7 +349,7 @@ const LiveView = ({
   const mic = useMicrophone({
     levelTarget: rootRef,
     auto: true,
-    open: realVoice ? !session.paused : !pushToTalk || spaceHeld,
+    open: !session.muted && (realVoice ? !session.paused : !pushToTalk || spaceHeld),
     threshold: noiseGate,
   });
   const { setNoiseGate: applyNoiseGate } = session;
@@ -502,6 +508,12 @@ const LiveView = ({
       } else if (event.code === 'KeyP' && practice) {
         event.preventDefault();
         session.togglePause();
+      } else if (event.code === 'KeyU') {
+        event.preventDefault();
+        session.toggleMute();
+      } else if (event.code === 'KeyC' && practice) {
+        event.preventDefault();
+        toggleSubtitles();
       } else if (event.code === 'KeyE') {
         event.preventDefault();
         setEnding(true);
@@ -512,7 +524,7 @@ const LiveView = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ending, touring, leaving, focused, toggle, practice, session, hideAll, setWin]);
+  }, [ending, touring, leaving, focused, toggle, practice, session, hideAll, setWin, toggleSubtitles]);
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -532,18 +544,20 @@ const LiveView = ({
       : session.waiting
         ? 'Connecting to the patient…'
         : session.paused
-          ? 'Timer paused'
+          ? 'Paused. The patient waits.'
           : state === 'lost'
             ? 'Connection lost. End the consultation to keep your progress.'
             : state === 'patient'
               ? 'Patient speaking'
               : micOff
                 ? 'Microphone off. Type instead or allow the microphone.'
-                : studentTalking
-                  ? 'You are speaking'
-                  : pushToTalk && !realVoice
-                    ? 'Hold Space to talk'
-                    : 'Listening';
+                : session.muted
+                  ? 'Microphone muted. The patient cannot hear you.'
+                  : studentTalking
+                    ? 'You are speaking'
+                    : pushToTalk && !realVoice
+                      ? 'Hold Space to talk'
+                      : 'Listening';
 
   const windowProps = (name: WinName) => ({
     name,
@@ -588,7 +602,7 @@ const LiveView = ({
           {practice && (
             <>
               <MenuItem checked={session.paused} kbd={shortcut('P')} onSelect={session.togglePause}>
-                Pause timer
+                Pause
               </MenuItem>
               <MenuItem
                 disabled={scenePhase !== 'live'}
@@ -600,6 +614,9 @@ const LiveView = ({
               </MenuItem>
             </>
           )}
+          <MenuItem checked={session.muted} kbd={shortcut('U')} onSelect={session.toggleMute}>
+            Mute microphone
+          </MenuItem>
           {!realVoice && (
             <MenuItem
               onSelect={() => {
@@ -609,12 +626,12 @@ const LiveView = ({
               Restart microphone
             </MenuItem>
           )}
-          {(practice || !realVoice) && <MenuSeparator />}
+          <MenuSeparator />
           <MenuItem kbd={shortcut('E')} onSelect={() => setEnding(true)}>
             End consultation…
           </MenuItem>
         </Menu>
-        <Menu label='View'>
+        <Menu label='View' className='menu--secondary'>
           {practice && (
             <MenuItem checked={windows.transcript === 'open'} kbd={shortcut('T')} onSelect={() => viewToggle('transcript')}>
               Transcript
@@ -638,12 +655,7 @@ const LiveView = ({
           )}
           <MenuSeparator />
           {practice && (
-            <MenuItem
-              checked={subtitles}
-              onSelect={() => {
-                setSubtitles(!subtitles);
-                writeSubtitlesPreference(!subtitles);
-              }}>
+            <MenuItem checked={subtitles} kbd={shortcut('C')} onSelect={toggleSubtitles}>
               Subtitles
             </MenuItem>
           )}
@@ -696,7 +708,7 @@ const LiveView = ({
             </>
           )}
         </Menu>
-        <Menu label='Help'>
+        <Menu label='Help' className='menu--secondary'>
           <MenuItem kbd={shortcut('/')} onSelect={() => open('keys')}>
             Keyboard shortcuts
           </MenuItem>
@@ -709,17 +721,42 @@ const LiveView = ({
           {session.demo && <span className='live__demo'>Demo mode</span>}
           <span className='live__station'>{stationLine(choice)}</span>
           <button
-            className={`live__mic ${micOff ? 'is-off' : ''}`}
+            className={`live__mic ${micOff ? 'is-off' : ''} ${session.muted ? 'is-muted' : ''}`}
             type='button'
-            aria-label={micOff ? 'Microphone off, open microphone settings' : 'Microphone settings'}
-            onClick={() => toggle('mic')}>
-            <Icon name={micOff ? 'micOff' : 'mic'} size='sm' />
+            aria-label={micOff ? 'Microphone off, open microphone settings' : session.muted ? 'Unmute microphone' : 'Mute microphone'}
+            aria-pressed={micOff ? undefined : session.muted}
+            title={micOff ? undefined : `${session.muted ? 'Unmute' : 'Mute'} (${shortcut('U')})`}
+            onClick={() => (micOff ? toggle('mic') : session.toggleMute())}>
+            <Icon name={micOff || session.muted ? 'micOff' : 'mic'} size='sm' />
             <span className='level' aria-hidden='true'>
               <i />
               <i />
               <i />
             </span>
           </button>
+          {practice && (
+            <button
+              className={`live__ctl ${subtitles ? 'is-on' : ''}`}
+              type='button'
+              aria-label='Subtitles'
+              aria-pressed={subtitles}
+              title={`Subtitles (${shortcut('C')})`}
+              onClick={toggleSubtitles}>
+              <Icon name='captions' size='sm' />
+            </button>
+          )}
+          {practice && (
+            <button
+              className={`live__ctl ${session.paused ? 'is-on' : ''}`}
+              type='button'
+              aria-label={session.paused ? 'Resume' : 'Pause'}
+              aria-pressed={session.paused}
+              title={`${session.paused ? 'Resume' : 'Pause'} (${shortcut('P')})`}
+              disabled={scenePhase !== 'live' || leaving}
+              onClick={session.togglePause}>
+              <Icon name={session.paused ? 'play' : 'pause'} size='sm' />
+            </button>
+          )}
           <span className='timer' role='timer' aria-label={`Time left ${stamp(session.timeLeftSec)}`}>
             {stamp(session.timeLeftSec)}
           </span>
@@ -924,7 +961,9 @@ const LiveView = ({
               ['Examinations', 'X'],
               ...(practice ? ([['Type instead', 'K']] as const) : []),
               ['Zoom on patient', 'J'],
-              ...(practice ? ([['Pause timer', 'P']] as const) : []),
+              ['Mute microphone', 'U'],
+              ...(practice ? ([['Pause', 'P']] as const) : []),
+              ...(practice ? ([['Subtitles', 'C']] as const) : []),
               ['End consultation', 'E'],
               ['Hide all windows', 'M'],
             ] as const
@@ -957,6 +996,17 @@ const LiveView = ({
               </Fragment>
             ))}
           </p>
+        </div>
+      )}
+
+      {session.paused && !leaving && (
+        <div className='paused-card glass'>
+          <p className='paused-card__title'>Paused</p>
+          <p className='paused-card__text'>The timer, your microphone and the patient wait for you.</p>
+          <button className='btn btn--primary' type='button' onClick={session.togglePause}>
+            <Icon name='play' size='sm' />
+            Resume
+          </button>
         </div>
       )}
 

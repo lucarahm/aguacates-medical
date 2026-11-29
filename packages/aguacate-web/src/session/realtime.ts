@@ -51,6 +51,8 @@ export interface RealtimeConnection {
   setRoomSound: (enabled: boolean) => void;
   setNoiseGate: (db: number) => void;
   resumeAudio: () => void;
+  /** Suspends the patient's voice playback in place. Captions freeze with it. */
+  setOutputPaused: (paused: boolean) => void;
 }
 
 interface AudioItem {
@@ -401,6 +403,13 @@ export const connectRealtime = async ({
     close,
     send,
     resumeAudio,
+    setOutputPaused: (paused) => {
+      if (paused) {
+        void context.suspend().catch(() => undefined);
+      } else {
+        resumeAudio();
+      }
+    },
     setRoomSound: room.setEnabled,
     setNoiseGate: (db) => {
       gateDb = db;

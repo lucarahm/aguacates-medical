@@ -14,6 +14,12 @@
 
 **Team Aguacate:** [Manuel Mayer](https://github.com/schmaenjael) · [Rodrigo Martin](https://github.com/RodrigoMartin25) · [Alan Marin-Quiroz](https://github.com/alarmq) · [Luca Rahm](https://github.com/lucarahm)
 
+---
+
+<a href="https://www.youtube.com/watch?v=Vlt_FUtSfis"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the CATE AI video on YouTube" width="640" /></a>
+
+**[▶ Watch the video on YouTube](https://www.youtube.com/watch?v=Vlt_FUtSfis)**
+
 </div>
 
 ---

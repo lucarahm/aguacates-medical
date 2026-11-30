@@ -12,6 +12,8 @@
 ![Challenge](https://img.shields.io/badge/Avelios-VIP%3A_Virtual_Interview_Patient-e8590c?style=flat-square)
 ![Team](https://img.shields.io/badge/team-Aguacate-5c940d?style=flat-square)
 
+**Team Aguacate:** [Manuel Mayer](https://github.com/schmaenjael) · [Rodrigo Martin](https://github.com/RodrigoMartin25) · [Alan Marin-Quiroz](https://github.com/alarmq) · [Luca Rahm](https://github.com/lucarahm)
+
 </div>
 
 ---

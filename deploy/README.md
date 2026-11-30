@@ -60,6 +60,17 @@ docker compose restart app
 docker compose down          # keeps volumes
 ```
 
+## Offline page
+
+`compose.offline.yml` serves only the static page in `offline/` (logo, a note that the demo is offline, the demo video). It runs no `app` service and needs no API keys, only `DOMAIN` in `.env`.
+
+```sh
+docker compose down
+docker compose -f compose.offline.yml up -d
+```
+
+To bring the full app back, run `docker compose -f compose.offline.yml down` and then `docker compose up -d --build`. Both setups share the `caddy_data` volume, so the certificates are kept.
+
 ## Test on a laptop
 
 Set `DOMAIN=localhost` in `.env`. Caddy then uses its own local certificate authority, so the browser shows a certificate warning. If ports 80 and 443 are in use, change the `caddy` ports in a local override file.

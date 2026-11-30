@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CATE AI is offline</title>
+    <meta name="description" content="CATE AI, the virtual patient by team Aguacate, is offline for now. Watch the demo video." />
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --ink: #1d2a33;
+        --ink-2: #4a5f6c;
+        --slate: #395467;
+        --mint: #e4efed;
+        --red: #cf2f23;
+        --hair: rgba(57, 84, 103, 0.16);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 48px 20px;
+        font-family: 'Inter', -apple-system, system-ui, sans-serif;
+        color: var(--ink);
+        background: radial-gradient(circle at 50% 0%, #f3f8f7 0%, var(--mint) 60%, #d3e3e0 100%);
+      }
+      main {
+        width: 100%;
+        max-width: 760px;
+        text-align: center;
+      }
+      .logo {
+        width: 88px;
+        height: auto;
+      }
+      h1 {
+        margin: 16px 0 4px;
+        font-size: 40px;
+        letter-spacing: -0.02em;
+      }
+      .tagline {
+        margin: 0 0 28px;
+        color: var(--ink-2);
+        font-size: 18px;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border: 1px solid var(--hair);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.6);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--slate);
+      }
+      .status::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+      .note {
+        margin: 20px auto 32px;
+        max-width: 560px;
+        line-height: 1.6;
+        color: var(--ink-2);
+      }
+      .video {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--hair);
+        box-shadow: 0 20px 50px rgba(29, 42, 51, 0.18);
+        background: var(--slate);
+      }
+      .video iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .github {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 28px;
+        padding: 12px 22px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.15s;
+      }
+      .github:hover {
+        background: var(--slate);
+      }
+      .github svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      footer {
+        margin-top: 32px;
+        font-size: 14px;
+        color: var(--ink-2);
+        line-height: 1.7;
+      }
+      a {
+        color: var(--slate);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="logo" src="logo.svg" alt="CATE AI low-poly avocado logo" />
+      <h1>CATE AI</h1>
+      <p class="tagline">Every future doctor deserves a patient to practise on.</p>
+
+      <span class="status">Offline for now</span>
+
+      <p class="note">
+        CATE AI is a voice-driven virtual patient for practising history taking. Every conversation runs on paid
+        speech and language APIs, so we took the live demo down to save our API credits after hackaTUM 2026. Watch
+        the demo video below to see it in action.
+      </p>
+
+      <div class="video">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/Vlt_FUtSfis"
+          title="CATE AI demo video"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <a class="github" href="https://github.com/lucarahm/aguacates-medical">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View the source on GitHub
+      </a>
+
+      <footer>
+        Built by team Aguacate at hackaTUM 2026 for the Avelios challenge <em>VIP: Virtual Interview Patient</em>.<br />
+        <a href="https://github.com/schmaenjael">Manuel Mayer</a> ·
+        <a href="https://github.com/RodrigoMartin25">Rodrigo Martin</a> ·
+        <a href="https://github.com/alarmq">Alan Marin-Quiroz</a> ·
+        <a href="https://github.com/lucarahm">Luca Rahm</a>
+      </footer>
+    </main>
+  </body>
+</html>
